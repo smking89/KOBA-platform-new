@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,24 +17,29 @@ export const ICON_NAMES = [
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
-const ids = new Map<string, string>();
+const ids = new Map<string, { id: string; name: string }>();
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../assets/emojis");
 
-/** Uploads any icons the application doesn't have yet. REFRESH_ICONS=1 re-uploads all of them. */
+/**
+ * Uploads icons the application doesn't have yet. Each emoji's name carries a short hash of
+ * its picture (kb_traps_1a2b3c), so a redrawn icon is uploaded again and the old one removed.
+ */
 export async function syncIcons(client: Client<true>) {
   try {
     const existing = await client.application.emojis.fetch();
-    const refresh = process.env.REFRESH_ICONS === "1";
     const files = (await readdir(dir)).filter((f) => f.startsWith("kb_") && f.endsWith(".png"));
     for (const file of files) {
-      const name = file.slice(0, -4);
+      const key = file.slice(3, -4);
+      const png = await readFile(path.join(dir, file));
+      const name = `kb_${key}_${createHash("sha1").update(png).digest("hex").slice(0, 6)}`;
       let emoji = existing.find((e) => e.name === name);
-      if (emoji && refresh) {
-        await emoji.delete();
-        emoji = undefined;
+      if (!emoji) {
+        for (const old of existing.filter((e) => e.name === `kb_${key}` || !!e.name?.match(new RegExp(`^kb_${key}_[0-9a-f]{6}$`))).values()) {
+          await old.delete().catch(() => {});
+        }
+        emoji = await client.application.emojis.create({ attachment: png, name });
       }
-      if (!emoji) emoji = await client.application.emojis.create({ attachment: await readFile(path.join(dir, file)), name });
-      ids.set(name.slice(3), emoji.id);
+      ids.set(key, { id: emoji.id, name });
     }
     console.log(`Icons ready: ${ids.size}`);
   } catch (e) {
@@ -44,12 +50,11 @@ export async function syncIcons(client: Client<true>) {
 
 /** For buttons and select options. Undefined until icons are synced. */
 export function icon(name: IconName): { id: string; name: string } | undefined {
-  const id = ids.get(name);
-  return id ? { id, name: `kb_${name}` } : undefined;
+  return ids.get(name);
 }
 
 /** For embed text: the icon as inline markup, or nothing. */
 export function iconText(name: IconName): string {
-  const id = ids.get(name);
-  return id ? `<:kb_${name}:${id}> ` : "";
+  const e = ids.get(name);
+  return e ? `<:${e.name}:${e.id}> ` : "";
 }

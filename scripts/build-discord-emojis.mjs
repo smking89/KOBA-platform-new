@@ -7,27 +7,29 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
+import { CUSTOM_ICONS } from "./custom-icons.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const assets = path.join(root, "node_modules/@phosphor-icons/core/assets/fill");
 const out = path.join(root, "apps/bot/assets/emojis");
 
-/** KOBAbot icon name → Phosphor icon. Keep in step with ICON_NAMES in apps/bot/src/icons.ts. */
+/** KOBAbot icon name → Phosphor icon, or "custom:<name>" for our own (scripts/custom-icons.mjs). Keep in step with ICON_NAMES in apps/bot/src/icons.ts. */
 const ICONS = {
   shop: "storefront", balance: "coins", daily: "gift", bag: "backpack", link: "link", lfg: "users-three",
-  top: "trophy", staff: "shield-check", give: "hand-coins", take: "minus-circle", item: "package",
+  top: "trophy", staff: "shield-check", give: "plus-circle", take: "minus-circle", item: "package",
   refund: "arrow-counter-clockwise", kick: "sign-out", ban: "prohibit", mute: "microphone-slash",
   setup: "wrench", template: "layout", backup: "cloud-arrow-down", check: "check-circle", cross: "x-circle",
   server: "hard-drives", dashboard: "gauge", say: "megaphone", post: "paper-plane-tilt", warning: "warning",
-  weapons: "crosshair", ammo: "target", attire: "hoodie", construction: "wall", deployables: "campfire",
+  weapons: "crosshair", ammo: "custom:ammo", attire: "t-shirt", construction: "wall", deployables: "campfire",
   tools: "hammer", medical: "first-aid", food: "fork-knife", resources: "mountains", components: "gear",
-  electrical: "lightning", traps: "skull", misc: "package", player: "user-circle", clock: "clock",
+  electrical: "lightning", traps: "custom:skull", misc: "package", player: "user-circle", clock: "clock",
 };
 
 await mkdir(out, { recursive: true });
 for (const [name, file] of Object.entries(ICONS)) {
-  const svg = await readFile(path.join(assets, `${file}-fill.svg`), "utf8");
-  const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  const inner = file.startsWith("custom:")
+    ? CUSTOM_ICONS[file.slice(7)].fill
+    : (await readFile(path.join(assets, `${file}-fill.svg`), "utf8")).replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="128" height="128">
   <rect width="256" height="256" rx="60" fill="#E10600"/>
   <g transform="translate(40 40) scale(0.6875)" fill="#FFFFFF">${inner}</g>

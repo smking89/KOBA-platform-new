@@ -60,7 +60,7 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 ## Panels, templates and backups
 
 - **Panels** (post with `/panel player|staff|setup|shop`): Player (shop, balance, daily, bag, link, top players), Staff (give/take money, give item by picking it, refund, kick, ban, mute voice, say in-game; staff roles set in Settings), Setup wizard (progress checklist, apply a template, post panels).
-- **Icons in Discord** are KOBAbot's own SVG icons, uploaded once as application emojis. Rebuild them with `pnpm emojis:build`; set `REFRESH_ICONS=1` for one bot start to re-upload.
+- **Icons in Discord** are KOBAbot's own SVG icons, uploaded once as application emojis. Rebuild them with `pnpm emojis:build`; the bot re-uploads any icon whose picture changed on its next start.
 - **Server templates** (dashboard → More → Templates): 6 prebuilt, plus save your own server or upload a file. Applying only adds roles, categories and channels that are missing; nothing is deleted. "KOBA Official HQ" only works in the guild set in `KOBA_OFFICIAL_GUILD_ID`.
 - **Backups** (dashboard → More → Backup): one JSON file with the server layout and all bot config, roles and channels stored by name so it restores onto a new server. No RCON passwords or balances.
 - Template and restore runs are done by the bot (the `GuildJob` table), so the bot needs Manage Roles, Manage Channels and Manage Server.

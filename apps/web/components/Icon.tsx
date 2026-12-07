@@ -23,7 +23,6 @@ import {
   Gear,
   Hammer,
   HardDrives,
-  Hoodie,
   House,
   Lightning,
   MagnifyingGlass,
@@ -34,16 +33,16 @@ import {
   Receipt,
   ShieldCheck,
   SignOut,
-  Skull,
   Stack,
   Storefront,
   Tag,
-  Target,
+  TShirt,
   Wall,
   Warning,
   X,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { AmmoIcon, SkullIcon } from "./CustomIcons";
 
 /** Every icon in KOBAbot. One set, one style. */
 const ICONS = {
@@ -80,8 +79,8 @@ const ICONS = {
   failed: XCircle,
   // Item categories
   weapons: Crosshair,
-  ammo: Target,
-  attire: Hoodie,
+  ammo: AmmoIcon,
+  attire: TShirt,
   construction: Wall,
   deployables: Campfire,
   tools: Hammer,
@@ -90,9 +89,9 @@ const ICONS = {
   resources: Mountains,
   components: Gear,
   electrical: Lightning,
-  traps: Skull,
+  traps: SkullIcon,
   misc: Package,
-} satisfies Record<string, PhosphorIcon>;
+} satisfies Record<string, PhosphorIcon | typeof SkullIcon>;
 
 export type IconName = keyof typeof ICONS;
 
