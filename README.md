@@ -1,0 +1,62 @@
+# KOBAbot
+
+Discord bot and web dashboard for **Rust Console Edition** servers, by KOBA.
+
+- **Many shops**, each with its own items, prices, role locks, stock, channel and log.
+- **Many currencies** (Coins, Scrap, Halloween Tokens…). Any item can be priced in one or more of them.
+- **No shortnames to type.** Owners pick from a built-in list of 447 console items by name and category; KOBAbot writes the `inventory.giveto` commands.
+- **Panels first.** Players use buttons and dropdowns; every reply is private to them. Slash commands are a backup.
+- **Mobile-first dashboard** in KOBA red, white and black, installable as an app.
+
+© 2026 KOBA. All rights reserved.
+
+## Layout
+
+| Folder | What it is |
+| --- | --- |
+| `packages/core` | Database schema (Prisma + PostgreSQL), economy, shops, purchases, console item list, delivery commands, RCON client. Tested. |
+| `apps/bot` | The Discord bot (discord.js): Player panel, Shop panels, slash commands, delivery loop. |
+| `apps/web` | The website and dashboard (Next.js): Discord login, shops, item picker, currencies, servers, sales, item list. |
+
+## Run it locally
+
+1. Install Node 22+ and pnpm 10, then `pnpm install`.
+2. Start Postgres: `docker compose up -d db`.
+3. Copy `.env.example` to `.env` and fill it in:
+   - Create an app at <https://discord.com/developers/applications>. Copy the **bot token**, **client ID** and **client secret**.
+   - Under OAuth2, add the redirect `http://localhost:3000/api/auth/callback` (and your real domain later).
+   - `SESSION_SECRET`: any long random string. `ENCRYPTION_KEY`: `openssl rand -base64 32`.
+4. Create the tables: `pnpm db:generate && pnpm db:push`.
+5. Start the bot: `pnpm dev:bot`. Start the dashboard: `pnpm dev:web`, then open <http://localhost:3000>.
+6. Invite the bot from the dashboard (**Add KOBAbot**), then in Discord run `/panel player` and `/panel shop` where you want the panels.
+
+## How a purchase works
+
+1. A player opens a shop panel, picks a category, an item and a currency, then confirms.
+2. In one database transaction KOBAbot checks role, stock, per-player limit and cooldown, takes the money and lowers stock. Parallel clicks can't overspend or oversell (covered by tests).
+3. Game items go to the player's **bag**. They press **Claim** when online, or the shop can be set to deliver right away.
+4. The bot sends the commands over RCON. A delivery that fails 3 times shows as **Failed** in the dashboard's Sales page, where staff can retry or refund.
+
+## Commands
+
+`/balance`, `/daily`, `/bag`, `/shop`, `/link`, `/pay`, `/panel player`, `/panel shop`, `/economy give|take` (staff).
+
+## Tests
+
+```
+pnpm --filter @kobabot/core test
+# include the database tests:
+TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm --filter @kobabot/core test
+```
+
+## Not done yet / needs checking
+
+- **RCON on a live RCE server is untested.** The client follows the standard Rust WebRCON protocol and is tested against a local fake server. Test it with your G-Portal or Nitrado details using **Test connection** on the Servers page.
+- **Item icons**: the picker shows category icons for now. Owners can add an icon link to items they add; built-in icons come later.
+- **Gamertag linking** trusts what the player types. In-game verification is planned.
+- If a delivery with several commands fails halfway and is retried, earlier commands run again.
+- Phase 2+ features from the plan (killfeed, LFG, trading, templates and backups, kits, events) are not built yet.
+
+## Credits
+
+The console item list is built from the community [Rust Console Edition JSON files](https://github.com/ooovenenoso/Rust-Console-Edition-Commands-and-Functions-JSON), with display names matched from public Rust item data.
