@@ -81,3 +81,32 @@ run("casino (database)", async () => {
     expect(await balance("g")).toBe(1100);
   });
 });
+
+run("wheel, roulette, plinko (database)", async () => {
+  const { prisma } = await import("../src/db");
+  const { playWheel, playRoulette, playPlinko } = await import("../src/casino");
+  const guildId = "g-casino2";
+  let coins = "";
+  const base = (discordId: string) => ({ guildId, discordId, currencyId: coins, bet: 100, channelId: null });
+  beforeEach(async () => {
+    await prisma.guild.deleteMany({ where: { id: guildId } });
+    await prisma.guild.create({ data: { id: guildId, name: "Casino 2" } });
+    coins = (await prisma.currency.create({ data: { guildId, name: "Coins", startingBalance: 1000 } })).id;
+    for (const game of ["wheel", "roulette", "plinko"]) await prisma.gameSetting.create({ data: { guildId, game, cooldownSeconds: 0, houseEdgePct: 10 } });
+  });
+
+  it("wheel half-back segment returns 50 with no edge", async () => {
+    expect(await playWheel({ ...base("a"), spin: () => 1 })).toMatchObject({ payout: 50, balance: 950, won: false });
+    expect(await playWheel({ ...base("a"), spin: () => 7 })).toMatchObject({ payout: 1000 - 90, won: true });
+  });
+
+  it("roulette pays a straight number 36x minus the edge", async () => {
+    expect(await playRoulette({ ...base("b"), pick: "n17", spin: () => 17 })).toMatchObject({ payout: 100 + 3500 - 350 });
+    expect(await playRoulette({ ...base("b"), pick: "red", spin: () => 0 })).toMatchObject({ payout: 0 });
+  });
+
+  it("plinko edge bucket pays 18x minus the edge", async () => {
+    expect(await playPlinko({ ...base("c"), drop: () => [1, 1, 1, 1, 1, 1, 1, 1] })).toMatchObject({ payout: 100 + 1700 - 170 });
+    expect(await playPlinko({ ...base("c"), drop: () => [1, 0, 1, 0, 1, 0, 1, 0] })).toMatchObject({ payout: 20 });
+  });
+});

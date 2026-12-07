@@ -376,3 +376,110 @@ export function handForDisplay(hand: Pick<BlackjackHand, "player" | "dealer" | "
     canDouble: playing && hand.player.length === 2,
   };
 }
+
+// ---------- wheel ----------
+
+/**
+ * Weighted wheel. The old wheel gave back 114%, so the weights are retuned to give back 98%
+ * before the owner's edge. Weights add up to 100, so each weight is the chance in percent.
+ */
+export const WHEEL_SEGMENTS = [
+  { mult: 0, weight: 34 },
+  { mult: 50, weight: 20 },
+  { mult: 100, weight: 17 },
+  { mult: 150, weight: 12 },
+  { mult: 200, weight: 9 },
+  { mult: 300, weight: 5 },
+  { mult: 500, weight: 2 },
+  { mult: 1000, weight: 1 },
+] as const;
+const WHEEL_WEIGHT = WHEEL_SEGMENTS.reduce((n, s) => n + s.weight, 0);
+
+export function wheelReturnRate(): number {
+  return WHEEL_SEGMENTS.reduce((n, s) => n + (s.mult / 100) * (s.weight / WHEEL_WEIGHT), 0);
+}
+
+export function spinWheelIndex(): number {
+  let r = randomInt(WHEEL_WEIGHT);
+  for (let i = 0; i < WHEEL_SEGMENTS.length; i++) {
+    r -= WHEEL_SEGMENTS[i]!.weight;
+    if (r < 0) return i;
+  }
+  return 0;
+}
+
+export function playWheel(opts: BetInput & { spin?: () => number }) {
+  return playInstant("wheel", opts, () => {
+    const segment = opts.spin ? opts.spin() : spinWheelIndex();
+    return { mult: WHEEL_SEGMENTS[segment]!.mult, outcome: { segment } };
+  });
+}
+
+// ---------- roulette ----------
+
+/** European wheel, one zero: every bet gives back 36/37 (97.3%) before the owner's edge. */
+export const RED_NUMBERS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+export const rouletteColor = (n: number): "green" | "red" | "black" => (n === 0 ? "green" : RED_NUMBERS.has(n) ? "red" : "black");
+
+export interface RouletteBet {
+  key: string;
+  label: string;
+  mult: number;
+  wins: (n: number) => boolean;
+}
+
+/** Bet keys: red, black, odd, even, low, high, d1/d2/d3 (dozens), n0..n36 (one number). */
+export function rouletteBet(key: string): RouletteBet {
+  const outside: Record<string, [string, (n: number) => boolean]> = {
+    red: ["Red", (n) => rouletteColor(n) === "red"],
+    black: ["Black", (n) => rouletteColor(n) === "black"],
+    odd: ["Odd", (n) => n !== 0 && n % 2 === 1],
+    even: ["Even", (n) => n !== 0 && n % 2 === 0],
+    low: ["1 to 18", (n) => n >= 1 && n <= 18],
+    high: ["19 to 36", (n) => n >= 19],
+  };
+  if (outside[key]) return { key, label: outside[key][0], mult: 200, wins: outside[key][1] };
+  const dozen = /^d([123])$/.exec(key);
+  if (dozen) {
+    const start = (Number(dozen[1]) - 1) * 12 + 1;
+    return { key, label: `${start} to ${start + 11}`, mult: 300, wins: (n) => n >= start && n <= start + 11 };
+  }
+  const num = /^n(\d{1,2})$/.exec(key);
+  if (num && Number(num[1]) <= 36) {
+    const v = Number(num[1]);
+    return { key, label: `Number ${v}`, mult: 3600, wins: (n) => n === v };
+  }
+  throw new UserError("bad_pick", "Pick red, black, odd, even, a half, a dozen, or a number from 0 to 36.");
+}
+
+export function playRoulette(opts: BetInput & { pick: string; spin?: () => number }) {
+  const bet = rouletteBet(opts.pick);
+  return playInstant("roulette", opts, () => {
+    const number = opts.spin ? opts.spin() : randomInt(37);
+    return { mult: bet.wins(number) ? bet.mult : 0, outcome: { pick: bet.key, label: bet.label, number, color: rouletteColor(number) } };
+  });
+}
+
+// ---------- plinko ----------
+
+/** Eight rows, nine buckets. Same table as the old bot, which already gave back 98%. */
+export const PLINKO_ROWS = 8;
+export const PLINKO_MULTS = [1800, 450, 150, 40, 20, 40, 150, 450, 1800] as const;
+
+export function plinkoReturnRate(): number {
+  let r = 0;
+  let c = 1;
+  for (let k = 0; k <= PLINKO_ROWS; k++) {
+    r += (PLINKO_MULTS[k]! / 100) * (c / 2 ** PLINKO_ROWS);
+    c = (c * (PLINKO_ROWS - k)) / (k + 1);
+  }
+  return r;
+}
+
+export function playPlinko(opts: BetInput & { drop?: () => number[] }) {
+  return playInstant("plinko", opts, () => {
+    const path = opts.drop ? opts.drop() : Array.from({ length: PLINKO_ROWS }, () => randomInt(2));
+    const bucket = path.reduce((a, b) => a + b, 0);
+    return { mult: PLINKO_MULTS[bucket]!, outcome: { path, bucket } };
+  });
+}

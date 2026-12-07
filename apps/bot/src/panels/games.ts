@@ -45,7 +45,7 @@ const coinFile = (side: CoinSide) => new AttachmentBuilder(path.join(COIN_DIR, `
 const sideLabel = (s: CoinSide) => (s === "heads" ? "Heads" : "Tails");
 const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? c.emoji + " " : ""}**${formatAmount(n)} ${c.name}**`;
 
-const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards" };
+const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards", wheel: "wheel", roulette: "roulette", plinko: "plinko" };
 
 export function buildGamesPanel() {
   const ready = GAMES.filter((g) => g.ready);
@@ -70,6 +70,11 @@ export function buildGamesPanel() {
         button(cid("g", "go", "dice"), "Dice", "dice", ButtonStyle.Danger),
         button(cid("g", "go", "slots"), "Slots", "slots", ButtonStyle.Danger),
         button(cid("g", "go", "blackjack"), "Blackjack", "cards", ButtonStyle.Danger),
+      ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(cid("g", "go", "wheel"), "Wheel", "wheel", ButtonStyle.Danger),
+        button(cid("g", "go", "roulette"), "Roulette", "roulette", ButtonStyle.Danger),
+        button(cid("g", "go", "plinko"), "Plinko", "plinko", ButtonStyle.Danger),
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger)),
     ],
@@ -288,7 +293,7 @@ export async function handleGamesUserSelect(i: UserSelectMenuInteraction) {
 }
 
 export async function handleGamesModal(i: ModalSubmitInteraction, parts: string[]) {
-  if (parts[1] === "bm") return handleCasinoModal(i, parts);
+  if (parts[1] === "bm" || parts[1] === "rn") return handleCasinoModal(i, parts);
   try {
     const bet = parseBet(i);
     if (parts[1] === "cfm") {

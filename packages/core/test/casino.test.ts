@@ -44,3 +44,18 @@ describe("casino odds", () => {
     expect(blackjackGross("push", 100)).toBe(100);
   });
 });
+
+describe("wheel, roulette, plinko odds", async () => {
+  const { wheelReturnRate, rouletteBet, plinkoReturnRate } = await import("../src/casino");
+  it("wheel gives back 98%", () => expect(wheelReturnRate()).toBeCloseTo(0.98, 10));
+  it("plinko gives back about 98%", () => expect(plinkoReturnRate()).toBeCloseTo(0.9797, 3));
+  it("every roulette bet gives back 36/37", () => {
+    for (const key of ["red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "n0", "n17", "n36"]) {
+      const b = rouletteBet(key);
+      let wins = 0;
+      for (let n = 0; n <= 36; n++) if (b.wins(n)) wins++;
+      expect((wins / 37) * (b.mult / 100)).toBeCloseTo(36 / 37, 10);
+    }
+    expect(() => rouletteBet("n37")).toThrow();
+  });
+});

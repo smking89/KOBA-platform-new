@@ -24,7 +24,7 @@ const ICONS = {
   tools: "hammer", medical: "first-aid", food: "fork-knife", resources: "mountains", components: "gear",
   electrical: "lightning", traps: "custom:skull", misc: "package", player: "user-circle", clock: "clock",
   games: "game-controller", duel: "sword", dice: "dice-five", slots: "cherries", cards: "cards", hit: "plus", stand: "hand-palm",
-  double: "coins",
+  double: "coins", wheel: "chart-pie-slice", roulette: "poker-chip", plinko: "dots-nine",
 };
 
 await mkdir(out, { recursive: true });

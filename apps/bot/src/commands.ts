@@ -10,7 +10,7 @@ import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
-import { playCasinoCommand } from "./panels/casino";
+import { playCasinoCommand, type CasinoGame } from "./panels/casino";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -56,6 +56,45 @@ export const commandData = [
         .setDescription("Spin three reels of Rust loot")
         .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
         .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("wheel")
+        .setDescription("Spin the wheel for up to 10x")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("plinko")
+        .setDescription("Drop a ball for up to 18x")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("roulette")
+        .setDescription("Red, black, a dozen, or one number")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
+        .addStringOption((o) =>
+          o
+            .setName("pick")
+            .setDescription("What you bet on")
+            .setRequired(true)
+            .addChoices(
+              { name: "Red (2x)", value: "red" },
+              { name: "Black (2x)", value: "black" },
+              { name: "Odd (2x)", value: "odd" },
+              { name: "Even (2x)", value: "even" },
+              { name: "1 to 18 (2x)", value: "low" },
+              { name: "19 to 36 (2x)", value: "high" },
+              { name: "1 to 12 (3x)", value: "d1" },
+              { name: "13 to 24 (3x)", value: "d2" },
+              { name: "25 to 36 (3x)", value: "d3" },
+            ),
+        )
+        .addIntegerOption((o) => o.setName("number").setDescription("Or one number, 0 to 36, for 36x (overrides pick)").setMinValue(0).setMaxValue(36)),
     )
     .addSubcommand((s) =>
       s
@@ -131,7 +170,7 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         const sub = i.options.getSubcommand();
         if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
         else if (sub === "coinflip") await playCoinflipCommand(i);
-        else if (sub === "dice" || sub === "slots" || sub === "blackjack") await playCasinoCommand(i, sub);
+        else if (["dice", "slots", "blackjack", "wheel", "roulette", "plinko"].includes(sub)) await playCasinoCommand(i, sub as CasinoGame);
         else await playDuelCommand(i);
         return;
       }

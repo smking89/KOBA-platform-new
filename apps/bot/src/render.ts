@@ -100,3 +100,67 @@ export async function renderSlots(reels: string[], winning: boolean[]): Promise<
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${S + 40}"><rect width="100%" height="100%" rx="18" fill="#0B0B0B"/>${parts.join("")}</svg>`;
   return toPng(svg, width);
 }
+
+const multLabel = (mult: number) => `${mult / 100}x`;
+
+/** The wheel's segments in a row with their chance; the one it landed on is outlined in white. */
+export function renderWheel(segments: readonly { mult: number; weight: number }[], landed: number): Buffer {
+  const S = 96;
+  const gap = 10;
+  const width = 20 * 2 + segments.length * S + (segments.length - 1) * gap;
+  const total = segments.reduce((n, s) => n + s.weight, 0);
+  const cells = segments
+    .map((s, n) => {
+      const x = 20 + n * (S + gap);
+      const hit = n === landed;
+      const fill = hit ? RED : "#161616";
+      const stroke = hit ? `stroke="#FFFFFF" stroke-width="4"` : `stroke="#2A2A2A" stroke-width="2"`;
+      return `<rect x="${x}" y="20" width="${S}" height="${S}" rx="14" fill="${fill}" ${stroke}/>
+        <text x="${x + S / 2}" y="${20 + S / 2 + 6}" text-anchor="middle" font-size="26" fill="#FFFFFF">${multLabel(s.mult)}</text>
+        <text x="${x + S / 2}" y="${20 + S - 12}" text-anchor="middle" font-size="13" fill="${hit ? "#FFFFFF" : "#8A8A8A"}">${Math.round((s.weight / total) * 100)}%</text>`;
+    })
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${S + 40}"><rect width="100%" height="100%" rx="18" fill="#0B0B0B"/>${cells}</svg>`;
+  return toPng(svg, width);
+}
+
+/** The roulette ball: the number on its colour. */
+export function renderRoulette(number: number, color: "red" | "black" | "green"): Buffer {
+  const fill = color === "red" ? RED : color === "green" ? "#1E8A3E" : "#1A1A1A";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><rect width="100%" height="100%" rx="18" fill="#0B0B0B"/>
+    <circle cx="110" cy="110" r="88" fill="${fill}" stroke="#FFFFFF" stroke-width="6"/>
+    <text x="110" y="132" text-anchor="middle" font-size="68" fill="#FFFFFF">${number}</text></svg>`;
+  return toPng(svg, 220);
+}
+
+/** The plinko board with the ball's path and the bucket it fell in. */
+export function renderPlinko(path: number[], mults: readonly number[], bucket: number): Buffer {
+  const rows = path.length;
+  const dx = 64;
+  const dy = 46;
+  const width = (rows + 1) * dx + 40;
+  const cx = width / 2;
+  let pegs = "";
+  for (let r = 0; r < rows; r++) for (let k = 0; k <= r + 1; k++) pegs += `<circle cx="${cx + (k - (r + 1) / 2) * dx}" cy="${40 + r * dy}" r="5" fill="#5A5A5A"/>`;
+  // The ball starts above the top and moves half a gap left or right at each row.
+  const pts: string[] = [`${cx},${10}`];
+  let pos = 0;
+  for (let r = 0; r < rows; r++) {
+    pos += path[r]! ? 0.5 : -0.5;
+    pts.push(`${cx + pos * dx},${40 + r * dy + dy / 2}`);
+  }
+  const by = 40 + rows * dy;
+  const buckets = mults
+    .map((m, k) => {
+      const x = cx + (k - rows / 2) * dx - dx / 2 + 4;
+      const hit = k === bucket;
+      return `<rect x="${x}" y="${by}" width="${dx - 8}" height="40" rx="8" fill="${hit ? RED : "#161616"}" ${hit ? 'stroke="#FFFFFF" stroke-width="3"' : ""}/>
+        <text x="${x + (dx - 8) / 2}" y="${by + 27}" text-anchor="middle" font-size="16" fill="#FFFFFF">${multLabel(m)}</text>`;
+    })
+    .join("");
+  const last = pts[pts.length - 1]!.split(",");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${by + 60}"><rect width="100%" height="100%" rx="18" fill="#0B0B0B"/>
+    ${pegs}<polyline points="${pts.join(" ")}" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" stroke-opacity="0.85"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="11" fill="${RED}" stroke="#FFFFFF" stroke-width="3"/>${buckets}</svg>`;
+  return toPng(svg, Math.min(width, 700));
+}
