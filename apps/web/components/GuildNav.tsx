@@ -33,7 +33,7 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           ))}
         </nav>
       </aside>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-koba-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-tabbar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {TABS.map((l) => (
           <Link
             key={l.href}

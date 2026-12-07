@@ -30,7 +30,7 @@ export default async function Home() {
       <section className="flex flex-col items-center py-10 text-center md:py-16">
         <Image src="/wordmark.png" alt="KOBA Games" width={420} height={207} priority className="h-auto w-64 md:w-96" />
         <h1 className="mt-6 headline text-3xl leading-tight md:text-5xl">
-          The Rust Console bot <span className="text-koba-red">built for easy</span>
+          The Rust Console bot <span className="text-koba-red">that does it all</span>
         </h1>
         <p className="mt-4 max-w-xl text-muted">
           Shops, currencies and server tools for Rust Console Edition, run from Discord and your phone.

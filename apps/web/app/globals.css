@@ -1,46 +1,68 @@
 @import "tailwindcss";
 
 /*
- * koba.games style: deep navy, KOBA red leading into purple, royal-blue cards, chunky italic
- * uppercase headlines, green for go and red for stop. Colours sampled from the KOBA app art;
- * swap here if koba.games' own stylesheet differs, every page reads these tokens.
+ * koba.games style, taken from the koba.games code (rivals/src/app/globals.css): deep navy with the
+ * app's background art, blue glossy panels, shiny pill buttons that press in, gold for rewards,
+ * KOBA red for the main action, green for go. Chakra Petch for headings, Roboto for text,
+ * Lilita One for big moments. Every page reads these tokens.
  */
 @theme {
-  --color-koba-red: #e3262e;
-  --color-koba-red-dark: #b5121a;
-  --color-koba-purple: #661b91;
-  --color-koba-blue: #2956d5;
-  --color-koba-gold: #ffc400;
-  --color-koba-green: #25b56d;
-  --color-koba-green-dark: #1a8f54;
+  --color-koba-red: #f80801;
+  --color-koba-red-dark: #d40800;
+  --color-koba-gold: #ffc531;
+  --color-koba-green: #2fd16b;
   --color-koba-black: #050d22;
-  --color-surface: #0b174b;
-  --color-surface-2: #13246a;
-  --color-line: #24387f;
-  --color-muted: #9fb0dd;
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
+  --color-surface: #111a3d;
+  --color-surface-2: #17224d;
+  --color-line: #25336b;
+  --color-muted: #9aa1b5;
+  --color-soft: #d7dbe6;
+  --color-tabbar: #0a0f26;
+  --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Chakra Petch", "Roboto", ui-sans-serif, sans-serif;
+  --font-big: "Lilita One", "Chakra Petch", sans-serif;
 }
 
 html {
   background: var(--color-koba-black);
-  color: #fff;
+  color: #f4f4f5;
+  color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   min-height: 100dvh;
-  /* A soft red-to-purple glow at the top, like koba.games, drawn in CSS so it costs no download. */
-  background:
-    radial-gradient(120% 60% at 0% 0%, rgb(227 38 46 / 0.22), transparent 60%),
-    radial-gradient(100% 50% at 100% 0%, rgb(102 27 145 / 0.3), transparent 60%),
-    var(--color-koba-black);
-  background-attachment: fixed;
+  font-family: var(--font-sans);
 }
 
-/* Chunky game headline: heavy italic capitals. */
+/* The app's background art (navy with a soft blue glow), as small WebP files. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/bg/bg-tall.webp") center / cover no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  body::before {
+    background-image: url("/bg/bg-wide.webp");
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Page titles: squared, bold. */
 @utility headline {
-  @apply font-display font-black uppercase italic tracking-tight;
+  @apply font-display font-bold uppercase tracking-wide;
+}
+
+/* Big moments (wins, scores, "Let's run it"): the chunky KOBA lettering. */
+@utility big {
+  @apply font-big uppercase;
 }
 
 /* Comfortable touch targets on phones */
@@ -52,26 +74,31 @@ button {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-line bg-koba-black/60 px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-koba-red focus:outline-none;
+  @apply w-full rounded-xl border border-line bg-[#0d1433] px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-koba-red focus:outline-none;
 }
 
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-full px-5 font-display font-bold text-white transition active:translate-y-[3px] active:scale-[0.97] disabled:opacity-50 disabled:active:translate-y-0;
 }
 
 @utility btn-primary {
-  @apply btn bg-linear-to-b from-koba-red to-koba-red-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(227_38_46/0.6)] hover:brightness-110;
+  @apply btn bg-linear-to-b from-[#ff4b3e] to-koba-red-dark shadow-[0_4px_0_#8f0600] [text-shadow:0_1px_2px_rgb(0_0_0/0.35)] hover:brightness-110 active:shadow-[0_1px_0_#8f0600];
 }
 
 /* Go / accept / join: the green button. */
 @utility btn-go {
-  @apply btn bg-linear-to-b from-koba-green to-koba-green-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(37_181_109/0.6)] hover:brightness-110;
+  @apply btn bg-linear-to-b from-[#4fe395] to-[#16a85b] shadow-[0_4px_0_#0d6b3a] [text-shadow:0_1px_2px_rgb(0_0_0/0.35)] hover:brightness-110 active:shadow-[0_1px_0_#0d6b3a];
+}
+
+/* Rewards and scores. */
+@utility btn-gold {
+  @apply btn bg-linear-to-b from-[#ffe17a] to-[#f0a10f] text-[#3b1d00] shadow-[0_4px_0_#9a6200] hover:brightness-110 active:shadow-[0_1px_0_#9a6200];
 }
 
 @utility btn-ghost {
-  @apply btn border border-line bg-transparent text-white hover:border-white;
+  @apply btn border border-white/12 bg-[#141d40] hover:border-white/40;
 }
 
 @utility card {
-  @apply rounded-2xl border border-line bg-linear-to-b from-surface-2 to-surface p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_12px_30px_-18px_rgb(0_0_0/0.8)] md:p-5;
+  @apply relative rounded-[20px] border border-[rgb(120_150_255/0.22)] bg-linear-to-b from-[#1d3a9e] to-[#13235f] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_16px_rgb(0_0_0/0.4)] md:p-5;
 }
