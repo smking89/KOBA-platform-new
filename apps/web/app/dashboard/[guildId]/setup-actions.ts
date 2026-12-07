@@ -6,6 +6,7 @@ import {
   UserError,
   canUseTemplate,
   captureLayout,
+  checkUpload,
   enqueueJob,
   getPrebuiltTemplate,
   isGameId,
@@ -17,21 +18,20 @@ import {
 import { getGuildRoles, getGuildStructure, getTextChannels } from "@/lib/discord";
 import { requireGuild } from "@/lib/session";
 
-const MAX_UPLOAD = 2 * 1024 * 1024;
 
 function back(path: string, params: Record<string, string>): never {
   redirect(`${path}?${new URLSearchParams(params)}`);
 }
 
-async function readJsonFile(fd: FormData, key: string): Promise<unknown> {
+/** Every uploaded file goes through the shared checks (type, virus scan, limits, audit log). */
+async function readJsonFile(fd: FormData, key: string, ctx: { guildId: string; userId: string; purpose: string }): Promise<unknown> {
   const file = fd.get(key);
   if (!(file instanceof File) || file.size === 0) throw new UserError("no_file", "Choose a file first.");
-  if (file.size > MAX_UPLOAD) throw new UserError("too_big", "That file is too big (2 MB max).");
-  try {
-    return JSON.parse(await file.text());
-  } catch {
-    throw new UserError("bad_json", "That file isn't a KOBAbot file.");
-  }
+  // Refuse obviously huge files before reading them into memory.
+  if (file.size > 2 * 1024 * 1024) throw new UserError("too_big", "That file is too big (2 MB max).");
+  const checked = await checkUpload({ ...ctx, source: "web", filename: file.name }, new Uint8Array(await file.arrayBuffer()), "json");
+  if (checked.kind !== "json") throw new UserError("bad_json", "That file isn't a KOBAbot file.");
+  return checked.value;
 }
 
 function errorText(e: unknown): string {
@@ -111,7 +111,7 @@ export async function uploadTemplate(guildId: string, fd: FormData) {
   const path = `/dashboard/${guildId}/templates`;
   let name = "";
   try {
-    const json = (await readJsonFile(fd, "file")) as Record<string, unknown>;
+    const json = (await readJsonFile(fd, "file", { guildId, userId: session.userId, purpose: "template" })) as Record<string, unknown>;
     const layout = layoutSchema.parse(json.kind === "kobabot-template" ? json.layout : json);
     const missing = unknownRoles(layout);
     if (missing.length) throw new UserError("roles", `The file gives permissions to roles it doesn't create: ${missing.slice(0, 5).join(", ")}.`);
@@ -141,7 +141,7 @@ export async function restoreBackup(guildId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
   const path = `/dashboard/${guildId}/backup`;
   try {
-    const backup = parseBackup(await readJsonFile(fd, "file"));
+    const backup = parseBackup(await readJsonFile(fd, "file", { guildId, userId: session.userId, purpose: "backup" }));
     const options = { layout: fd.get("layout") === "on", config: fd.get("config") === "on", serverName: fd.get("serverName") === "on" };
     if (!options.layout && !options.config && !options.serverName) throw new UserError("nothing", "Pick at least one thing to restore.");
     await enqueueJob(guildId, "RESTORE", { backup, ...options }, session.userId);

@@ -36,6 +36,7 @@ model Guild {
   gameRounds   GameRound[]
   duels        Duel[]
   blackjackHands BlackjackHand[]
+  uploads      UploadLog[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -453,4 +454,24 @@ model BlackjackHand {
 
   @@index([guildId, discordId, status])
   @@index([status, expiresAt])
+}
+
+/// Every file someone tried to upload, kept or refused. Used for upload rate limits and so staff
+/// can see refused uploads. The file itself is never stored here.
+model UploadLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  userId    String
+  source    String
+  purpose   String
+  filename  String
+  size      Int
+  sha256    String
+  accepted  Boolean
+  reason    String?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, userId, createdAt])
 }

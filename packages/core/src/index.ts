@@ -1,6 +1,7 @@
 export * from "./backup";
 export * from "./brand";
 export * from "./casino";
+export * from "./clamav";
 export * from "./crypto";
 export * from "./db";
 export * from "./delivery";
@@ -15,4 +16,5 @@ export * from "./queue";
 export * from "./shop";
 export * from "./rcon";
 export * from "./templates";
+export * from "./uploads";
 export type { BlackjackHand, Currency, Duel, GameServer, GameSetting, GuildJob, GuildTemplate, Purchase, Shop, ShopCategory, ShopItem } from "@prisma/client";

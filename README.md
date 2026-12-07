@@ -66,6 +66,19 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 - Template and restore runs are done by the bot (the `GuildJob` table), so the bot needs Manage Roles, Manage Channels and Manage Server.
 - Kick and ban use standard Rust console syntax (`kick`, `banid`) and still need checking on a live RCE server.
 
+## Uploads are checked before they're used
+
+Every file uploaded through the dashboard or Discord goes through `checkUpload` in `packages/core/src/uploads.ts`. It's held in memory and only used once it passes. The checks are:
+
+- size and per-person hourly limits
+- the real file type from its first bytes (PNG, JPEG, WebP, SVG, ZIP and JSON only, where each is expected)
+- a ClamAV virus scan of the file and of every file inside a zip
+- zip limits (50 files, 10 MB unpacked), a zip-bomb guard, no paths out of the folder, no zips inside zips
+- pictures redrawn as fresh PNGs, and SVGs drawn with scripts and outside links refused
+- template and backup JSON checked against their format
+
+Every attempt goes to `UploadLog`, and refused ones also go to the server's audit log. With no scanner running, uploads are refused. `docker compose up` starts ClamAV on port 3310.
+
 ## Games (`/play`)
 
 Virtual currency only. Owners set currencies, min/max bet, cooldown, allowed channels, a 24-hour loss limit and a house edge (0 to 20%, taken from winnings only) per game in the dashboard.
