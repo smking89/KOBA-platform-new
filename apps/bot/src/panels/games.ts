@@ -32,7 +32,8 @@ import {
   type Currency,
   type GameId,
 } from "@kobabot/core";
-import { iconText } from "../icons";
+import { iconText, type IconName } from "../icons";
+import { CASINO_STEPS, handleCasinoButton, handleCasinoModal, handleCasinoSelect } from "./casino";
 import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
 
 /**
@@ -43,6 +44,8 @@ const COIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../
 const coinFile = (side: CoinSide) => new AttachmentBuilder(path.join(COIN_DIR, `coin-${side}.png`), { name: `coin-${side}.png` });
 const sideLabel = (s: CoinSide) => (s === "heads" ? "Heads" : "Tails");
 const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? c.emoji + " " : ""}**${formatAmount(n)} ${c.name}**`;
+
+const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards" };
 
 export function buildGamesPanel() {
   const ready = GAMES.filter((g) => g.ready);
@@ -55,7 +58,7 @@ export function buildGamesPanel() {
           [
             "Play with your server currency. Only you see your solo games.",
             "",
-            ...ready.map((g) => `${iconText(g.id === "duel" ? "duel" : "heads")}**${g.name}** ${g.blurb}`),
+            ...ready.map((g) => `${iconText(GAME_ICON[g.id] ?? "games")}**${g.name}** ${g.blurb}`),
             "",
             `Coming soon: ${soon.map((g) => g.name).join(", ")}.`,
           ].join("\n"),
@@ -64,8 +67,11 @@ export function buildGamesPanel() {
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "cf"), "Coin flip", "heads", ButtonStyle.Danger),
-        button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger),
+        button(cid("g", "go", "dice"), "Dice", "dice", ButtonStyle.Danger),
+        button(cid("g", "go", "slots"), "Slots", "slots", ButtonStyle.Danger),
+        button(cid("g", "go", "blackjack"), "Blackjack", "cards", ButtonStyle.Danger),
       ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger)),
     ],
   };
 }
@@ -186,6 +192,7 @@ async function postDuel(i: DuelSource, opponentId: string, currencyId: string, b
 
 export async function handleGamesButton(i: ButtonInteraction, parts: string[]) {
   const step = parts[1];
+  if (step && CASINO_STEPS.has(step)) return handleCasinoButton(i, parts);
   try {
     if (step === "cf" || step === "cfb") {
       const { rules, currencies } = await playableCurrencies(i.guildId!, "coinflip");
@@ -254,6 +261,7 @@ export async function handleGamesButton(i: ButtonInteraction, parts: string[]) {
 }
 
 export async function handleGamesSelect(i: StringSelectMenuInteraction, parts: string[]) {
+  if (parts[1] === "cur") return handleCasinoSelect(i, parts);
   try {
     const rules = await getGameRules(i.guildId!, parts[1] === "duc" ? "duel" : "coinflip");
     const currency = (await gameCurrencies(i.guildId!, rules)).find((c) => c.id === i.values[0]);
@@ -280,6 +288,7 @@ export async function handleGamesUserSelect(i: UserSelectMenuInteraction) {
 }
 
 export async function handleGamesModal(i: ModalSubmitInteraction, parts: string[]) {
+  if (parts[1] === "bm") return handleCasinoModal(i, parts);
   try {
     const bet = parseBet(i);
     if (parts[1] === "cfm") {

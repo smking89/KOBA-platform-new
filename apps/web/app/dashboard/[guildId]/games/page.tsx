@@ -41,7 +41,7 @@ export default async function Games({ params, searchParams }: { params: Promise<
                   <img src="/coin-heads.png" alt="" className="size-11 shrink-0" />
                 ) : (
                   <span className="grid size-11 shrink-0 place-items-center text-white">
-                    <Icon name="duel" size={28} />
+                    <Icon name={g.id === "duel" ? "duel" : g.id === "dice" ? "dice" : g.id === "slots" ? "slots" : g.id === "blackjack" ? "cards" : "games"} size={28} />
                   </span>
                 )}
                 <span className="min-w-0 flex-1">

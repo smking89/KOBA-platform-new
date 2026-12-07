@@ -23,7 +23,8 @@ const ICONS = {
   weapons: "crosshair", ammo: "custom:ammo", attire: "t-shirt", construction: "wall", deployables: "campfire",
   tools: "hammer", medical: "first-aid", food: "fork-knife", resources: "mountains", components: "gear",
   electrical: "lightning", traps: "custom:skull", misc: "package", player: "user-circle", clock: "clock",
-  games: "game-controller", duel: "sword",
+  games: "game-controller", duel: "sword", dice: "dice-five", slots: "cherries", cards: "cards", hit: "plus", stand: "hand-palm",
+  double: "coins",
 };
 
 await mkdir(out, { recursive: true });

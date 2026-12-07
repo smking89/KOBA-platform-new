@@ -66,8 +66,24 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 - Template and restore runs are done by the bot (the `GuildJob` table), so the bot needs Manage Roles, Manage Channels and Manage Server.
 - Kick and ban use standard Rust console syntax (`kick`, `banid`) and still need checking on a live RCE server.
 
+## Games (`/play`)
+
+Virtual currency only. Owners set currencies, min/max bet, cooldown, allowed channels, a 24-hour loss limit and a house edge (0 to 20%, taken from winnings only) per game in the dashboard.
+
+| Game | How it pays | Paid back before the edge |
+|---|---|---|
+| Coin flip | 2x | 100% |
+| Duel | Winner takes both bets | 100% |
+| Dice (two dice) | Under 7 or over 7: 2.4x. Exactly 7: 6x | 100% |
+| Slots (Rust loot reels) | Pair 1x to 5x, three of a kind 3.5x to 100x | about 98.5% |
+| Blackjack (4 decks, dealer stands on 17, no splits) | Win 2x, blackjack 2.5x, push returns the bet | about 99% with good play |
+
+The old bot's dice paid back only 83% and its slots 121%; both tables were retuned. Bets are taken when a round starts and live in the database, so a restart never loses one. A blackjack hand left alone for 10 minutes stands on its own.
+
 ## Credits
 
 The console item list is built from the community [Rust Console Edition JSON files](https://github.com/ooovenenoso/Rust-Console-Edition-Commands-and-Functions-JSON), with display names matched from public Rust item data.
+
+Battle pass badges: [Vector Ranks Pack](https://rhosgfx.itch.io/) by RhosGFX, CC0. Card and slot pictures use DejaVu Sans Bold (free licence, in `apps/bot/assets/fonts`).
 
 Rust and all Rust item images are © Facepunch Studios. KOBAbot is an unofficial fan project, not affiliated with or endorsed by Facepunch. See the [Facepunch fan content guidelines](https://facepunch.com/legal/ugc).

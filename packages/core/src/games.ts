@@ -11,9 +11,9 @@ import { UserError } from "./errors";
 export const GAMES = [
   { id: "coinflip", name: "Coin flip", kind: "solo", ready: true, blurb: "Call heads or tails. Win and get your bet back doubled." },
   { id: "duel", name: "Duel", kind: "multi", ready: true, blurb: "Challenge a player. Both bets are held; the winner takes the pot." },
-  { id: "dice", name: "Dice", kind: "solo", ready: false, blurb: "Roll over or under a number you pick." },
-  { id: "slots", name: "Slots", kind: "solo", ready: false, blurb: "Three reels of Rust items." },
-  { id: "blackjack", name: "Blackjack", kind: "solo", ready: false, blurb: "Beat the dealer to 21." },
+  { id: "dice", name: "Dice", kind: "solo", ready: true, blurb: "Bet on the total of two dice: under 7, over 7, or exactly 7." },
+  { id: "slots", name: "Slots", kind: "solo", ready: true, blurb: "Three reels of Rust loot. Match two or three to win." },
+  { id: "blackjack", name: "Blackjack", kind: "solo", ready: true, blurb: "Beat the dealer to 21. Hit, stand or double." },
   { id: "crash", name: "Crash", kind: "solo", ready: false, blurb: "Cash out before it crashes." },
   { id: "mines", name: "Mines", kind: "solo", ready: false, blurb: "Pick safe tiles, avoid the mines." },
   { id: "scratch", name: "Scratch card", kind: "solo", ready: false, blurb: "Scratch three tiles for a prize." },
@@ -84,7 +84,7 @@ export function checkBetRules(rules: GameRules, bet: { amount: number; currencyI
 }
 
 /** Cooldown and the 24-hour loss limit, read inside the betting transaction. */
-async function checkPlayerLimits(tx: Tx, guildId: string, game: GameId, discordId: string, currencyId: string, bet: number, rules: GameRules, now: Date) {
+export async function checkPlayerLimits(tx: Tx, guildId: string, game: GameId, discordId: string, currencyId: string, bet: number, rules: GameRules, now: Date) {
   if (rules.cooldownSeconds > 0) {
     const last = await tx.gameRound.findFirst({ where: { guildId, game, discordId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
     const ready = last ? last.createdAt.getTime() + rules.cooldownSeconds * 1000 : 0;
@@ -101,7 +101,7 @@ async function checkPlayerLimits(tx: Tx, guildId: string, game: GameId, discordI
   }
 }
 
-async function loadCurrency(tx: Tx, guildId: string, currencyId: string): Promise<Currency> {
+export async function loadCurrency(tx: Tx, guildId: string, currencyId: string): Promise<Currency> {
   const currency = await tx.currency.findFirst({ where: { id: currencyId, guildId } });
   if (!currency || !isCurrencyActive(currency)) throw new UserError("no_currency", "That currency can't be used right now.");
   return currency;
@@ -111,7 +111,7 @@ async function loadCurrency(tx: Tx, guildId: string, currencyId: string): Promis
  * Pays out winnings. If the currency has a max balance, the payout stops at the max rather
  * than failing, so a big win can never undo the round.
  */
-async function payOut(tx: Tx, currency: Currency, discordId: string, amount: number, refId: string): Promise<{ wallet: Wallet; paid: number }> {
+export async function payOut(tx: Tx, currency: Currency, discordId: string, amount: number, refId: string): Promise<{ wallet: Wallet; paid: number }> {
   let paid = amount;
   if (currency.maxBalance != null) {
     const w = await getOrCreateWallet(tx, currency, discordId);

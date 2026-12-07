@@ -10,6 +10,7 @@ import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
+import { playCasinoCommand } from "./panels/casino";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -38,6 +39,30 @@ export const commandData = [
         .addUserOption((o) => o.setName("opponent").setDescription("Who to duel").setRequired(true))
         .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
         .addIntegerOption((o) => o.setName("bet").setDescription("How much each").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("dice")
+        .setDescription("Bet on two dice: under 7, exactly 7, or over 7")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
+        .addStringOption((o) =>
+          o.setName("pick").setDescription("Your call").setRequired(true).addChoices({ name: "Under 7 (2.4x)", value: "under" }, { name: "Exactly 7 (6x)", value: "seven" }, { name: "Over 7 (2.4x)", value: "over" }),
+        ),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("slots")
+        .setDescription("Spin three reels of Rust loot")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("blackjack")
+        .setDescription("Beat the dealer to 21")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
     ),
   new SlashCommandBuilder()
     .setName("link")
@@ -106,6 +131,7 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         const sub = i.options.getSubcommand();
         if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
         else if (sub === "coinflip") await playCoinflipCommand(i);
+        else if (sub === "dice" || sub === "slots" || sub === "blackjack") await playCasinoCommand(i, sub);
         else await playDuelCommand(i);
         return;
       }

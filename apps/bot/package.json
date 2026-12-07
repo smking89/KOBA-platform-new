@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@kobabot/core": "workspace:*",
+    "@resvg/resvg-js": "2.6.2",
     "discord.js": "14.28.1"
   },
   "devDependencies": {

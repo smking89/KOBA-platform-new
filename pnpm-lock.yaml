@@ -20,6 +20,9 @@ importers:
       '@kobabot/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@resvg/resvg-js':
+        specifier: 2.6.2
+        version: 2.6.2
       discord.js:
         specifier: 14.28.1
         version: 14.28.1

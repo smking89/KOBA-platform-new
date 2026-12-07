@@ -5,6 +5,7 @@ import { syncIcons } from "./icons";
 import { startJobLoop } from "./jobs";
 import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
 import { handleGamesButton, handleGamesModal, handleGamesSelect, handleGamesUserSelect, startDuelExpiry } from "./panels/games";
+import { startHandExpiry } from "./panels/casino";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
@@ -26,6 +27,7 @@ client.once(Events.ClientReady, async (c) => {
   startPanelRefresh();
   startJobLoop(c);
   startDuelExpiry(c);
+  startHandExpiry(c);
 });
 
 client.on(Events.GuildCreate, (g) => void ensureGuild(g));
