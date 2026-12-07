@@ -1,4 +1,5 @@
 import { CONSOLE_ITEMS, ITEM_CATEGORIES, prisma } from "@kobabot/core";
+import { Icon } from "@/components/Icon";
 import { Field, PageHeader } from "@/components/Form";
 import { addCustomItem, setItemHidden } from "../actions";
 
@@ -27,7 +28,7 @@ export default async function Items({
       />
 
       <form action={addCustomItem.bind(null, guildId)} className="card mb-4 grid gap-4 sm:grid-cols-2">
-        <h2 className="font-bold text-koba-red sm:col-span-2">+ Add an item</h2>
+        <h2 className="flex items-center gap-2 font-bold text-koba-red sm:col-span-2"><Icon name="plus" size={20} /> Add an item</h2>
         <Field label="Name">
           <input name="name" required maxLength={80} placeholder="New Console Item" className="field" />
         </Field>
@@ -38,7 +39,7 @@ export default async function Items({
           <select name="category" className="field">
             {ITEM_CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.emoji} {c.label}
+                {c.label}
               </option>
             ))}
           </select>
@@ -73,8 +74,9 @@ export default async function Items({
           const isHidden = hidden.has(i.shortname);
           return (
             <li key={i.shortname} className="flex min-h-12 items-center justify-between gap-3 px-4">
-              <span className={isHidden ? "text-muted line-through" : ""}>
-                {ITEM_CATEGORIES.find((c) => c.id === i.category)?.emoji} {i.name}
+              <span className={`flex items-center gap-3 ${isHidden ? "text-muted line-through" : ""}`}>
+                <Icon name={i.category} size={20} className="shrink-0 text-neutral-400" />
+                {i.name}
               </span>
               <form action={setItemHidden.bind(null, guildId, i.shortname, !isHidden)}>
                 <button className="min-h-11 text-sm text-muted hover:text-white">{isHidden ? "Show" : "Hide"}</button>

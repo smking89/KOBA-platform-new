@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./Icon";
 
-const LINKS = [
-  { href: "", label: "Home", icon: "🏠" },
-  { href: "/shops", label: "Shops", icon: "🛒" },
-  { href: "/currencies", label: "Money", icon: "🪙" },
-  { href: "/servers", label: "Servers", icon: "🖥️" },
-  { href: "/purchases", label: "Sales", icon: "🧾" },
-  { href: "/items", label: "Items", icon: "📦" },
+const LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: "", label: "Home", icon: "home" },
+  { href: "/shops", label: "Shops", icon: "shops" },
+  { href: "/currencies", label: "Money", icon: "money" },
+  { href: "/servers", label: "Servers", icon: "servers" },
+  { href: "/purchases", label: "Sales", icon: "sales" },
+  { href: "/items", label: "Items", icon: "items" },
 ];
 
 /** Sidebar on desktop, bottom tab bar on phones. */
@@ -25,11 +26,12 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
             <Link
               key={l.href}
               href={base + l.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                active(l.href) ? "bg-koba-red font-semibold text-white" : "text-neutral-300 hover:bg-surface-2"
+              aria-current={active(l.href) ? "page" : undefined}
+              className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm ${
+                active(l.href) ? "border-koba-red bg-surface-2 font-semibold text-white" : "border-transparent text-neutral-400 hover:bg-surface-2 hover:text-white"
               }`}
             >
-              <span aria-hidden>{l.icon}</span>
+              <Icon name={l.icon} active={active(l.href)} size={22} />
               {l.label}
             </Link>
           ))}
@@ -40,13 +42,13 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           <Link
             key={l.href}
             href={base + l.href}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-              active(l.href) ? "text-koba-red" : "text-neutral-400"
+            aria-current={active(l.href) ? "page" : undefined}
+            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
+              active(l.href) ? "font-semibold text-white" : "text-neutral-400"
             }`}
           >
-            <span aria-hidden className="text-lg leading-none">
-              {l.icon}
-            </span>
+            {active(l.href) ? <span className="absolute top-0 h-0.5 w-8 rounded-full bg-koba-red" aria-hidden /> : null}
+            <Icon name={l.icon} active={active(l.href)} size={26} />
             {l.label}
           </Link>
         ))}

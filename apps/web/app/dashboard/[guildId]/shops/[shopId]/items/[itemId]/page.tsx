@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { itemsForGuild, prisma } from "@kobabot/core";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -34,8 +35,8 @@ export default async function ItemPage({
 
   return (
     <>
-      <Link href={base} className="text-sm text-muted">
-        ‹ {shop.emoji} {shop.name}
+      <Link href={base} className="inline-flex items-center gap-1 text-sm text-muted">
+        <Icon name="back" size={16} /> {shop.name}
       </Link>
       <PageHeader title={item ? item.name : "New item"} />
 
@@ -49,7 +50,7 @@ export default async function ItemPage({
               <option value="">Other</option>
               {shop.categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.emoji} {c.name}
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -76,7 +77,7 @@ export default async function ItemPage({
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {currencies.map((c) => (
-                <Field key={c.id} label={`${c.emoji} ${c.name}`}>
+                <Field key={c.id} label={c.name}>
                   <input
                     name={`price_${c.id}`}
                     type="number"

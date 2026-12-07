@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { prisma } from "@kobabot/core";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -29,14 +30,14 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
 
   return (
     <>
-      <Link href={`/dashboard/${guildId}/shops`} className="text-sm text-muted">
-        ‹ All shops
+      <Link href={`/dashboard/${guildId}/shops`} className="inline-flex items-center gap-1 text-sm text-muted">
+        <Icon name="back" size={16} /> All shops
       </Link>
       <PageHeader
-        title={`${shop.emoji} ${shop.name}`}
+        title={shop.name}
         action={
           <Link href={`${base}/items/new`} className="btn-primary">
-            + Add item
+            <Icon name="plus" size={20} /> Add item
           </Link>
         }
       />
@@ -51,12 +52,12 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
                 {item.name} {!item.enabled ? <span className="text-xs text-muted">(hidden)</span> : null}
               </span>
               <span className="block truncate text-xs text-muted">
-                {item.prices.map((p) => `${p.currency.emoji} ${formatAmount(p.amount)}`).join(" or ") || "No price"}
+                {item.prices.map((p) => `${formatAmount(p.amount)} ${p.currency.name}`).join(" or ") || "No price"}
                 {item.category ? ` · ${item.category.name}` : ""}
                 {item.stock != null ? ` · ${item.stock} left` : ""}
               </span>
             </span>
-            <span className="text-muted">›</span>
+            <Icon name="next" size={20} className="shrink-0 text-muted" />
           </Link>
         ))}
       </section>
@@ -65,18 +66,19 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
         <h2 className="font-bold">Categories</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {shop.categories.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
-              {c.emoji} {c.name}
+            <li key={c.id} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
+              <Icon name="tag" size={16} className="text-koba-red" />
+              {c.name}
               <form action={deleteCategory.bind(null, guildId, shop.id, c.id)}>
                 <button aria-label={`Delete ${c.name}`} className="grid size-8 place-items-center rounded-full hover:bg-koba-red">
-                  ×
+                  <Icon name="close" size={16} />
                 </button>
               </form>
             </li>
           ))}
         </ul>
         <form action={addCategory.bind(null, guildId, shop.id)} className="mt-3 flex gap-2">
-          <input name="emoji" defaultValue="📦" maxLength={8} className="field w-16" aria-label="Emoji" />
+          <input name="emoji" defaultValue="📦" maxLength={8} className="field w-16" aria-label="Discord emoji" title="Emoji shown in Discord" />
           <input name="name" required maxLength={40} placeholder="Weapons" className="field flex-1" aria-label="Category name" />
           <button className="btn-ghost">Add</button>
         </form>
@@ -88,7 +90,7 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
           <input name="name" defaultValue={shop.name} maxLength={60} className="field" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Emoji">
+          <Field label="Discord emoji">
             <input name="emoji" defaultValue={shop.emoji} maxLength={8} className="field" />
           </Field>
           <Field label="Color">

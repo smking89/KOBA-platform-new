@@ -1,15 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
+import { Icon, type IconName } from "@/components/Icon";
 import { getSession } from "@/lib/session";
 
-const FEATURES = [
-  { t: "Many shops", d: "A Main Shop, VIP Shop, Event Shop. Each with its own items, roles, stock and channel." },
-  { t: "Many currencies", d: "Coins, Scrap, Halloween Tokens. Price any item in one or more of them." },
-  { t: "No shortnames", d: "Pick console items by name and icon. KOBAbot writes the commands." },
-  { t: "Buttons, not commands", d: "Players use panels with buttons and dropdowns. Only they see their menus." },
-  { t: "Built for your phone", d: "Run everything from your phone. Install it like an app." },
-  { t: "Safe money", d: "No double spending, no overselling, a full log and refunds." },
+const FEATURES: { t: string; d: string; icon: IconName }[] = [
+  { t: "Many shops", d: "A Main Shop, VIP Shop, Event Shop. Each with its own items, roles, stock and channel.", icon: "shops" },
+  { t: "Many currencies", d: "Coins, Scrap, Halloween Tokens. Price any item in one or more of them.", icon: "money" },
+  { t: "No shortnames", d: "Pick console items by name and icon. KOBAbot writes the commands.", icon: "search" },
+  { t: "Buttons, not commands", d: "Players use panels with buttons and dropdowns. Only they see their menus.", icon: "stack" },
+  { t: "Built for your phone", d: "Run everything from your phone. Install it like an app.", icon: "mobile" },
+  { t: "Safe money", d: "No double spending, no overselling, a full log and refunds.", icon: "safe" },
 ];
 
 export default async function Home() {
@@ -44,7 +45,10 @@ export default async function Home() {
       <section className="grid gap-3 pb-10 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => (
           <div key={f.t} className="card">
-            <h2 className="font-bold text-koba-red">{f.t}</h2>
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-koba-red/15 text-koba-red">
+              <Icon name={f.icon} active size={24} />
+            </span>
+            <h2 className="font-bold">{f.t}</h2>
             <p className="mt-1 text-sm text-muted">{f.d}</p>
           </div>
         ))}

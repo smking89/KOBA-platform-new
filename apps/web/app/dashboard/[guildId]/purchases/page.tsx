@@ -43,7 +43,7 @@ export default async function Purchases({ params }: { params: Promise<{ guildId:
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{p.shopItem.name}</p>
                   <p className="text-xs text-muted">
-                    {tag.get(p.discordId) ?? `Discord ${p.discordId}`} · {c?.emoji} {formatAmount(p.price)} {c?.name} · {timeAgo(p.createdAt)}
+                    {tag.get(p.discordId) ?? `Discord ${p.discordId}`} · {formatAmount(p.price)} {c?.name} · {timeAgo(p.createdAt)}
                     {p.server ? ` · ${p.server.name}` : ""}
                   </p>
                   {p.error ? <p className="mt-1 text-xs text-koba-red">{p.error}</p> : null}

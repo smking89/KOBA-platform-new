@@ -1,13 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ITEM_CATEGORIES, searchItems, type GameItem } from "@kobabot/core/items";
+import { Icon, type IconName } from "./Icon";
 
 export interface Picked {
   shortname: string;
   quantity: number;
 }
 
-const catEmoji = Object.fromEntries(ITEM_CATEGORIES.map((c) => [c.id, c.emoji]));
 
 function ItemIcon({ item }: { item: GameItem | undefined }) {
   if (item?.iconUrl) {
@@ -15,8 +15,8 @@ function ItemIcon({ item }: { item: GameItem | undefined }) {
     return <img src={item.iconUrl} alt="" className="size-10 rounded-md bg-surface-2 object-contain" />;
   }
   return (
-    <span className="grid size-10 place-items-center rounded-md bg-surface-2 text-xl" aria-hidden>
-      {item ? catEmoji[item.category] : "❔"}
+    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-koba-black text-neutral-300" aria-hidden>
+      <Icon name={(item?.category ?? "misc") as IconName} size={22} />
     </span>
   );
 }
@@ -52,7 +52,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                 <span className="min-w-0 flex-1 truncate font-semibold">{item?.name ?? p.shortname}</span>
                 <div className="order-last flex w-full items-center justify-end sm:order-none sm:w-auto">
                   <button type="button" className="btn-ghost min-h-10 px-3" onClick={() => setQty(p.shortname, p.quantity - 1)} aria-label="Less">
-                    −
+                    <Icon name="minus" size={18} />
                   </button>
                   <input
                     type="number"
@@ -64,11 +64,11 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                     aria-label={`Quantity of ${item?.name ?? p.shortname}`}
                   />
                   <button type="button" className="btn-ghost min-h-10 px-3" onClick={() => setQty(p.shortname, p.quantity + 1)} aria-label="More">
-                    +
+                    <Icon name="plus" size={18} />
                   </button>
                 </div>
                 <button type="button" onClick={() => remove(p.shortname)} className="grid size-10 place-items-center rounded-lg hover:bg-koba-red" aria-label="Remove">
-                  ×
+                  <Icon name="close" size={20} />
                 </button>
               </li>
             );
@@ -78,19 +78,23 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
         <p className="text-sm text-muted">No game items yet. Search below and tap to add.</p>
       )}
 
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search items, e.g. assault rifle, ammo, metal"
-        className="field"
-      />
+      <div className="relative">
+        <Icon name="search" size={20} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-500" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search items, e.g. assault rifle, ammo, metal"
+          className="field pl-10"
+        />
+      </div>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         <button
           type="button"
           onClick={() => setCategory(undefined)}
-          className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${!category ? "border-koba-red bg-koba-red" : "border-line"}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${!category ? "border-koba-red bg-koba-red" : "border-line"}`}
         >
+          <Icon name="stack" active={!category} size={18} />
           All
         </button>
         {ITEM_CATEGORIES.map((c) => (
@@ -98,9 +102,10 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
             key={c.id}
             type="button"
             onClick={() => setCategory(c.id === category ? undefined : c.id)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${category === c.id ? "border-koba-red bg-koba-red" : "border-line"}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${category === c.id ? "border-koba-red bg-koba-red" : "border-line"}`}
           >
-            {c.emoji} {c.label}
+            <Icon name={c.id} active={category === c.id} size={18} />
+            {c.label}
           </button>
         ))}
       </div>
@@ -120,7 +125,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                   <span className="block truncate text-sm font-semibold">{item.name}</span>
                   <span className="block truncate text-xs text-muted">{ITEM_CATEGORIES.find((c) => c.id === item.category)?.label}</span>
                 </span>
-                <span className="text-koba-red">{isPicked ? "✓" : "+"}</span>
+                <Icon name={isPicked ? "check" : "plus"} size={20} className="text-koba-red" />
               </button>
             </li>
           );

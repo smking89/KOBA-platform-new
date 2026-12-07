@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 
@@ -17,7 +18,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
           ) : null}
           <span className="hidden text-sm sm:inline">{session.username}</span>
           <form action="/api/auth/logout" method="post">
-            <button className="text-sm text-muted hover:text-white">Log out</button>
+            <button className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-white">
+              <Icon name="logout" size={20} />
+              <span className="hidden sm:inline">Log out</span>
+            </button>
           </form>
         </div>
       </header>

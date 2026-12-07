@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { prisma } from "@kobabot/core";
 import { PageHeader } from "@/components/Form";
 
@@ -42,7 +43,10 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
 
       {failed > 0 ? (
         <Link href={`/dashboard/${guildId}/purchases`} className="card mt-4 block border-koba-red">
-          ⚠️ {failed} deliver{failed === 1 ? "y" : "ies"} failed. Tap to retry or refund.
+          <span className="flex items-center gap-3">
+            <Icon name="warning" active size={22} className="shrink-0 text-koba-red" />
+            {failed} deliver{failed === 1 ? "y" : "ies"} failed. Tap to retry or refund.
+          </span>
         </Link>
       ) : null}
 
@@ -53,7 +57,7 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
             <li key={s.label}>
               <Link href={`/dashboard/${guildId}${s.href}`} className="flex min-h-11 items-center gap-3 rounded-lg bg-surface-2 px-3">
                 <span className={`grid size-6 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-koba-red" : "border border-line"}`}>
-                  {s.done ? "✓" : i + 1}
+                  {s.done ? <Icon name="check" size={14} /> : i + 1}
                 </span>
                 <span className={s.done ? "text-muted line-through" : ""}>{s.label}</span>
               </Link>

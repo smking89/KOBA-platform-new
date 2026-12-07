@@ -1,4 +1,5 @@
 import { prisma, type Currency } from "@kobabot/core";
+import { Icon } from "@/components/Icon";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { archiveCurrency, saveCurrency } from "../actions";
 
@@ -26,7 +27,9 @@ export default async function Currencies({
           <details key={c.id} className="card group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
               <span className="flex items-center gap-3">
-                <span className="text-2xl">{c.emoji}</span>
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${c.color}26`, color: c.color }}>
+                  <Icon name="money" active size={24} />
+                </span>
                 <span>
                   <span className="font-semibold">{c.name}</span>
                   <span className="block text-xs text-muted">
@@ -35,7 +38,7 @@ export default async function Currencies({
                   </span>
                 </span>
               </span>
-              <span className="text-muted group-open:rotate-180">▾</span>
+              <Icon name="expand" size={20} className="text-muted transition group-open:rotate-180" />
             </summary>
             <CurrencyForm guildId={guildId} currency={c} servers={servers} />
             <form action={archiveCurrency.bind(null, guildId, c.id)} className="mt-3">
@@ -44,7 +47,9 @@ export default async function Currencies({
           </details>
         ))}
         <details className="card" open={currencies.length === 0}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold text-koba-red">+ New currency</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-koba-red">
+            <Icon name="plus" size={20} /> New currency
+          </summary>
           <CurrencyForm guildId={guildId} servers={servers} />
         </details>
       </div>
@@ -60,7 +65,7 @@ function CurrencyForm({ guildId, currency, servers }: { guildId: string; currenc
         <input name="name" required maxLength={40} defaultValue={c?.name} placeholder="Coins" className="field" />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Emoji">
+        <Field label="Discord emoji">
           <input name="emoji" maxLength={8} defaultValue={c?.emoji ?? "🪙"} className="field" />
         </Field>
         <Field label="Color">
