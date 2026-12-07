@@ -10,7 +10,10 @@ export type LedgerReason =
   | "transfer_in"
   | "transfer_out"
   | "admin_give"
-  | "admin_take";
+  | "admin_take"
+  | "game_bet"
+  | "game_win"
+  | "game_refund";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);

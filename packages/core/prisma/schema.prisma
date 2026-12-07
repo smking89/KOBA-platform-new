@@ -32,6 +32,9 @@ model Guild {
   auditLogs   AuditLog[]
   templates   GuildTemplate[]
   jobs        GuildJob[]
+  gameSettings GameSetting[]
+  gameRounds   GameRound[]
+  duels        Duel[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -122,7 +125,7 @@ model LedgerEntry {
   walletId     String
   amount       Int
   balanceAfter Int
-  reason       String // daily, purchase, refund, transfer_in, transfer_out, admin_give, admin_take, starting
+  reason       String // daily, purchase, refund, transfer_in, transfer_out, admin_give, admin_take, starting, game_bet, game_win, game_refund
   refId        String?
   actorId      String?
   note         String?
@@ -346,4 +349,75 @@ model GuildJob {
 
   @@index([status, createdAt])
   @@index([guildId, createdAt])
+}
+
+/// Per-server settings for one game (coinflip, duel, ...). Missing row = defaults.
+model GameSetting {
+  id             String   @id @default(cuid())
+  guildId        String
+  game           String
+  enabled        Boolean  @default(true)
+  /// Currencies players can bet. Empty = all active currencies.
+  currencyIds    String[] @default([])
+  minBet         Int      @default(10)
+  maxBet         Int      @default(10000)
+  /// Percent taken from winnings (0–20). Virtual currency only.
+  houseEdgePct   Int      @default(0)
+  cooldownSeconds Int     @default(5)
+  /// Channels where the game can be played. Empty = anywhere.
+  channelIds     String[] @default([])
+  /// Most a player can lose in this game per currency in 24 hours. null = no limit.
+  dailyLossLimit Int?
+  updatedAt      DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, game])
+}
+
+/// One finished round for one player. Used for cooldowns, loss limits and stats.
+model GameRound {
+  id         String   @id @default(cuid())
+  guildId    String
+  game       String
+  discordId  String
+  currencyId String
+  bet        Int
+  /// What the player got back (0 = lost the bet).
+  payout     Int
+  outcome    Json
+  createdAt  DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, discordId, game, createdAt])
+}
+
+enum DuelStatus {
+  OPEN
+  DONE
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+/// A 1v1 bet. The challenger's bet is held when the duel is posted, the opponent's when they accept.
+model Duel {
+  id           String     @id @default(cuid())
+  guildId      String
+  channelId    String
+  messageId    String?
+  challengerId String
+  opponentId   String
+  currencyId   String
+  bet          Int
+  status       DuelStatus @default(OPEN)
+  winnerId     String?
+  createdAt    DateTime   @default(now())
+  expiresAt    DateTime
+  resolvedAt   DateTime?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
 }
