@@ -121,8 +121,8 @@ export function searchItems(
 
 /**
  * Where item pictures come from. Pictures are looked up by shortname: `<base>/<shortname>.png`.
- * Set NEXT_PUBLIC_ITEM_IMAGE_BASE to `/items` after running `pnpm items:images` to serve
- * your own copies, or to any CDN that uses the same file names.
+ * Loaded from a CDN (KOBA does not host them). NEXT_PUBLIC_ITEM_IMAGE_BASE can point at
+ * another CDN that uses the same file names.
  */
 export const DEFAULT_ITEM_IMAGE_BASE = "https://rustlabs.com/img/items180";
 
