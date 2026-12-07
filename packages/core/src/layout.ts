@@ -47,7 +47,7 @@ const PERMISSION_NAMES = Object.keys(PERMISSIONS) as [PermissionName, ...Permiss
 export const EVERYONE = "@everyone";
 
 /** Panels KOBAbot can post into a channel when it creates it. */
-export const PANEL_KINDS = ["player", "shops", "lfg", "staff", "setup"] as const;
+export const PANEL_KINDS = ["player", "shops", "lfg", "staff", "setup", "games"] as const;
 export type PanelKind = (typeof PANEL_KINDS)[number];
 
 const name = z.string().trim().min(1).max(100);

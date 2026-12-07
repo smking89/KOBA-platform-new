@@ -4,6 +4,7 @@ import { commandData, handleAutocomplete, handleCommand } from "./commands";
 import { syncIcons } from "./icons";
 import { startJobLoop } from "./jobs";
 import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
+import { handleGamesButton, handleGamesModal, handleGamesSelect, handleGamesUserSelect, startDuelExpiry } from "./panels/games";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
@@ -24,6 +25,7 @@ client.once(Events.ClientReady, async (c) => {
   startDeliveryLoop();
   startPanelRefresh();
   startJobLoop(c);
+  startDuelExpiry(c);
 });
 
 client.on(Events.GuildCreate, (g) => void ensureGuild(g));
@@ -45,18 +47,22 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "buyno") return handleBuyCancel(i, parts);
     if (parts[0] === "st") return handleStaffButton(i, parts);
     if (parts[0] === "su") return handleSetupButton(i, parts);
+    if (parts[0] === "g") return handleGamesButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
+  if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
   if (i.isStringSelectMenu()) {
     if (parts[0] === "shop") return handleShopSelect(i, parts);
     if (parts[0] === "claim") return handleClaimSelect(i);
     if (parts[0] === "top") return handleTopSelect(i);
     if (parts[0] === "st") return handleStaffSelect(i, parts);
     if (parts[0] === "su") return handleSetupSelect(i);
+    if (parts[0] === "g") return handleGamesSelect(i, parts);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);
     if (parts[0] === "st") return handleStaffModal(i, parts);
+    if (parts[0] === "g") return handleGamesModal(i, parts);
   }
 });
 

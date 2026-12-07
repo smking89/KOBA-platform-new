@@ -151,6 +151,7 @@ export const PREBUILT_TEMPLATES: readonly PrebuiltTemplate[] = [
           channels: [
             { name: "general" },
             { name: "lfg", panel: "lfg", overwrites: readOnly() },
+            { name: "games", panel: "games", topic: "Coin flips, duels and more" },
             { name: "clips", slowmode: 30 },
             { name: "General", type: "voice" },
             { name: "Squad 1", type: "voice" },
@@ -207,6 +208,7 @@ export const PREBUILT_TEMPLATES: readonly PrebuiltTemplate[] = [
             { name: "general" },
             { name: "lfg", panel: "lfg", overwrites: readOnly() },
             { name: "trading", slowmode: 30 },
+            { name: "games", panel: "games" },
             { name: "General", type: "voice" },
           ],
         },
@@ -249,6 +251,7 @@ export const PREBUILT_TEMPLATES: readonly PrebuiltTemplate[] = [
             { name: "chat" },
             { name: "clips", slowmode: 30 },
             { name: "viewer-games", panel: "lfg", overwrites: readOnly() },
+            { name: "games", panel: "games", topic: "Coin flips, duels and more" },
             { name: "Hangout", type: "voice" },
           ],
         },

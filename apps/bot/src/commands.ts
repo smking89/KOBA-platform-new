@@ -9,6 +9,7 @@ import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leader
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
+import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -18,6 +19,26 @@ export const commandData = [
   new SlashCommandBuilder().setName("bag").setDescription("See and claim what you bought"),
   new SlashCommandBuilder().setName("shop").setDescription("Open the shops"),
   new SlashCommandBuilder().setName("top").setDescription("See the leaderboards"),
+  new SlashCommandBuilder()
+    .setName("play")
+    .setDescription("Games")
+    .addSubcommand((s) => s.setName("games").setDescription("Open the Games panel"))
+    .addSubcommand((s) =>
+      s
+        .setName("coinflip")
+        .setDescription("Flip the KOBA coin")
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
+        .addStringOption((o) => o.setName("side").setDescription("Your call").setRequired(true).addChoices({ name: "Heads", value: "heads" }, { name: "Tails", value: "tails" })),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("duel")
+        .setDescription("Challenge a player to a coin flip")
+        .addUserOption((o) => o.setName("opponent").setDescription("Who to duel").setRequired(true))
+        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("bet").setDescription("How much each").setRequired(true).setMinValue(1)),
+    ),
   new SlashCommandBuilder()
     .setName("link")
     .setDescription("Link your console gamertag")
@@ -35,6 +56,7 @@ export const commandData = [
     .addSubcommand((s) => s.setName("player").setDescription("Post the player panel (shop, balance, daily, bag, link)"))
     .addSubcommand((s) => s.setName("staff").setDescription("Post the staff panel (give, refund, kick, ban)"))
     .addSubcommand((s) => s.setName("setup").setDescription("Post the setup wizard"))
+    .addSubcommand((s) => s.setName("games").setDescription("Post the Games panel"))
     .addSubcommand((s) =>
       s
         .setName("shop")
@@ -80,6 +102,13 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
       case "top":
         await i.reply({ ...(await leaderboardView(guildId, i.user.id)), ...PRIVATE });
         return;
+      case "play": {
+        const sub = i.options.getSubcommand();
+        if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
+        else if (sub === "coinflip") await playCoinflipCommand(i);
+        else await playDuelCommand(i);
+        return;
+      }
       case "shop":
         await i.reply({ ...(await shopPicker(guildId, memberRoleIds(i.member))), ...PRIVATE });
         return;
@@ -113,6 +142,8 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
           await i.channel.send(buildPlayerPanel(i.guild!.name));
         } else if (sub === "staff") {
           await i.channel.send(buildStaffPanel());
+        } else if (sub === "games") {
+          await i.channel.send(buildGamesPanel());
         } else if (sub === "setup") {
           await i.channel.send(await buildSetupPanel(guildId));
         } else {

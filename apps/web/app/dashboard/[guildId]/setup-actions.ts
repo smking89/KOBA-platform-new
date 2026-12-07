@@ -8,6 +8,7 @@ import {
   captureLayout,
   enqueueJob,
   getPrebuiltTemplate,
+  isGameId,
   layoutSchema,
   parseBackup,
   prisma,
@@ -149,4 +150,32 @@ export async function restoreBackup(guildId: string, fd: FormData) {
   }
   revalidatePath(path);
   back(path, { started: "1" });
+}
+
+// ---------- games ----------
+
+export async function saveGameSettings(guildId: string, game: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  if (!isGameId(game)) return;
+  const n = (key: string, fallback: number, min: number, max: number) => {
+    const v = Number.parseInt(String(fd.get(key) ?? ""), 10);
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+  };
+  const [currencies, channels] = await Promise.all([prisma.currency.findMany({ where: { guildId }, select: { id: true } }), getTextChannels(guildId)]);
+  const minBet = n("minBet", 10, 1, 1_000_000_000);
+  const lossRaw = String(fd.get("dailyLossLimit") ?? "").trim();
+  const data = {
+    enabled: fd.get("enabled") === "on",
+    currencyIds: fd.getAll("currencyIds").map(String).filter((id) => currencies.some((c) => c.id === id)),
+    channelIds: fd.getAll("channelIds").map(String).filter((id) => channels.some((c) => c.id === id)),
+    minBet,
+    maxBet: Math.max(minBet, n("maxBet", 10_000, 1, 1_000_000_000)),
+    houseEdgePct: n("houseEdgePct", 0, 0, 20),
+    cooldownSeconds: n("cooldownSeconds", 5, 0, 3600),
+    dailyLossLimit: lossRaw === "" ? null : n("dailyLossLimit", 0, 1, 1_000_000_000),
+  };
+  await prisma.gameSetting.upsert({ where: { guildId_game: { guildId, game } }, create: { guildId, game, ...data }, update: data });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "games.update", target: game, details: data } });
+  revalidatePath(`/dashboard/${guildId}/games`);
+  back(`/dashboard/${guildId}/games`, { saved: game });
 }

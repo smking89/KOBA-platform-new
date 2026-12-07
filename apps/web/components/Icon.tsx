@@ -1,6 +1,8 @@
 import {
   Campfire,
   CaretDown,
+  GameController,
+  Sword,
   Hash,
   Megaphone,
   SpeakerHigh,
@@ -67,6 +69,8 @@ const ICONS = {
   mobile: DeviceMobile,
   safe: ShieldCheck,
   more: DotsThreeCircle,
+  games: GameController,
+  duel: Sword,
   channel: Hash,
   voice: SpeakerHigh,
   announce: Megaphone,

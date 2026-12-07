@@ -12,6 +12,7 @@ import { buildPlayerPanel } from "./panels/player";
 import { buildShopPanel } from "./panels/shop";
 import { buildStaffPanel } from "./panels/staff";
 import { buildSetupPanel } from "./panels/setup";
+import { buildGamesPanel } from "./panels/games";
 
 export interface ApplyReport {
   created: string[];
@@ -150,6 +151,10 @@ export async function postPanel(guild: Guild, channelId: string, kind: PanelKind
   if (kind === "staff") {
     await channel.send(buildStaffPanel());
     return [`Staff panel in #${channel.name}`];
+  }
+  if (kind === "games") {
+    await channel.send(buildGamesPanel());
+    return [`Games panel in #${channel.name}`];
   }
   if (kind === "setup") {
     await channel.send(await buildSetupPanel(guild.id));

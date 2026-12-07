@@ -8,6 +8,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/purchases", label: "Sales", icon: "sales", tab: true },
   { href: "/servers", label: "Servers", icon: "servers", hint: "Connect your RCE servers" },
   { href: "/items", label: "Items", icon: "items", hint: "Hide, rename or add items" },
+  { href: "/games", label: "Games", icon: "games", hint: "Coin flip, duels: bets, limits, channels" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },
   { href: "/backup", label: "Backup", icon: "backup", hint: "Download or restore everything" },
   { href: "/settings", label: "Settings", icon: "settings", hint: "Staff roles, link role, log channel" },

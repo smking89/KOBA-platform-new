@@ -12,6 +12,7 @@ import {
 } from "discord.js";
 import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, leaderboard, leaderboardRank, prisma } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
+import { buildGamesPanel } from "./games";
 import { PRIVATE, button, cid, embed, formatAmount, memberRoleIds, replyError } from "../ui";
 
 /** The public player panel: one message with buttons for everything a player does. */
@@ -31,6 +32,7 @@ export function buildPlayerPanel(guildName: string) {
             line("bag", "Bag", "claim what you bought"),
             line("link", "Link", "connect your gamertag"),
             line("top", "Top", "leaderboards"),
+            line("games", "Games", "coin flip, duels and more"),
           ].join("\n"),
         ),
     ],
@@ -42,7 +44,7 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "bag"), "Bag", "bag"),
         button(cid("p", "link"), "Link", "link"),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games")),
     ],
   };
 }
@@ -166,6 +168,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
     else if (action === "bag") await i.editReply(await bagView(guildId, i.user.id));
     else if (action === "shop") await i.editReply(await shopPicker(guildId, memberRoleIds(i.member)));
     else if (action === "top") await i.editReply(await leaderboardView(guildId, i.user.id));
+    else if (action === "games") await i.editReply(buildGamesPanel());
   } catch (err) {
     await replyError(i, err);
   }

@@ -13,7 +13,7 @@ export const ICON_NAMES = [
   "shop", "balance", "daily", "bag", "link", "lfg", "top", "staff", "give", "take", "item", "refund",
   "kick", "ban", "mute", "setup", "template", "backup", "check", "cross", "server", "dashboard", "say",
   "post", "warning", "weapons", "ammo", "attire", "construction", "deployables", "tools", "medical",
-  "food", "resources", "components", "electrical", "traps", "misc", "player", "clock",
+  "food", "resources", "components", "electrical", "traps", "misc", "player", "clock", "games", "duel", "heads", "tails",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
