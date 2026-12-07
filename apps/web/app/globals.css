@@ -1,15 +1,25 @@
 @import "tailwindcss";
 
-/* KOBA brand: black, white and flame red */
+/*
+ * koba.games style: deep navy, KOBA red leading into purple, royal-blue cards, chunky italic
+ * uppercase headlines, green for go and red for stop. Colours sampled from the KOBA app art;
+ * swap here if koba.games' own stylesheet differs, every page reads these tokens.
+ */
 @theme {
-  --color-koba-red: #e10600;
-  --color-koba-red-dark: #a30400;
-  --color-koba-black: #0a0a0a;
-  --color-surface: #141414;
-  --color-surface-2: #1c1c1c;
-  --color-line: #2a2a2a;
-  --color-muted: #a3a3a3;
-  --font-display: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --color-koba-red: #e3262e;
+  --color-koba-red-dark: #b5121a;
+  --color-koba-purple: #661b91;
+  --color-koba-blue: #2956d5;
+  --color-koba-gold: #ffc400;
+  --color-koba-green: #25b56d;
+  --color-koba-green-dark: #1a8f54;
+  --color-koba-black: #050d22;
+  --color-surface: #0b174b;
+  --color-surface-2: #13246a;
+  --color-line: #24387f;
+  --color-muted: #9fb0dd;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
 }
 
 html {
@@ -20,6 +30,17 @@ html {
 
 body {
   min-height: 100dvh;
+  /* A soft red-to-purple glow at the top, like koba.games, drawn in CSS so it costs no download. */
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(227 38 46 / 0.22), transparent 60%),
+    radial-gradient(100% 50% at 100% 0%, rgb(102 27 145 / 0.3), transparent 60%),
+    var(--color-koba-black);
+  background-attachment: fixed;
+}
+
+/* Chunky game headline: heavy italic capitals. */
+@utility headline {
+  @apply font-display font-black uppercase italic tracking-tight;
 }
 
 /* Comfortable touch targets on phones */
@@ -31,7 +52,7 @@ button {
 }
 
 @utility field {
-  @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-white placeholder:text-neutral-500 focus:border-koba-red focus:outline-none;
+  @apply w-full rounded-xl border border-line bg-koba-black/60 px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-koba-red focus:outline-none;
 }
 
 @utility btn {
@@ -39,7 +60,12 @@ button {
 }
 
 @utility btn-primary {
-  @apply btn bg-koba-red text-white hover:bg-koba-red-dark;
+  @apply btn bg-linear-to-b from-koba-red to-koba-red-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(227_38_46/0.6)] hover:brightness-110;
+}
+
+/* Go / accept / join: the green button. */
+@utility btn-go {
+  @apply btn bg-linear-to-b from-koba-green to-koba-green-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_18px_-6px_rgb(37_181_109/0.6)] hover:brightness-110;
 }
 
 @utility btn-ghost {
@@ -47,5 +73,5 @@ button {
 }
 
 @utility card {
-  @apply rounded-xl border border-line bg-surface p-4 md:p-5;
+  @apply rounded-2xl border border-line bg-linear-to-b from-surface-2 to-surface p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_12px_30px_-18px_rgb(0_0_0/0.8)] md:p-5;
 }

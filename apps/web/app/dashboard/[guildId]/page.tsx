@@ -36,7 +36,7 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
         {stats.map((s) => (
           <div key={s.label} className="card">
             <p className="text-xs uppercase tracking-wider text-muted">{s.label}</p>
-            <p className="mt-1 font-display text-3xl">{s.value}</p>
+            <p className="mt-1 font-display text-3xl font-black">{s.value}</p>
           </div>
         ))}
       </div>

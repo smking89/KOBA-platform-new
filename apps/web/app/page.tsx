@@ -20,7 +20,7 @@ export default async function Home() {
       <header className="flex items-center justify-between py-4">
         <div className="flex items-center gap-2">
           <Image src="/flame.png" alt="" width={36} height={36} />
-          <span className="font-display text-lg uppercase">KOBAbot</span>
+          <span className="headline text-lg">KOBAbot</span>
         </div>
         <Link href={session ? "/dashboard" : "/api/auth/login"} className="btn-primary">
           {session ? "Dashboard" : "Log in with Discord"}
@@ -29,7 +29,7 @@ export default async function Home() {
 
       <section className="flex flex-col items-center py-10 text-center md:py-16">
         <Image src="/wordmark.png" alt="KOBA Games" width={420} height={207} priority className="h-auto w-64 md:w-96" />
-        <h1 className="mt-6 font-display text-3xl uppercase leading-tight md:text-5xl">
+        <h1 className="mt-6 headline text-3xl leading-tight md:text-5xl">
           The Rust Console bot <span className="text-koba-red">built for easy</span>
         </h1>
         <p className="mt-4 max-w-xl text-muted">

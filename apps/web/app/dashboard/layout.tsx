@@ -10,7 +10,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-koba-black/95 px-4 backdrop-blur">
         <Link href="/dashboard" className="flex items-center gap-2">
           <Image src="/flame.png" alt="" width={28} height={28} />
-          <span className="font-display uppercase">KOBAbot</span>
+          <span className="headline">KOBAbot</span>
         </Link>
         <div className="flex items-center gap-3">
           {session.avatar ? (
