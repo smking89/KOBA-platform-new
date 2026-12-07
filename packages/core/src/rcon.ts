@@ -1,0 +1,103 @@
+import WebSocket from "ws";
+
+/**
+ * Minimal Rust WebRCON client: ws://host:port/password, JSON messages
+ * { Identifier, Message, Name }. Replies carry the same Identifier.
+ *
+ * Note: written to the standard Rust WebRCON protocol. It still needs a test against a
+ * live Rust Console Edition server (G-Portal / Nitrado) before launch.
+ */
+export interface RconMessage {
+  Identifier: number;
+  Message: string;
+  Type?: string;
+  Stacktrace?: string;
+}
+
+export interface WebRconOptions {
+  host: string;
+  port: number;
+  password: string;
+  timeoutMs?: number;
+  /** Called for every console line the server pushes (kills, chat, joins). Used by feeds later. */
+  onMessage?: (msg: RconMessage) => void;
+  /** For tests: supply a socket factory. */
+  connect?: (url: string) => WebSocket;
+}
+
+export class WebRcon {
+  private ws: WebSocket | null = null;
+  private nextId = 1000;
+  private pending = new Map<number, { resolve: (m: string) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
+  private opening: Promise<void> | null = null;
+
+  constructor(private readonly opts: WebRconOptions) {}
+
+  get url(): string {
+    return `ws://${this.opts.host}:${this.opts.port}/${encodeURIComponent(this.opts.password)}`;
+  }
+
+  private open(): Promise<void> {
+    if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve();
+    if (this.opening) return this.opening;
+    this.opening = new Promise<void>((resolve, reject) => {
+      const ws = this.opts.connect ? this.opts.connect(this.url) : new WebSocket(this.url, { handshakeTimeout: 10_000 });
+      this.ws = ws;
+      ws.once("open", () => {
+        this.opening = null;
+        resolve();
+      });
+      ws.once("error", (err) => {
+        this.opening = null;
+        reject(err);
+      });
+      ws.on("message", (raw) => this.handle(raw.toString()));
+      ws.on("close", () => {
+        this.ws = null;
+        for (const [id, p] of this.pending) {
+          clearTimeout(p.timer);
+          p.reject(new Error("RCON connection closed"));
+          this.pending.delete(id);
+        }
+      });
+    });
+    return this.opening;
+  }
+
+  private handle(raw: string) {
+    let msg: RconMessage;
+    try {
+      msg = JSON.parse(raw) as RconMessage;
+    } catch {
+      return;
+    }
+    const p = this.pending.get(msg.Identifier);
+    if (p) {
+      clearTimeout(p.timer);
+      this.pending.delete(msg.Identifier);
+      p.resolve(msg.Message);
+    } else {
+      this.opts.onMessage?.(msg);
+    }
+  }
+
+  /** Sends one console command and waits for its reply. */
+  async send(command: string): Promise<string> {
+    await this.open();
+    const id = this.nextId++;
+    if (this.nextId > 2_000_000_000) this.nextId = 1000;
+    return new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`RCON timed out on: ${command.split(" ")[0]}`));
+      }, this.opts.timeoutMs ?? 10_000);
+      this.pending.set(id, { resolve, reject, timer });
+      this.ws!.send(JSON.stringify({ Identifier: id, Message: command, Name: "KOBAbot" }));
+    });
+  }
+
+  close() {
+    this.ws?.close();
+    this.ws = null;
+  }
+}

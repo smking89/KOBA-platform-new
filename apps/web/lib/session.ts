@@ -1,0 +1,67 @@
+import "server-only";
+import { SignJWT, jwtVerify } from "jose";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { prisma } from "@kobabot/core";
+
+export interface Session {
+  userId: string;
+  username: string;
+  avatar: string | null;
+  /** Discord guilds where this user is owner or has Manage Server. */
+  guildIds: string[];
+}
+
+const COOKIE = "kobabot_session";
+const MAX_AGE = 60 * 60 * 24 * 7;
+
+function secret() {
+  const s = process.env.SESSION_SECRET;
+  if (!s || s.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
+  return new TextEncoder().encode(s);
+}
+
+export async function createSession(session: Session) {
+  const jwt = await new SignJWT({ ...session })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${MAX_AGE}s`)
+    .sign(secret());
+  (await cookies()).set(COOKIE, jwt, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE,
+  });
+}
+
+export async function getSession(): Promise<Session | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    return payload as unknown as Session;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearSession() {
+  (await cookies()).delete(COOKIE);
+}
+
+export async function requireSession(): Promise<Session> {
+  const s = await getSession();
+  if (!s) redirect("/api/auth/login");
+  return s;
+}
+
+/** The user must manage this guild in Discord, and KOBAbot must be installed there. */
+export async function requireGuild(guildId: string) {
+  const session = await requireSession();
+  if (!session.guildIds.includes(guildId)) redirect("/dashboard");
+  const guild = await prisma.guild.findUnique({ where: { id: guildId } });
+  if (!guild) redirect("/dashboard");
+  return { session, guild };
+}

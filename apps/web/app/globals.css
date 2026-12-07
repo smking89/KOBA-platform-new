@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* KOBA brand: black, white and flame red */
+@theme {
+  --color-koba-red: #e10600;
+  --color-koba-red-dark: #a30400;
+  --color-koba-black: #0a0a0a;
+  --color-surface: #141414;
+  --color-surface-2: #1c1c1c;
+  --color-line: #2a2a2a;
+  --color-muted: #a3a3a3;
+  --font-display: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  background: var(--color-koba-black);
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* Comfortable touch targets on phones */
+input,
+select,
+textarea,
+button {
+  font-size: 16px;
+}
+
+@utility field {
+  @apply w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-white placeholder:text-neutral-500 focus:border-koba-red focus:outline-none;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-koba-red text-white hover:bg-koba-red-dark;
+}
+
+@utility btn-ghost {
+  @apply btn border border-line bg-transparent text-white hover:border-white;
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-surface p-4 md:p-5;
+}

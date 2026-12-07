@@ -1,0 +1,298 @@
+// KOBAbot database schema.
+// Money is stored as whole numbers (Int). All currencies are virtual.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A Discord server (guild) that installed KOBAbot.
+model Guild {
+  id           String   @id // Discord guild id
+  name         String
+  iconUrl      String?
+  staffRoleIds String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  servers     GameServer[]
+  currencies  Currency[]
+  shops       Shop[]
+  links       PlayerLink[]
+  purchases   Purchase[]
+  customItems CustomItem[]
+  auditLogs   AuditLog[]
+}
+
+/// A Rust Console Edition game server reached over RCON.
+model GameServer {
+  id              String   @id @default(cuid())
+  guildId         String
+  name            String
+  host            String
+  rconPort        Int
+  /// Encrypted with ENCRYPTION_KEY (see core/src/crypto.ts). Never sent to the browser.
+  rconPasswordEnc String
+  enabled         Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  guild      Guild      @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  currencies Currency[]
+  shops      Shop[]
+  purchases  Purchase[]
+
+  @@index([guildId])
+}
+
+/// A Discord member linked to their console gamertag.
+model PlayerLink {
+  id        String   @id @default(cuid())
+  guildId   String
+  discordId String
+  gamertag  String
+  linkedAt  DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, discordId])
+  @@unique([guildId, gamertag])
+}
+
+/// A virtual currency. A guild can have many, each with its own rules.
+model Currency {
+  id                 String    @id @default(cuid())
+  guildId            String
+  /// null = shared by every server in the guild; set = only this server.
+  serverId           String?
+  name               String
+  emoji              String    @default("🪙")
+  color              String    @default("#E10600")
+  startingBalance    Int       @default(0)
+  maxBalance         Int?
+  dailyMin           Int       @default(0)
+  dailyMax           Int       @default(0)
+  dailyCooldownHours Int       @default(24)
+  transferable       Boolean   @default(true)
+  /// Event currencies can end. After this time they can no longer be earned or spent.
+  endsAt             DateTime?
+  archived           Boolean   @default(false)
+  sortOrder          Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  guild   Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  server  GameServer? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  wallets Wallet[]
+  prices  ItemPrice[]
+
+  @@unique([guildId, name])
+  @@index([guildId])
+}
+
+/// One member's balance in one currency.
+model Wallet {
+  id          String    @id @default(cuid())
+  currencyId  String
+  discordId   String
+  balance     Int       @default(0)
+  lastDailyAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  currency Currency      @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+  ledger   LedgerEntry[]
+
+  @@unique([currencyId, discordId])
+}
+
+/// Every balance change, for the audit log and undo.
+model LedgerEntry {
+  id           String   @id @default(cuid())
+  walletId     String
+  amount       Int
+  balanceAfter Int
+  reason       String // daily, purchase, refund, transfer_in, transfer_out, admin_give, admin_take, starting
+  refId        String?
+  actorId      String?
+  note         String?
+  createdAt    DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+}
+
+/// A shop. A guild can run many, each configured on its own.
+model Shop {
+  id             String   @id @default(cuid())
+  guildId        String
+  /// null = items go to whichever server the buyer picks; set = this server only.
+  serverId       String?
+  name           String
+  description    String   @default("")
+  emoji          String   @default("🛒")
+  color          String   @default("#E10600")
+  /// Only members with one of these roles can see and use the shop. Empty = everyone.
+  allowedRoleIds String[] @default([])
+  /// Discord channel and message of the posted shop panel.
+  panelChannelId String?
+  panelMessageId String?
+  /// Log purchases to this channel.
+  logChannelId   String?
+  /// true = deliver right after purchase; false = put in the player's bag to claim later.
+  autoDeliver    Boolean  @default(false)
+  enabled        Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  guild      Guild          @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  server     GameServer?    @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  categories ShopCategory[]
+  items      ShopItem[]
+
+  @@index([guildId])
+}
+
+model ShopCategory {
+  id        String @id @default(cuid())
+  shopId    String
+  name      String
+  emoji     String @default("📦")
+  sortOrder Int    @default(0)
+
+  shop  Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  items ShopItem[]
+
+  @@index([shopId])
+}
+
+/// Something for sale: game items, console commands, a Discord role, or a mix.
+model ShopItem {
+  id               String   @id @default(cuid())
+  shopId           String
+  categoryId       String?
+  name             String
+  description      String   @default("")
+  imageUrl         String?
+  /// Optional Discord role granted on purchase.
+  grantRoleId      String?
+  /// Optional Discord role required to buy.
+  requiredRoleId   String?
+  /// null = unlimited.
+  stock            Int?
+  /// Max purchases per member. null = unlimited.
+  perPlayerLimit   Int?
+  /// Minutes between purchases for one member. 0 = none.
+  cooldownMinutes  Int      @default(0)
+  enabled          Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category  ShopCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  prices    ItemPrice[]
+  gameItems ShopItemGameItem[]
+  commands  ShopItemCommand[]
+  purchases Purchase[]
+
+  @@index([shopId])
+}
+
+/// A price in one currency. An item can be bought with any currency it has a price in.
+model ItemPrice {
+  id         String @id @default(cuid())
+  shopItemId String
+  currencyId String
+  amount     Int
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+  currency Currency @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+
+  @@unique([shopItemId, currencyId])
+}
+
+/// A game item delivered with the purchase, picked from the item list (no typing shortnames).
+model ShopItemGameItem {
+  id         String @id @default(cuid())
+  shopItemId String
+  shortname  String
+  quantity   Int    @default(1)
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+}
+
+/// Advanced: a raw console command template, e.g. kit givetoplayer "vip" "{player}".
+model ShopItemCommand {
+  id         String @id @default(cuid())
+  shopItemId String
+  template   String
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+}
+
+enum PurchaseStatus {
+  IN_BAG // paid, waiting for the player to claim
+  QUEUED // claimed or auto-delivered, waiting for RCON
+  DELIVERED
+  FAILED
+  REFUNDED
+}
+
+model Purchase {
+  id          String         @id @default(cuid())
+  guildId     String
+  shopItemId  String
+  discordId   String
+  currencyId  String
+  price       Int
+  serverId    String?
+  status      PurchaseStatus @default(IN_BAG)
+  attempts    Int            @default(0)
+  error       String?
+  createdAt   DateTime       @default(now())
+  deliveredAt DateTime?
+
+  guild    Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  shopItem ShopItem    @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+  server   GameServer? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@index([guildId, discordId])
+  @@index([status])
+}
+
+/// Owner changes to the built-in console item list: hide an item, rename it, or add a new one.
+model CustomItem {
+  id        String  @id @default(cuid())
+  guildId   String
+  shortname String
+  name      String?
+  category  String?
+  iconUrl   String?
+  hidden    Boolean @default(false)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, shortname])
+}
+
+/// Staff actions in the dashboard and bot.
+model AuditLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  actorId   String
+  action    String
+  target    String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
+}
