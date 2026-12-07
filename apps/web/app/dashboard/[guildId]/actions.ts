@@ -123,7 +123,7 @@ export async function testServer(guildId: string, serverId: string): Promise<str
 export async function createShop(guildId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
   const shop = await prisma.shop.create({
-    data: { guildId, name: str(fd, "name", 60) || "New Shop", emoji: str(fd, "emoji", 8) || "🛒" },
+    data: { guildId, name: str(fd, "name", 60) || "New Shop", emoji: str(fd, "emoji", 8) },
   });
   await audit(guildId, session.userId, "shop.create", shop.name);
   redirect(`/dashboard/${guildId}/shops/${shop.id}`);
@@ -136,7 +136,7 @@ export async function updateShop(guildId: string, shopId: string, fd: FormData) 
     where: { id: shopId, guildId },
     data: {
       name: str(fd, "name", 60) || "Shop",
-      emoji: str(fd, "emoji", 8) || "🛒",
+      emoji: str(fd, "emoji", 8),
       description: str(fd, "description", 500),
       color: color(fd, "color"),
       allowedRoleIds: fd.getAll("allowedRoleIds").map(String).filter(Boolean),
@@ -171,7 +171,7 @@ export async function addCategory(guildId: string, shopId: string, fd: FormData)
   await ownShop(guildId, shopId);
   const count = await prisma.shopCategory.count({ where: { shopId } });
   await prisma.shopCategory.create({
-    data: { shopId, name: str(fd, "name", 40) || "Category", emoji: str(fd, "emoji", 8) || "📦", sortOrder: count },
+    data: { shopId, name: str(fd, "name", 40) || "Category", emoji: str(fd, "emoji", 8), sortOrder: count },
   });
   await touchShop(shopId);
   revalidatePath(`/dashboard/${guildId}/shops/${shopId}`);

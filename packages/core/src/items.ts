@@ -12,19 +12,19 @@ export interface GameItem {
 }
 
 export const ITEM_CATEGORIES = [
-  { id: "weapons", label: "Weapons", emoji: "🔫" },
-  { id: "ammo", label: "Ammo", emoji: "🧨" },
-  { id: "attire", label: "Attire", emoji: "🦺" },
-  { id: "construction", label: "Building", emoji: "🧱" },
-  { id: "deployables", label: "Deployables", emoji: "🪑" },
-  { id: "tools", label: "Tools", emoji: "🪓" },
-  { id: "medical", label: "Medical", emoji: "🩹" },
-  { id: "food", label: "Food", emoji: "🍖" },
-  { id: "resources", label: "Resources", emoji: "🪨" },
-  { id: "components", label: "Components", emoji: "⚙️" },
-  { id: "electrical", label: "Electrical", emoji: "⚡" },
-  { id: "traps", label: "Traps", emoji: "🪤" },
-  { id: "misc", label: "Misc", emoji: "📦" },
+  { id: "weapons", label: "Weapons" },
+  { id: "ammo", label: "Ammo" },
+  { id: "attire", label: "Attire" },
+  { id: "construction", label: "Building" },
+  { id: "deployables", label: "Deployables" },
+  { id: "tools", label: "Tools" },
+  { id: "medical", label: "Medical" },
+  { id: "food", label: "Food" },
+  { id: "resources", label: "Resources" },
+  { id: "components", label: "Components" },
+  { id: "electrical", label: "Electrical" },
+  { id: "traps", label: "Traps" },
+  { id: "misc", label: "Misc" },
 ] as const;
 
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number]["id"];

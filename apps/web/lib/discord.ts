@@ -1,4 +1,5 @@
 import "server-only";
+import type { ApiChannel, ApiRole } from "@kobabot/core";
 
 const API = "https://discord.com/api/v10";
 
@@ -43,9 +44,22 @@ export function inviteUrl(guildId?: string) {
   const params = new URLSearchParams({
     client_id: process.env.DISCORD_CLIENT_ID ?? "",
     scope: "bot applications.commands",
-    // View channels, send messages, embed links, manage roles (for role rewards)
-    permissions: String(1024 + 2048 + 16384 + 268435456),
+    // View channels, send messages, embed links, read history, manage channels and roles
+    // (templates, role rewards, link role) and manage server (restoring the server name).
+    permissions: String(1024 + 2048 + 16384 + 65536 + 16 + 32 + 268435456),
   });
   if (guildId) params.set("guild_id", guildId);
   return `https://discord.com/oauth2/authorize?${params}`;
+}
+
+/** Roles and channels as Discord sends them, with permissions, for templates and backups. Never cached. */
+export async function getGuildStructure(guildId: string): Promise<{ roles: ApiRole[]; channels: ApiChannel[] } | null> {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token) return null;
+  const get = async <T,>(path: string) => {
+    const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bot ${token}` }, cache: "no-store" });
+    return res.ok ? ((await res.json()) as T) : null;
+  };
+  const [roles, channels] = await Promise.all([get<ApiRole[]>(`/guilds/${guildId}/roles`), get<ApiChannel[]>(`/guilds/${guildId}/channels`)]);
+  return roles && channels ? { roles, channels } : null;
 }

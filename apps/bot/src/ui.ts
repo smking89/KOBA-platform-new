@@ -1,4 +1,6 @@
 import {
+  ButtonBuilder,
+  ButtonStyle,
   EmbedBuilder,
   GuildMember,
   MessageFlags,
@@ -6,6 +8,7 @@ import {
   type RepliableInteraction,
 } from "discord.js";
 import { BRAND, UserError, prisma } from "@kobabot/core";
+import { icon, type IconName } from "./icons";
 
 /** Every KOBAbot embed uses the brand colour and the copyright footer. */
 export function embed(): EmbedBuilder {
@@ -57,4 +60,39 @@ export function cid(...parts: string[]): string {
   const id = ["kb", ...parts].join(":");
   if (id.length > 100) throw new Error(`customId too long: ${id}`);
   return id;
+}
+
+/** A button with a KOBAbot icon. Red for the main action, grey for the rest. */
+export function button(id: string, label: string, iconName?: IconName, style: ButtonStyle = ButtonStyle.Secondary): ButtonBuilder {
+  const b = new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
+  const e = iconName ? icon(iconName) : undefined;
+  if (e) b.setEmoji(e);
+  return b;
+}
+
+/** A link button (opens a URL). */
+export function linkButton(url: string, label: string, iconName?: IconName): ButtonBuilder {
+  const b = new ButtonBuilder().setURL(url).setLabel(label).setStyle(ButtonStyle.Link);
+  const e = iconName ? icon(iconName) : undefined;
+  if (e) b.setEmoji(e);
+  return b;
+}
+
+/** The dashboard address for a guild, if WEB_URL is set. */
+export function dashboardUrl(guildId: string, page = ""): string | null {
+  const base = process.env.WEB_URL;
+  return base ? `${base.replace(/\/+$/, "")}/dashboard/${guildId}${page}` : null;
+}
+
+/** Is this member KOBAbot staff here? Owners, Manage Server, or one of the staff roles. */
+export async function isStaff(guildId: string, member: GuildMember | APIInteractionGuildMember | null, permissions?: { has(p: bigint): boolean } | null): Promise<boolean> {
+  if (permissions?.has(1n << 5n) || permissions?.has(1n << 3n)) return true; // Manage Server or Administrator
+  const guild = await prisma.guild.findUnique({ where: { id: guildId }, select: { staffRoleIds: true } });
+  const roles = memberRoleIds(member);
+  return !!guild?.staffRoleIds.some((r) => roles.includes(r));
+}
+
+/** Logs a staff action to the audit log and the guild's log channel (if set). */
+export async function audit(guildId: string, actorId: string, action: string, target: string | null, details: Record<string, unknown> = {}) {
+  await prisma.auditLog.create({ data: { guildId, actorId, action, target, details: details as object } });
 }

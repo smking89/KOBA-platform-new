@@ -1,0 +1,152 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  UserError,
+  canUseTemplate,
+  captureLayout,
+  enqueueJob,
+  getPrebuiltTemplate,
+  layoutSchema,
+  parseBackup,
+  prisma,
+  unknownRoles,
+} from "@kobabot/core";
+import { getGuildRoles, getGuildStructure, getTextChannels } from "@/lib/discord";
+import { requireGuild } from "@/lib/session";
+
+const MAX_UPLOAD = 2 * 1024 * 1024;
+
+function back(path: string, params: Record<string, string>): never {
+  redirect(`${path}?${new URLSearchParams(params)}`);
+}
+
+async function readJsonFile(fd: FormData, key: string): Promise<unknown> {
+  const file = fd.get(key);
+  if (!(file instanceof File) || file.size === 0) throw new UserError("no_file", "Choose a file first.");
+  if (file.size > MAX_UPLOAD) throw new UserError("too_big", "That file is too big (2 MB max).");
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    throw new UserError("bad_json", "That file isn't a KOBAbot file.");
+  }
+}
+
+function errorText(e: unknown): string {
+  if (e instanceof UserError) return e.message;
+  if (e && typeof e === "object" && "issues" in e) {
+    const issue = (e as { issues: { path: PropertyKey[]; message: string }[] }).issues[0];
+    return issue ? `File problem at ${issue.path.join(".") || "top"}: ${issue.message}` : "That file isn't valid.";
+  }
+  throw e;
+}
+
+// ---------- settings ----------
+
+export async function saveSettings(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const [roles, channels] = await Promise.all([getGuildRoles(guildId), getTextChannels(guildId)]);
+  const roleIds = new Set(roles.map((r) => r.id));
+  const staffRoleIds = fd.getAll("staffRoleIds").map(String).filter((id) => roleIds.has(id)).slice(0, 25);
+  const linkRoleId = String(fd.get("linkRoleId") ?? "");
+  const logChannelId = String(fd.get("logChannelId") ?? "");
+  await prisma.guild.update({
+    where: { id: guildId },
+    data: {
+      staffRoleIds,
+      linkRoleId: roleIds.has(linkRoleId) ? linkRoleId : null,
+      logChannelId: channels.some((c) => c.id === logChannelId) ? logChannelId : null,
+    },
+  });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "settings.update", details: { staffRoleIds, linkRoleId, logChannelId } } });
+  revalidatePath(`/dashboard/${guildId}/settings`);
+  back(`/dashboard/${guildId}/settings`, { saved: "1" });
+}
+
+// ---------- templates ----------
+
+export async function applyTemplate(guildId: string, ref: { templateId?: string; customTemplateId?: string }) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/templates`;
+  try {
+    if (ref.templateId) {
+      const t = getPrebuiltTemplate(ref.templateId);
+      if (!t || !canUseTemplate(t, guildId)) throw new UserError("locked", "That template isn't available for this server.");
+    } else if (!(await prisma.guildTemplate.findFirst({ where: { id: ref.customTemplateId, guildId } }))) {
+      throw new UserError("missing", "That template no longer exists.");
+    }
+    await enqueueJob(guildId, "APPLY_TEMPLATE", { ...ref, postPanels: true }, session.userId);
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  revalidatePath(path);
+  back(path, { started: "1" });
+}
+
+export async function saveCurrentAsTemplate(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/templates`;
+  const name = String(fd.get("name") ?? "").trim().slice(0, 60) || "My server";
+  try {
+    const live = await getGuildStructure(guildId);
+    if (!live) throw new UserError("discord", "Couldn't read your Discord server. Check KOBAbot is still in it.");
+    const layout = captureLayout(guildId, live.roles, live.channels);
+    await prisma.guildTemplate.upsert({
+      where: { guildId_name: { guildId, name } },
+      create: { guildId, name, description: String(fd.get("description") ?? "").slice(0, 200), layout, createdBy: session.userId },
+      update: { layout, description: String(fd.get("description") ?? "").slice(0, 200) },
+    });
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  revalidatePath(path);
+  back(path, { saved: name });
+}
+
+/** Accepts a template file downloaded from KOBAbot, or a bare layout. */
+export async function uploadTemplate(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/templates`;
+  let name = "";
+  try {
+    const json = (await readJsonFile(fd, "file")) as Record<string, unknown>;
+    const layout = layoutSchema.parse(json.kind === "kobabot-template" ? json.layout : json);
+    const missing = unknownRoles(layout);
+    if (missing.length) throw new UserError("roles", `The file gives permissions to roles it doesn't create: ${missing.slice(0, 5).join(", ")}.`);
+    name = (String(fd.get("name") ?? "").trim() || (typeof json.name === "string" ? json.name : "") || "Uploaded template").slice(0, 60);
+    const description = typeof json.description === "string" ? json.description.slice(0, 200) : "";
+    await prisma.guildTemplate.upsert({
+      where: { guildId_name: { guildId, name } },
+      create: { guildId, name, description, layout, createdBy: session.userId },
+      update: { layout, description },
+    });
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  revalidatePath(path);
+  back(path, { saved: name });
+}
+
+export async function deleteTemplate(guildId: string, templateId: string) {
+  await requireGuild(guildId);
+  await prisma.guildTemplate.deleteMany({ where: { id: templateId, guildId } });
+  revalidatePath(`/dashboard/${guildId}/templates`);
+}
+
+// ---------- backups ----------
+
+export async function restoreBackup(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/backup`;
+  try {
+    const backup = parseBackup(await readJsonFile(fd, "file"));
+    const options = { layout: fd.get("layout") === "on", config: fd.get("config") === "on", serverName: fd.get("serverName") === "on" };
+    if (!options.layout && !options.config && !options.serverName) throw new UserError("nothing", "Pick at least one thing to restore.");
+    await enqueueJob(guildId, "RESTORE", { backup, ...options }, session.userId);
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  revalidatePath(path);
+  back(path, { started: "1" });
+}

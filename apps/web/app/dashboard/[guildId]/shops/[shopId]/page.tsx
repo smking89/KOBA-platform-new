@@ -85,7 +85,7 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
           ))}
         </ul>
         <form action={addCategory.bind(null, guildId, shop.id)} className="mt-3 flex gap-2">
-          <input name="emoji" defaultValue="📦" maxLength={8} className="field w-16" aria-label="Discord emoji" title="Emoji shown in Discord" />
+          <input name="emoji" maxLength={8} placeholder="Optional" className="field w-24" aria-label="Discord emoji (optional)" title="Optional emoji shown in Discord" />
           <input name="name" required maxLength={40} placeholder="Weapons" className="field flex-1" aria-label="Category name" />
           <button className="btn-ghost">Add</button>
         </form>

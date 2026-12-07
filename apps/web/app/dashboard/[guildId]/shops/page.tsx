@@ -40,7 +40,7 @@ export default async function Shops({ params }: { params: Promise<{ guildId: str
         <form action={createShop.bind(null, guildId)} className="card flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="w-20">
             <Field label="Discord emoji">
-              <input name="emoji" defaultValue="🛒" maxLength={8} className="field" />
+              <input name="emoji" maxLength={8} placeholder="Optional" className="field" />
             </Field>
           </div>
           <div className="flex-1">

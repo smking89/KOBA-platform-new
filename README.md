@@ -57,6 +57,15 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 - If a delivery with several commands fails halfway and is retried, earlier commands run again.
 - Phase 2+ features from the plan (killfeed, LFG, trading, templates and backups, kits, events) are not built yet.
 
+## Panels, templates and backups
+
+- **Panels** (post with `/panel player|staff|setup|shop`): Player (shop, balance, daily, bag, link, top players), Staff (give/take money, give item by picking it, refund, kick, ban, mute voice, say in-game; staff roles set in Settings), Setup wizard (progress checklist, apply a template, post panels).
+- **Icons in Discord** are KOBAbot's own SVG icons, uploaded once as application emojis. Rebuild them with `pnpm emojis:build`; set `REFRESH_ICONS=1` for one bot start to re-upload.
+- **Server templates** (dashboard → More → Templates): 6 prebuilt, plus save your own server or upload a file. Applying only adds roles, categories and channels that are missing; nothing is deleted. "KOBA Official HQ" only works in the guild set in `KOBA_OFFICIAL_GUILD_ID`.
+- **Backups** (dashboard → More → Backup): one JSON file with the server layout and all bot config, roles and channels stored by name so it restores onto a new server. No RCON passwords or balances.
+- Template and restore runs are done by the bot (the `GuildJob` table), so the bot needs Manage Roles, Manage Channels and Manage Server.
+- Kick and ban use standard Rust console syntax (`kick`, `banid`) and still need checking on a live RCE server.
+
 ## Credits
 
 The console item list is built from the community [Rust Console Edition JSON files](https://github.com/ooovenenoso/Rust-Console-Edition-Commands-and-Functions-JSON), with display names matched from public Rust item data.

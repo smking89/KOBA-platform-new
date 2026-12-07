@@ -2,21 +2,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
+import { LINKS } from "./nav-links";
 
-const LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: "", label: "Home", icon: "home" },
-  { href: "/shops", label: "Shops", icon: "shops" },
-  { href: "/currencies", label: "Money", icon: "money" },
-  { href: "/servers", label: "Servers", icon: "servers" },
-  { href: "/purchases", label: "Sales", icon: "sales" },
-  { href: "/items", label: "Items", icon: "items" },
-];
+const TABS = [...LINKS.filter((l) => l.tab), { href: "/more", label: "More", icon: "more" as IconName }];
+const MORE = LINKS.filter((l) => !l.tab).map((l) => l.href);
 
 /** Sidebar on desktop, bottom tab bar on phones. */
 export function GuildNav({ guildId, guildName }: { guildId: string; guildName: string }) {
   const path = usePathname();
   const base = `/dashboard/${guildId}`;
-  const active = (href: string) => (href === "" ? path === base : path.startsWith(base + href));
+  const active = (href: string) =>
+    href === "" ? path === base : href === "/more" ? path === base + "/more" || MORE.some((m) => path.startsWith(base + m)) : path.startsWith(base + href);
   return (
     <>
       <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-56 shrink-0 border-r border-line p-3 md:block">
@@ -37,8 +33,8 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           ))}
         </nav>
       </aside>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-koba-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {LINKS.map((l) => (
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-koba-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {TABS.map((l) => (
           <Link
             key={l.href}
             href={base + l.href}

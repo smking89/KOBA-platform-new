@@ -10,31 +10,79 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, prisma } from "@kobabot/core";
-import { PRIVATE, cid, embed, formatAmount, memberRoleIds, replyError } from "../ui";
+import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, leaderboard, leaderboardRank, prisma } from "@kobabot/core";
+import { icon, iconText, type IconName } from "../icons";
+import { PRIVATE, button, cid, embed, formatAmount, memberRoleIds, replyError } from "../ui";
 
 /** The public player panel: one message with buttons for everything a player does. */
 export function buildPlayerPanel(guildName: string) {
+  const line = (name: IconName, title: string, text: string) => `${iconText(name)}**${title}** ${text}`;
   return {
     embeds: [
       embed()
         .setTitle(`KOBAbot · ${guildName}`)
         .setDescription(
-          "Use the buttons below. Only you see the reply.\n\n" +
-            "🛒 **Shop** browse and buy\n💰 **Balance** all your currencies\n🎁 **Daily** free daily reward\n" +
-            "🎒 **Bag** claim what you bought\n🔗 **Link** connect your gamertag",
+          [
+            "Use the buttons below. Only you see the reply.",
+            "",
+            line("shop", "Shop", "browse and buy"),
+            line("balance", "Balance", "all your currencies"),
+            line("daily", "Daily", "free daily reward"),
+            line("bag", "Bag", "claim what you bought"),
+            line("link", "Link", "connect your gamertag"),
+            line("top", "Top", "leaderboards"),
+          ].join("\n"),
         ),
     ],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId(cid("p", "shop")).setLabel("Shop").setEmoji("🛒").setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId(cid("p", "bal")).setLabel("Balance").setEmoji("💰").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(cid("p", "daily")).setLabel("Daily").setEmoji("🎁").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(cid("p", "bag")).setLabel("Bag").setEmoji("🎒").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(cid("p", "link")).setLabel("Link").setEmoji("🔗").setStyle(ButtonStyle.Secondary),
+        button(cid("p", "shop"), "Shop", "shop", ButtonStyle.Danger),
+        button(cid("p", "bal"), "Balance", "balance"),
+        button(cid("p", "daily"), "Daily", "daily"),
+        button(cid("p", "bag"), "Bag", "bag"),
+        button(cid("p", "link"), "Link", "link"),
       ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top")),
     ],
   };
+}
+
+/** Leaderboard: the first currency, with a dropdown to switch. */
+export async function leaderboardView(guildId: string, userId: string, currencyId?: string) {
+  const currencies = await prisma.currency.findMany({ where: { guildId, archived: false }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  if (currencies.length === 0) return { embeds: [embed().setDescription("This server has no currencies yet.")], components: [] };
+  const currency = currencies.find((c) => c.id === currencyId) ?? currencies[0]!;
+  const [top, rank] = await Promise.all([leaderboard(currency.id, 10), leaderboardRank(currency.id, userId)]);
+  const medal = (n: number) => (n <= 3 ? `**#${n}**` : `#${n}`);
+  const e = embed()
+    .setTitle(`${iconText("top")}Top ${currency.name}`)
+    .setDescription(
+      top.length === 0
+        ? "Nobody has any yet."
+        : top.map((w, n) => `${medal(n + 1)} <@${w.discordId}> · ${currency.emoji} ${formatAmount(w.balance)}`).join("\n"),
+    )
+    .addFields({ name: "You", value: rank ? `#${rank}` : "Not ranked yet" });
+  const components =
+    currencies.length > 1
+      ? [
+          new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+            new StringSelectMenuBuilder()
+              .setCustomId(cid("top"))
+              .setPlaceholder("Switch currency")
+              .addOptions(currencies.slice(0, 25).map((c) => ({ label: c.name, value: c.id, default: c.id === currency.id, ...(c.emoji ? { emoji: c.emoji } : {}) }))),
+          ),
+        ]
+      : [];
+  return { embeds: [e], components, allowedMentions: { parse: [] } };
+}
+
+export async function handleTopSelect(i: StringSelectMenuInteraction) {
+  try {
+    await i.deferUpdate();
+    await i.editReply(await leaderboardView(i.guildId!, i.user.id, i.values[0]));
+  } catch (err) {
+    await replyError(i, err);
+  }
 }
 
 export async function balanceView(guildId: string, userId: string) {
@@ -75,10 +123,7 @@ export async function bagView(guildId: string, userId: string) {
     ready > 0
       ? [
           new ActionRowBuilder<ButtonBuilder>().addComponents(
-            new ButtonBuilder()
-              .setCustomId(cid("p", "claim"))
-              .setLabel(`Claim ${ready} item${ready === 1 ? "" : "s"}`)
-              .setStyle(ButtonStyle.Danger),
+            button(cid("p", "claim"), `Claim ${ready} item${ready === 1 ? "" : "s"}`, "check", ButtonStyle.Danger),
           ),
         ]
       : [];
@@ -120,6 +165,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
     else if (action === "daily") await i.editReply(await dailyView(guildId, i.user.id));
     else if (action === "bag") await i.editReply(await bagView(guildId, i.user.id));
     else if (action === "shop") await i.editReply(await shopPicker(guildId, memberRoleIds(i.member)));
+    else if (action === "top") await i.editReply(await leaderboardView(guildId, i.user.id));
   } catch (err) {
     await replyError(i, err);
   }
@@ -137,7 +183,13 @@ export async function shopPicker(guildId: string, roleIds: string[]) {
         new StringSelectMenuBuilder()
           .setCustomId(cid("shop", "pick"))
           .setPlaceholder("Choose a shop")
-          .addOptions(shops.slice(0, 25).map((s) => ({ label: s.name, value: s.id, emoji: s.emoji, description: s.description.slice(0, 100) || undefined }))),
+          .addOptions(
+            shops.slice(0, 25).map((s) => {
+              const fallback = icon("shop");
+              const emoji = s.emoji || fallback;
+              return { label: s.name, value: s.id, description: s.description.slice(0, 100) || undefined, ...(emoji ? { emoji } : {}) };
+            }),
+          ),
       ),
     ],
   };
@@ -187,6 +239,7 @@ export async function handleLinkSubmit(i: ModalSubmitInteraction) {
   try {
     await i.deferReply(PRIVATE);
     await linkGamertag(i.guildId!, i.user.id, gamertag);
+    await giveLinkRole(i);
     await i.editReply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${gamertag}**.`)] });
   } catch (err) {
     await replyError(i, err);
@@ -206,4 +259,17 @@ export async function linkGamertag(guildId: string, discordId: string, gamertag:
     create: { guildId, discordId, gamertag },
     update: { gamertag, linkedAt: new Date() },
   });
+}
+
+/** Gives the guild's link role (if set) after a member links. Missing permissions are ignored. */
+export async function giveLinkRole(i: { guildId: string | null; guild: import("discord.js").Guild | null; user: { id: string } }) {
+  if (!i.guildId || !i.guild) return;
+  const g = await prisma.guild.findUnique({ where: { id: i.guildId }, select: { linkRoleId: true } });
+  if (!g?.linkRoleId) return;
+  try {
+    const member = await i.guild.members.fetch(i.user.id);
+    if (!member.roles.cache.has(g.linkRoleId)) await member.roles.add(g.linkRoleId, "Linked gamertag");
+  } catch (e) {
+    console.warn(`Could not give link role in ${i.guildId}`, e);
+  }
 }

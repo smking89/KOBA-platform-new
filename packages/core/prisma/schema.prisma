@@ -16,6 +16,10 @@ model Guild {
   name         String
   iconUrl      String?
   staffRoleIds String[] @default([])
+  /// Role given to members who link their gamertag.
+  linkRoleId   String?
+  /// Where shop purchases and staff actions are logged.
+  logChannelId String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -26,6 +30,8 @@ model Guild {
   purchases   Purchase[]
   customItems CustomItem[]
   auditLogs   AuditLog[]
+  templates   GuildTemplate[]
+  jobs        GuildJob[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -135,7 +141,7 @@ model Shop {
   serverId       String?
   name           String
   description    String   @default("")
-  emoji          String   @default("🛒")
+  emoji          String   @default("") /// Empty = KOBAbot shop icon
   color          String   @default("#E10600")
   /// Only members with one of these roles can see and use the shop. Empty = everyone.
   allowedRoleIds String[] @default([])
@@ -163,7 +169,7 @@ model ShopCategory {
   id        String @id @default(cuid())
   shopId    String
   name      String
-  emoji     String @default("📦")
+  emoji     String @default("") /// Empty = no emoji
   sortOrder Int    @default(0)
 
   shop  Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -294,5 +300,50 @@ model AuditLog {
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
+  @@index([guildId, createdAt])
+}
+
+/// A server template an owner saved or uploaded. Prebuilt templates live in code.
+model GuildTemplate {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  description String   @default("")
+  /// Layout JSON, see core/src/layout.ts.
+  layout      Json
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, name])
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Work the dashboard asks the bot to do in Discord (apply a template, restore a backup).
+model GuildJob {
+  id          String    @id @default(cuid())
+  guildId     String
+  /// APPLY_TEMPLATE or RESTORE
+  type        String
+  payload     Json
+  status      JobStatus @default(PENDING)
+  /// What was created and anything that failed.
+  result      Json?
+  requestedBy String
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
   @@index([guildId, createdAt])
 }

@@ -11,6 +11,11 @@
     "dev:web": "pnpm --filter @kobabot/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "emojis:build": "node scripts/build-discord-emojis.mjs"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@resvg/resvg-js": "2.6.2"
   }
 }

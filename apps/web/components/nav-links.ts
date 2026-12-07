@@ -1,0 +1,14 @@
+import type { IconName } from "./Icon";
+
+/** Every dashboard page. `tab` ones sit in the phone tab bar; the rest live under More. */
+export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean; hint?: string }[] = [
+  { href: "", label: "Home", icon: "home", tab: true },
+  { href: "/shops", label: "Shops", icon: "shops", tab: true },
+  { href: "/currencies", label: "Money", icon: "money", tab: true },
+  { href: "/purchases", label: "Sales", icon: "sales", tab: true },
+  { href: "/servers", label: "Servers", icon: "servers", hint: "Connect your RCE servers" },
+  { href: "/items", label: "Items", icon: "items", hint: "Hide, rename or add items" },
+  { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },
+  { href: "/backup", label: "Backup", icon: "backup", hint: "Download or restore everything" },
+  { href: "/settings", label: "Settings", icon: "settings", hint: "Staff roles, link role, log channel" },
+];

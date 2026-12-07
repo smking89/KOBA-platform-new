@@ -1,7 +1,11 @@
 import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
 import { prisma, processDeliveryQueue } from "@kobabot/core";
 import { commandData, handleAutocomplete, handleCommand } from "./commands";
-import { handleClaimSelect, handleLinkSubmit, handlePlayerButton } from "./panels/player";
+import { syncIcons } from "./icons";
+import { startJobLoop } from "./jobs";
+import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
+import { handleSetupButton, handleSetupSelect } from "./panels/setup";
+import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
 import { closeAll, sendCommand } from "./rcon/manager";
 import { ensureGuild } from "./ui";
@@ -15,9 +19,11 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once(Events.ClientReady, async (c) => {
   console.log(`KOBAbot online as ${c.user.tag} in ${c.guilds.cache.size} servers`);
   await new REST().setToken(token).put(Routes.applicationCommands(clientId), { body: commandData });
+  await syncIcons(c);
   for (const g of c.guilds.cache.values()) await ensureGuild(g);
   startDeliveryLoop();
   startPanelRefresh();
+  startJobLoop(c);
 });
 
 client.on(Events.GuildCreate, (g) => void ensureGuild(g));
@@ -37,12 +43,21 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "buy") return handleBuy(i, parts);
     if (parts[0] === "buyok") return handleBuyConfirm(i, parts, i.guild);
     if (parts[0] === "buyno") return handleBuyCancel(i, parts);
+    if (parts[0] === "st") return handleStaffButton(i, parts);
+    if (parts[0] === "su") return handleSetupButton(i, parts);
   }
+  if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isStringSelectMenu()) {
     if (parts[0] === "shop") return handleShopSelect(i, parts);
     if (parts[0] === "claim") return handleClaimSelect(i);
+    if (parts[0] === "top") return handleTopSelect(i);
+    if (parts[0] === "st") return handleStaffSelect(i, parts);
+    if (parts[0] === "su") return handleSetupSelect(i);
   }
-  if (i.isModalSubmit() && parts[0] === "link") return handleLinkSubmit(i);
+  if (i.isModalSubmit()) {
+    if (parts[0] === "link") return handleLinkSubmit(i);
+    if (parts[0] === "st") return handleStaffModal(i, parts);
+  }
 });
 
 /** Sends queued purchases to game servers every 10 seconds. */

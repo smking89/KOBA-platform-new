@@ -5,8 +5,10 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { UserError, adminAdjust, prisma, transfer } from "@kobabot/core";
-import { balanceView, bagView, buildPlayerPanel, dailyView, linkGamertag, shopPicker } from "./panels/player";
+import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leaderboardView, linkGamertag, shopPicker } from "./panels/player";
 import { buildShopPanel } from "./panels/shop";
+import { buildSetupPanel } from "./panels/setup";
+import { buildStaffPanel } from "./panels/staff";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -15,6 +17,7 @@ export const commandData = [
   new SlashCommandBuilder().setName("daily").setDescription("Claim your daily reward"),
   new SlashCommandBuilder().setName("bag").setDescription("See and claim what you bought"),
   new SlashCommandBuilder().setName("shop").setDescription("Open the shops"),
+  new SlashCommandBuilder().setName("top").setDescription("See the leaderboards"),
   new SlashCommandBuilder()
     .setName("link")
     .setDescription("Link your console gamertag")
@@ -30,6 +33,8 @@ export const commandData = [
     .setDescription("Post a KOBAbot panel in this channel")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((s) => s.setName("player").setDescription("Post the player panel (shop, balance, daily, bag, link)"))
+    .addSubcommand((s) => s.setName("staff").setDescription("Post the staff panel (give, refund, kick, ban)"))
+    .addSubcommand((s) => s.setName("setup").setDescription("Post the setup wizard"))
     .addSubcommand((s) =>
       s
         .setName("shop")
@@ -72,12 +77,16 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
       case "bag":
         await i.reply({ ...(await bagView(guildId, i.user.id)), ...PRIVATE });
         return;
+      case "top":
+        await i.reply({ ...(await leaderboardView(guildId, i.user.id)), ...PRIVATE });
+        return;
       case "shop":
         await i.reply({ ...(await shopPicker(guildId, memberRoleIds(i.member))), ...PRIVATE });
         return;
       case "link": {
         const tag = i.options.getString("gamertag", true).trim();
         await linkGamertag(guildId, i.user.id, tag);
+        await giveLinkRole(i);
         await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${tag}**.`)], ...PRIVATE });
         return;
       }
@@ -99,8 +108,13 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
       }
       case "panel": {
         if (!i.channel?.isSendable()) throw new UserError("channel", "I can't post in this channel.");
-        if (i.options.getSubcommand() === "player") {
+        const sub = i.options.getSubcommand();
+        if (sub === "player") {
           await i.channel.send(buildPlayerPanel(i.guild!.name));
+        } else if (sub === "staff") {
+          await i.channel.send(buildStaffPanel());
+        } else if (sub === "setup") {
+          await i.channel.send(await buildSetupPanel(guildId));
         } else {
           const shop = await findShop(guildId, i.options.getString("shop", true));
           const msg = await i.channel.send(await buildShopPanel(shop.id));

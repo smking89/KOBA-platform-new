@@ -8,7 +8,8 @@ import {
   type StringSelectMenuInteraction,
 } from "discord.js";
 import { UserError, absoluteItemImageUrl, canUseShop, getItem, prisma, purchase, shopItemInclude, type ShopItemFull } from "@kobabot/core";
-import { PRIVATE, cid, embed, formatAmount, memberRoleIds, priceText, replyError } from "../ui";
+import { PRIVATE, button, cid, embed, formatAmount, memberRoleIds, priceText, replyError } from "../ui";
+import { icon, iconText } from "../icons";
 
 const NO_CATEGORY = "none";
 
@@ -19,15 +20,15 @@ export async function buildShopPanel(shopId: string) {
     include: { categories: { orderBy: { sortOrder: "asc" } }, items: { where: { enabled: true }, select: { id: true, categoryId: true } } },
   });
   const e = embed()
-    .setTitle(`${shop.emoji} ${shop.name}`)
+    .setTitle(`${shop.emoji ? shop.emoji + " " : iconText("shop")}${shop.name}`)
     .setDescription(
       `${shop.description || "Pick a category to browse."}\n\nOnly you see what you browse and buy.`,
     );
 
   const options = shop.categories
     .filter((c) => shop.items.some((i) => i.categoryId === c.id))
-    .map((c) => ({ label: c.name, value: c.id, emoji: c.emoji }));
-  if (shop.items.some((i) => !i.categoryId)) options.push({ label: "Other", value: NO_CATEGORY, emoji: "📦" });
+    .map((c) => ({ label: c.name, value: c.id, emoji: c.emoji || icon("item") }));
+  if (shop.items.some((i) => !i.categoryId)) options.push({ label: "Other", value: NO_CATEGORY, emoji: icon("misc") });
 
   const rows: ActionRowBuilder<StringSelectMenuBuilder | ButtonBuilder>[] = [];
   if (options.length > 0) {
@@ -44,8 +45,8 @@ export async function buildShopPanel(shopId: string) {
   }
   rows.push(
     new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId(cid("p", "bal")).setLabel("My balance").setEmoji("💰").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId(cid("p", "bag")).setLabel("My bag").setEmoji("🎒").setStyle(ButtonStyle.Secondary),
+      button(cid("p", "bal"), "My balance", "balance"),
+      button(cid("p", "bag"), "My bag", "bag"),
     ),
   );
   return { embeds: [e], components: rows };

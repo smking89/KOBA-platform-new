@@ -190,3 +190,21 @@ export async function adminAdjust(currencyId: string, discordId: string, amount:
     return wallet;
   });
 }
+
+/** The richest members in one currency, highest first. Members with nothing are left out. */
+export async function leaderboard(currencyId: string, limit = 10) {
+  return prisma.wallet.findMany({
+    where: { currencyId, balance: { gt: 0 } },
+    orderBy: [{ balance: "desc" }, { updatedAt: "asc" }],
+    take: Math.min(Math.max(limit, 1), 50),
+    select: { discordId: true, balance: true },
+  });
+}
+
+/** A member's place in a currency's leaderboard (1 = top), or null if they have nothing. */
+export async function leaderboardRank(currencyId: string, discordId: string): Promise<number | null> {
+  const wallet = await prisma.wallet.findUnique({ where: { currencyId_discordId: { currencyId, discordId } } });
+  if (!wallet || wallet.balance <= 0) return null;
+  const ahead = await prisma.wallet.count({ where: { currencyId, balance: { gt: wallet.balance } } });
+  return ahead + 1;
+}
