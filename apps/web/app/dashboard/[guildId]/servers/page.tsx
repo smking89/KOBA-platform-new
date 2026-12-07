@@ -32,7 +32,7 @@ export default async function Servers({ params }: { params: Promise<{ guildId: s
           </div>
         ))}
         <form action={addServer.bind(null, guildId)} className="card grid gap-4 sm:grid-cols-2">
-          <h2 className="flex items-center gap-2 font-semibold text-koba-red sm:col-span-2"><Icon name="plus" size={20} /> Add a server</h2>
+          <h2 className="flex items-center gap-2 font-semibold sm:col-span-2"><Icon name="plus" size={20} /> Add a server</h2>
           <Field label="Name">
             <input name="name" required maxLength={60} placeholder="Main 2x" className="field" />
           </Field>

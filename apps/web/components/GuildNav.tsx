@@ -23,8 +23,8 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
               key={l.href}
               href={base + l.href}
               aria-current={active(l.href) ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-sm ${
-                active(l.href) ? "border-koba-red bg-surface-2 font-semibold text-white" : "border-transparent text-neutral-400 hover:bg-surface-2 hover:text-white"
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                active(l.href) ? "font-semibold text-white" : "text-neutral-300 hover:bg-surface-2 hover:text-white"
               }`}
             >
               <Icon name={l.icon} active={active(l.href)} size={22} />
@@ -40,10 +40,9 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
             href={base + l.href}
             aria-current={active(l.href) ? "page" : undefined}
             className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-              active(l.href) ? "font-semibold text-white" : "text-neutral-400"
+              active(l.href) ? "font-semibold text-white" : "text-neutral-300"
             }`}
           >
-            {active(l.href) ? <span className="absolute top-0 h-0.5 w-8 rounded-full bg-koba-red" aria-hidden /> : null}
             <Icon name={l.icon} active={active(l.href)} size={26} />
             {l.label}
           </Link>

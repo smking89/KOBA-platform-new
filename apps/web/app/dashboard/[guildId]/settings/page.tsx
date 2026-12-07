@@ -16,7 +16,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <PageHeader title="Settings" subtitle="Who counts as staff, and what linking a gamertag gives." />
       {saved ? (
         <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
-          <Icon name="check" size={18} className="text-koba-red" /> Saved.
+          <Icon name="check" size={18} className="text-white" /> Saved.
         </p>
       ) : null}
       <form action={saveSettings.bind(null, guildId)} className="space-y-4">

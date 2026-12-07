@@ -19,7 +19,7 @@ export default async function Backup({ params, searchParams }: { params: Promise
       {error ? <p className="card mb-3 border-koba-red text-sm">{error}</p> : null}
       {started ? (
         <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
-          <Icon name="check" size={18} className="text-koba-red" /> Restore started. KOBAbot is working on it.
+          <Icon name="check" size={18} className="text-white" /> Restore started. KOBAbot is working on it.
         </p>
       ) : null}
       <JobList jobs={jobs} />
@@ -27,7 +27,7 @@ export default async function Backup({ params, searchParams }: { params: Promise
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <section className="card space-y-3">
           <h2 className="flex items-center gap-2 font-bold">
-            <Icon name="download" size={20} className="text-koba-red" /> Download a backup
+            <Icon name="download" size={20} className="text-white" /> Download a backup
           </h2>
           <ul className="space-y-1 text-sm text-neutral-300">
             <li>Server name, roles with colours, categories, channels and permissions</li>
@@ -43,7 +43,7 @@ export default async function Backup({ params, searchParams }: { params: Promise
 
         <form action={restoreBackup.bind(null, guildId)} className="card space-y-3">
           <h2 className="flex items-center gap-2 font-bold">
-            <Icon name="upload" size={20} className="text-koba-red" /> Restore from a file
+            <Icon name="upload" size={20} className="text-white" /> Restore from a file
           </h2>
           <Field label="Backup file (.json)">
             <input name="file" type="file" accept="application/json,.json" required className="field file:mr-3 file:rounded-md file:border-0 file:bg-koba-red file:px-3 file:py-1.5 file:text-white" />

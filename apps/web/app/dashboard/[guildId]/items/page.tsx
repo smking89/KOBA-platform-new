@@ -29,7 +29,7 @@ export default async function Items({
       />
 
       <form action={addCustomItem.bind(null, guildId)} className="card mb-4 grid gap-4 sm:grid-cols-2">
-        <h2 className="flex items-center gap-2 font-bold text-koba-red sm:col-span-2"><Icon name="plus" size={20} /> Add an item</h2>
+        <h2 className="flex items-center gap-2 font-bold sm:col-span-2"><Icon name="plus" size={20} /> Add an item</h2>
         <Field label="Name">
           <input name="name" required maxLength={80} placeholder="New Console Item" className="field" />
         </Field>

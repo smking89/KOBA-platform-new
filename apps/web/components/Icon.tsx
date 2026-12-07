@@ -100,8 +100,8 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /**
- * Instagram-style icons: outline when inactive, solid (filled) when active.
- * Icons inherit the text colour, so they turn red with the text in active states.
+ * Instagram-style icons: white outline normally; solid red when active. Only the glyph
+ * changes colour: never put a red tile, frame or bar behind an icon.
  */
 export function Icon({
   name,
@@ -122,7 +122,7 @@ export function Icon({
     <C
       size={size}
       weight={active ? "fill" : "regular"}
-      className={className}
+      className={[active ? "text-koba-red" : "", className].filter(Boolean).join(" ") || undefined}
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? "img" : undefined}

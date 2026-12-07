@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds KOBAbot's Discord icons (application emojis) from Phosphor icons (MIT):
-// a white solid glyph on a KOBA red rounded square, so it reads on dark and light themes.
+// a plain white solid glyph on a transparent background. No tile or frame behind it.
 // Output: apps/bot/assets/emojis/kb_<name>.png. The bot uploads them on start.
 // Run: pnpm emojis:build
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -32,8 +32,7 @@ for (const [name, file] of Object.entries(ICONS)) {
     ? CUSTOM_ICONS[file.slice(7)].fill
     : (await readFile(path.join(assets, `${file}-fill.svg`), "utf8")).replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="128" height="128">
-  <rect width="256" height="256" rx="60" fill="#E10600"/>
-  <g transform="translate(40 40) scale(0.6875)" fill="#FFFFFF">${inner}</g>
+  <g transform="translate(8 8) scale(0.9375)" fill="#FFFFFF">${inner}</g>
 </svg>`;
   const png = new Resvg(badge, { fitTo: { mode: "width", value: 128 } }).render().asPng();
   await writeFile(path.join(out, `kb_${name}.png`), png);

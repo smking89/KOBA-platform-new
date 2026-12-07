@@ -102,7 +102,7 @@ export default async function Templates({
 function Notice({ children }: { children: React.ReactNode }) {
   return (
     <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
-      <Icon name="check" size={18} className="shrink-0 text-koba-red" /> {children}
+      <Icon name="check" size={18} className="shrink-0 text-white" /> {children}
     </p>
   );
 }
@@ -127,7 +127,7 @@ function TemplateCard({
     <article className="card flex flex-col gap-3">
       <div>
         <h3 className="flex items-center gap-2 font-bold">
-          <Icon name="templates" size={20} className="text-koba-red" />
+          <Icon name="templates" size={20} className="text-white" />
           {name}
           {official ? <span className="rounded-full bg-koba-red px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">Official</span> : null}
         </h3>

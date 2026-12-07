@@ -44,7 +44,7 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
       {failed > 0 ? (
         <Link href={`/dashboard/${guildId}/purchases`} className="card mt-4 block border-koba-red">
           <span className="flex items-center gap-3">
-            <Icon name="warning" active size={22} className="shrink-0 text-koba-red" />
+            <Icon name="warning" size={22} className="shrink-0" />
             {failed} deliver{failed === 1 ? "y" : "ies"} failed. Tap to retry or refund.
           </span>
         </Link>

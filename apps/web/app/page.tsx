@@ -45,8 +45,8 @@ export default async function Home() {
       <section className="grid gap-3 pb-10 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => (
           <div key={f.t} className="card">
-            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-koba-red/15 text-koba-red">
-              <Icon name={f.icon} active size={24} />
+            <span className="mb-3 grid size-11 shrink-0 place-items-center text-white">
+              <Icon name={f.icon} size={28} />
             </span>
             <h2 className="font-bold">{f.t}</h2>
             <p className="mt-1 text-sm text-muted">{f.d}</p>

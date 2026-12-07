@@ -27,8 +27,8 @@ export default async function Currencies({
           <details key={c.id} className="card group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3">
               <span className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${c.color}26`, color: c.color }}>
-                  <Icon name="money" active size={24} />
+                <span className="grid size-11 shrink-0 place-items-center text-white">
+                  <Icon name="money" size={28} />
                 </span>
                 <span>
                   <span className="font-semibold">{c.name}</span>
@@ -47,7 +47,7 @@ export default async function Currencies({
           </details>
         ))}
         <details className="card" open={currencies.length === 0}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-koba-red">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
             <Icon name="plus" size={20} /> New currency
           </summary>
           <CurrencyForm guildId={guildId} servers={servers} />

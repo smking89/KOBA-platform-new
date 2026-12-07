@@ -22,7 +22,7 @@ export function ItemImage({
 }) {
   const src = shortname ? itemImageUrl(shortname, iconUrl) : iconUrl;
   const [failed, setFailed] = useState<string | null>(null);
-  const box = `${SIZES[size]} shrink-0 rounded-md bg-koba-black`;
+  const box = `${SIZES[size]} shrink-0 rounded-md`;
   if (src && failed !== src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -30,7 +30,7 @@ export function ItemImage({
     );
   }
   return (
-    <span className={`${box} grid place-items-center text-neutral-300`} aria-hidden>
+    <span className={`${box} grid place-items-center text-white`} aria-hidden>
       <Icon name={(category ?? "misc") as IconName} size={size === "sm" ? 18 : 22} />
     </span>
   );

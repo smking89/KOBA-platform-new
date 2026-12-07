@@ -74,10 +74,10 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
         <ul className="mt-3 flex flex-wrap gap-2">
           {shop.categories.map((c) => (
             <li key={c.id} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pr-1 pl-3 text-sm">
-              <Icon name="tag" size={16} className="text-koba-red" />
+              <Icon name="tag" size={16} className="text-white" />
               {c.name}
               <form action={deleteCategory.bind(null, guildId, shop.id, c.id)}>
-                <button aria-label={`Delete ${c.name}`} className="grid size-8 place-items-center rounded-full hover:bg-koba-red">
+                <button aria-label={`Delete ${c.name}`} className="grid size-8 place-items-center rounded-full hover:text-koba-red">
                   <Icon name="close" size={16} />
                 </button>
               </form>

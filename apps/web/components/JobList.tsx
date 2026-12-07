@@ -22,7 +22,7 @@ export function JobList({ jobs }: { jobs: GuildJob[] }) {
                 <Icon
                   name={running ? "clock" : j.status === "FAILED" ? "failed" : "check"}
                   size={18}
-                  className={j.status === "FAILED" ? "text-koba-red" : running ? "text-muted" : "text-white"}
+                  className={running ? "text-muted" : "text-white"}
                 />
                 <span className="font-semibold">{j.type === "RESTORE" ? "Restore" : "Template"}</span>
                 <span className="text-muted">

@@ -60,7 +60,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                     <Icon name="plus" size={18} />
                   </button>
                 </div>
-                <button type="button" onClick={() => remove(p.shortname)} className="grid size-10 place-items-center rounded-lg hover:bg-koba-red" aria-label="Remove">
+                <button type="button" onClick={() => remove(p.shortname)} className="grid size-10 place-items-center rounded-lg hover:text-koba-red" aria-label="Remove">
                   <Icon name="close" size={20} />
                 </button>
               </li>
@@ -85,7 +85,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
         <button
           type="button"
           onClick={() => setCategory(undefined)}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${!category ? "border-koba-red bg-koba-red" : "border-line"}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${!category ? "border-white font-semibold" : "border-line"}`}
         >
           <Icon name="stack" active={!category} size={18} />
           All
@@ -95,7 +95,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
             key={c.id}
             type="button"
             onClick={() => setCategory(c.id === category ? undefined : c.id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${category === c.id ? "border-koba-red bg-koba-red" : "border-line"}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${category === c.id ? "border-white font-semibold" : "border-line"}`}
           >
             <Icon name={c.id} active={category === c.id} size={18} />
             {c.label}
@@ -118,7 +118,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                   <span className="block truncate text-sm font-semibold">{item.name}</span>
                   <span className="block truncate text-xs text-muted">{ITEM_CATEGORIES.find((c) => c.id === item.category)?.label}</span>
                 </span>
-                <Icon name={isPicked ? "check" : "plus"} size={20} className="text-koba-red" />
+                <Icon name={isPicked ? "check" : "plus"} size={20} className="text-white" />
               </button>
             </li>
           );

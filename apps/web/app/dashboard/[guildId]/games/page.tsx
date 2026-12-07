@@ -26,7 +26,7 @@ export default async function Games({ params, searchParams }: { params: Promise<
       <PageHeader title="Games" subtitle="Players use /play or the Games panel. Virtual currency only: nothing can be bought or cashed out with real money." />
       {saved ? (
         <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
-          <Icon name="check" size={18} className="text-koba-red" /> Saved {GAMES.find((g) => g.id === saved)?.name}.
+          <Icon name="check" size={18} className="text-white" /> Saved {GAMES.find((g) => g.id === saved)?.name}.
         </p>
       ) : null}
       <div className="space-y-3">
@@ -40,8 +40,8 @@ export default async function Games({ params, searchParams }: { params: Promise<
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src="/coin-heads.png" alt="" className="size-11 shrink-0" />
                 ) : (
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-koba-red/15 text-koba-red">
-                    <Icon name="duel" active size={24} />
+                  <span className="grid size-11 shrink-0 place-items-center text-white">
+                    <Icon name="duel" size={28} />
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export default async function Games({ params, searchParams }: { params: Promise<
                     {g.name}
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${s.enabled ? "bg-koba-red" : "bg-surface-2 text-muted"}`}>{s.enabled ? "On" : "Off"}</span>
                   </span>
-                  <span className="block truncate text-xs text-muted">
+                  <span className="block text-xs text-muted">
                     {st ? `${st._count} rounds this week · bet ${formatAmount(st._sum.bet ?? 0)} · paid ${formatAmount(st._sum.payout ?? 0)}` : g.blurb}
                   </span>
                 </span>
@@ -89,7 +89,7 @@ export default async function Games({ params, searchParams }: { params: Promise<
             <Icon name="games" size={22} className="shrink-0 text-muted" />
             <span className="min-w-0">
               <span className="block font-semibold">{g.name}</span>
-              <span className="block truncate text-xs text-muted">{g.blurb}</span>
+              <span className="block text-xs text-muted">{g.blurb}</span>
             </span>
           </li>
         ))}

@@ -22,8 +22,8 @@ export default async function Shops({ params }: { params: Promise<{ guildId: str
           {shops.map((s) => (
             <li key={s.id}>
               <Link href={`/dashboard/${guildId}/shops/${s.id}`} className="card flex items-center gap-3 hover:border-koba-red">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-koba-red/15 text-koba-red">
-                  <Icon name="shops" active size={26} />
+                <span className="grid size-11 shrink-0 place-items-center text-white">
+                  <Icon name="shops" size={28} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{s.name}</span>
