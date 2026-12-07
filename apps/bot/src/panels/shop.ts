@@ -7,7 +7,7 @@ import {
   type Guild,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, getItem, prisma, purchase, shopItemInclude, type ShopItemFull } from "@kobabot/core";
+import { UserError, absoluteItemImageUrl, canUseShop, getItem, prisma, purchase, shopItemInclude, type ShopItemFull } from "@kobabot/core";
 import { PRIVATE, cid, embed, formatAmount, memberRoleIds, priceText, replyError } from "../ui";
 
 const NO_CATEGORY = "none";
@@ -102,7 +102,9 @@ function itemLine(item: ShopItemFull): string {
 async function buildItemView(itemId: string) {
   const item = await prisma.shopItem.findUniqueOrThrow({ where: { id: itemId }, include: shopItemInclude });
   const e = embed().setTitle(item.name).setDescription(itemLine(item));
-  if (item.imageUrl) e.setThumbnail(item.imageUrl);
+  const first = item.gameItems[0]?.shortname;
+  const picture = item.imageUrl ?? (first ? absoluteItemImageUrl(first, null, process.env.WEB_URL) : null);
+  if (picture) e.setThumbnail(picture);
   const buttons = item.prices.slice(0, 4).map((p) =>
     new ButtonBuilder()
       .setCustomId(cid("buy", item.id, p.currencyId))

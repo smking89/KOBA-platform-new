@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ITEM_CATEGORIES, searchItems, type GameItem } from "@kobabot/core/items";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
+import { ItemImage } from "./ItemImage";
 
 export interface Picked {
   shortname: string;
@@ -9,16 +10,8 @@ export interface Picked {
 }
 
 
-function ItemIcon({ item }: { item: GameItem | undefined }) {
-  if (item?.iconUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={item.iconUrl} alt="" className="size-10 rounded-md bg-surface-2 object-contain" />;
-  }
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-koba-black text-neutral-300" aria-hidden>
-      <Icon name={(item?.category ?? "misc") as IconName} size={22} />
-    </span>
-  );
+function ItemIcon({ item, shortname }: { item: GameItem | undefined; shortname?: string }) {
+  return <ItemImage shortname={item?.shortname ?? shortname} category={item?.category} iconUrl={item?.iconUrl} />;
 }
 
 /**
@@ -48,7 +41,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
             const item = byShort.get(p.shortname);
             return (
               <li key={p.shortname} className="flex flex-wrap items-center gap-3 rounded-lg border border-koba-red/60 bg-surface-2 p-2">
-                <ItemIcon item={item} />
+                <ItemIcon item={item} shortname={p.shortname} />
                 <span className="min-w-0 flex-1 truncate font-semibold">{item?.name ?? p.shortname}</span>
                 <div className="order-last flex w-full items-center justify-end sm:order-none sm:w-auto">
                   <button type="button" className="btn-ghost min-h-10 px-3" onClick={() => setQty(p.shortname, p.quantity - 1)} aria-label="Less">

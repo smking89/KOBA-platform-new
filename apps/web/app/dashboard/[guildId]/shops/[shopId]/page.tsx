@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
-import { prisma } from "@kobabot/core";
+import { getItem, prisma } from "@kobabot/core";
+import { ItemImage } from "@/components/ItemImage";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { getGuildRoles, getTextChannels } from "@/lib/discord";
@@ -16,7 +17,7 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
       categories: { orderBy: { sortOrder: "asc" } },
       items: {
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-        include: { prices: { include: { currency: true } }, category: true },
+        include: { prices: { include: { currency: true } }, category: true, gameItems: { take: 1 } },
       },
     },
   });
@@ -46,8 +47,14 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted">Items</h2>
         {shop.items.length === 0 ? <div className="card text-sm text-muted">No items yet. Tap “Add item”.</div> : null}
         {shop.items.map((item) => (
-          <Link key={item.id} href={`${base}/items/${item.id}`} className="card flex items-center justify-between gap-3 hover:border-koba-red">
-            <span className="min-w-0">
+          <Link key={item.id} href={`${base}/items/${item.id}`} className="card flex items-center gap-3 hover:border-koba-red">
+            <ItemImage
+              shortname={item.imageUrl ? undefined : item.gameItems[0]?.shortname}
+              category={getItem(item.gameItems[0]?.shortname ?? "")?.category}
+              iconUrl={item.imageUrl}
+              size="lg"
+            />
+            <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">
                 {item.name} {!item.enabled ? <span className="text-xs text-muted">(hidden)</span> : null}
               </span>

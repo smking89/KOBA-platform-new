@@ -52,7 +52,7 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 ## Not done yet / needs checking
 
 - **RCON on a live RCE server is untested.** The client follows the standard Rust WebRCON protocol and is tested against a local fake server. Test it with your G-Portal or Nitrado details using **Test connection** on the Servers page.
-- **Item icons**: the picker shows category icons for now. Owners can add an icon link to items they add; built-in icons come later.
+- **Item pictures** are real Rust item images, looked up by shortname at `NEXT_PUBLIC_ITEM_IMAGE_BASE/<shortname>.png` (default: the RustLabs image CDN). If a picture fails to load, the category icon shows instead. To stop depending on someone else's CDN, run `pnpm items:images` to download copies into `apps/web/public/items/`, then set `NEXT_PUBLIC_ITEM_IMAGE_BASE=/items`. The downloaded images are Facepunch's art and are kept out of git.
 - **Gamertag linking** trusts what the player types. In-game verification is planned.
 - If a delivery with several commands fails halfway and is retried, earlier commands run again.
 - Phase 2+ features from the plan (killfeed, LFG, trading, templates and backups, kits, events) are not built yet.
@@ -60,3 +60,5 @@ TEST_DATABASE_URL=postgresql://kobabot:kobabot@localhost:5432/kobabot_test pnpm 
 ## Credits
 
 The console item list is built from the community [Rust Console Edition JSON files](https://github.com/ooovenenoso/Rust-Console-Edition-Commands-and-Functions-JSON), with display names matched from public Rust item data.
+
+Rust and all Rust item images are © Facepunch Studios. KOBAbot is an unofficial fan project, not affiliated with or endorsed by Facepunch. See the [Facepunch fan content guidelines](https://facepunch.com/legal/ugc).

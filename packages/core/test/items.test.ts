@@ -41,3 +41,21 @@ describe("itemsForGuild", () => {
     expect(items.find((i) => i.shortname === "new.console.item")).toMatchObject({ custom: true, category: "tools" });
   });
 });
+
+describe("item pictures", () => {
+  it("looks pictures up by shortname", async () => {
+    const { itemImageUrl } = await import("../src/items");
+    expect(itemImageUrl("rifle.ak", null, "https://cdn.example/items/")).toBe("https://cdn.example/items/rifle.ak.png");
+  });
+  it("prefers the owner's own picture", async () => {
+    const { itemImageUrl } = await import("../src/items");
+    expect(itemImageUrl("rifle.ak", "https://x.example/ak.png", "https://cdn.example")).toBe("https://x.example/ak.png");
+  });
+  it("makes self-hosted pictures absolute for Discord", async () => {
+    const { absoluteItemImageUrl } = await import("../src/items");
+    process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE = "/items";
+    expect(absoluteItemImageUrl("rifle.ak", null, "https://kobabot.gg")).toBe("https://kobabot.gg/items/rifle.ak.png");
+    expect(absoluteItemImageUrl("rifle.ak", null, undefined)).toBeNull();
+    delete process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE;
+  });
+});

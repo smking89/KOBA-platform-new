@@ -1,5 +1,6 @@
 import { CONSOLE_ITEMS, ITEM_CATEGORIES, prisma } from "@kobabot/core";
 import { Icon } from "@/components/Icon";
+import { ItemImage } from "@/components/ItemImage";
 import { Field, PageHeader } from "@/components/Form";
 import { addCustomItem, setItemHidden } from "../actions";
 
@@ -56,7 +57,10 @@ export default async function Items({
           <ul className="mt-2 divide-y divide-line">
             {custom.map((c) => (
               <li key={c.id} className="flex min-h-11 items-center justify-between gap-2">
-                <span>{c.name ?? c.shortname}</span>
+                <span className="flex items-center gap-3">
+                  <ItemImage shortname={c.shortname} category={c.category ?? undefined} iconUrl={c.iconUrl} size="sm" />
+                  {c.name ?? c.shortname}
+                </span>
                 <form action={setItemHidden.bind(null, guildId, c.shortname, true)}>
                   <button className="text-sm text-koba-red">Remove</button>
                 </form>
@@ -75,7 +79,7 @@ export default async function Items({
           return (
             <li key={i.shortname} className="flex min-h-12 items-center justify-between gap-3 px-4">
               <span className={`flex items-center gap-3 ${isHidden ? "text-muted line-through" : ""}`}>
-                <Icon name={i.category} size={20} className="shrink-0 text-neutral-400" />
+                <ItemImage shortname={i.shortname} category={i.category} size="sm" />
                 {i.name}
               </span>
               <form action={setItemHidden.bind(null, guildId, i.shortname, !isHidden)}>

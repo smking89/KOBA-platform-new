@@ -118,3 +118,32 @@ export function searchItems(
   scored.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name));
   return scored.slice(0, limit).map((s) => s.item);
 }
+
+/**
+ * Where item pictures come from. Pictures are looked up by shortname: `<base>/<shortname>.png`.
+ * Set NEXT_PUBLIC_ITEM_IMAGE_BASE to `/items` after running `pnpm items:images` to serve
+ * your own copies, or to any CDN that uses the same file names.
+ */
+export const DEFAULT_ITEM_IMAGE_BASE = "https://rustlabs.com/img/items180";
+
+export function itemImageBase(): string {
+  const base = process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE || DEFAULT_ITEM_IMAGE_BASE;
+  return base.replace(/\/+$/, "");
+}
+
+/**
+ * The picture for an item: the owner's own picture when they set one, otherwise the
+ * shortname picture from the image base. Callers show the category icon if it fails to load.
+ */
+export function itemImageUrl(shortname: string, iconUrl?: string | null, base = itemImageBase()): string {
+  if (iconUrl) return iconUrl;
+  return `${base.replace(/\/+$/, "")}/${encodeURIComponent(shortname)}.png`;
+}
+
+/** An absolute picture URL (Discord needs one), resolving a relative base against siteUrl. */
+export function absoluteItemImageUrl(shortname: string, iconUrl: string | null | undefined, siteUrl?: string): string | null {
+  const url = itemImageUrl(shortname, iconUrl);
+  if (/^https?:\/\//.test(url)) return url;
+  if (!siteUrl) return null;
+  return new URL(url, siteUrl.endsWith("/") ? siteUrl : siteUrl + "/").toString();
+}
