@@ -15,19 +15,39 @@ export interface BuiltMap {
 }
 
 /**
- * Land monuments owners can tick in their host panel (G-Portal / Nitrado: Map settings, Land Monuments). Picked ones
- * "attempt" to spawn: not guaranteed, but unticking the rest raises their chance. Offshore monuments (oil rigs,
- * cargo) always spawn. Per the RCE docs, Junkyard and Raidable base don't spawn even if selected.
- * The panel list is checked against koba's G-Portal screen; names here follow the in-game names.
+ * Monuments exactly as G-Portal names them (Map settings: Land Monuments and Offshore Monuments, checked against
+ * koba's panel 2026-12-08). Selected ones "attempt" to spawn: not guaranteed, and G-Portal says fewer selections
+ * improve the chance of getting the ones you want. Per the RCE docs, Junkyard doesn't spawn even if selected.
  */
-export const LAND_MONUMENTS = [
-  "Launch Site", "Military Tunnels", "Airfield", "Power Plant", "Train Yard", "Water Treatment Plant", "The Dome",
-  "Satellite Dish", "Harbor", "Lighthouse", "Abandoned Supermarket", "Oxum's Gas Station", "Mining Outpost",
-  "Sewer Branch", "Bandit Camp", "Outpost", "Ranch", "Fishing Village", "Large Barn",
-] as const;
+export const MONUMENT_GROUPS: { id: string; label: string; offshore?: boolean; items: string[] }[] = [
+  {
+    id: "major",
+    label: "Major",
+    items: ["Launch Site", "Airfield", "Military Tunnel", "Power Plant", "Train Yard", "Water Treatment Plant", "Satellite Dish", "Dome", "Arctic Research Base", "Radtown", "Junkyard", "Large Harbour", "Small Harbour", "Abandoned Military Base A", "Abandoned Military Base B", "Abandoned Military Base C", "Abandoned Military Base D"],
+  },
+  {
+    id: "small",
+    label: "Small",
+    items: ["Outpost", "Bandit Camp", "Lighthouse", "Sewer", "Oxum's Gas Station", "Abandoned Supermarket", "Mining Outpost", "Fishing Village A (Large)", "Fishing Village B", "Fishing Village C", "Ranch", "Large Barn", "HQM Quarry", "Stone Quarry", "Sulfur Quarry"],
+  },
+  {
+    id: "caves",
+    label: "Caves",
+    items: ["Cave Large Hard", "Cave Large Medium", "Cave Large Sewers Hard", "Cave Medium Easy", "Cave Medium Medium", "Cave Medium Hard", "Cave Small Easy", "Cave Small Medium", "Cave Small Hard"],
+  },
+  {
+    id: "water",
+    label: "Lakes, wells, canyons and oases",
+    items: ["Ice Lake 1", "Ice Lake 2", "Ice Lake 3", "Ice Lake 4", "Lake A", "Lake B", "Lake C", "Water Well A", "Water Well B", "Water Well C", "Water Well D", "Water Well E", "Canyon A", "Canyon B", "Canyon C", "Oasis A", "Oasis B", "Oasis C"],
+  },
+  { id: "bunkers", label: "Bunkers", items: ["Entrance Bunker A", "Entrance Bunker B", "Entrance Bunker C", "Entrance Bunker D"] },
+  { id: "offshore", label: "Offshore", offshore: true, items: ["Large Oil Rig", "Oil Rig", "Underwater Lab", "Cargo Ship (Transport)", "Cargo Ship (Military)"] },
+];
 
-/** Offshore monuments always spawn (up to 2 oil rigs and 2 cargo ships, per the RCE docs). */
-export const OFFSHORE_MONUMENTS = ["Large Oil Rig", "Small Oil Rig", "Cargo Ship"] as const;
+export const LAND_MONUMENTS = MONUMENT_GROUPS.filter((g) => !g.offshore).flatMap((g) => g.items);
+export const OFFSHORE_MONUMENTS = MONUMENT_GROUPS.filter((g) => g.offshore).flatMap((g) => g.items);
+/** Listed by G-Portal but, per the RCE docs, they don't spawn even if selected. */
+export const NEVER_SPAWNS = ["Junkyard"];
 
 export const BUILDER_EXAMPLES = [
   "Big snowy island with lots of rivers and mountains",

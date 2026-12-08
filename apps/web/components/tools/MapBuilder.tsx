@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BUILDER_EXAMPLES, LAND_MONUMENTS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
+import { BUILDER_EXAMPLES, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
 import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
 import { type MapReply, drawGrid, drawWatermark } from "../maps/draw";
 import { Icon } from "../Icon";
@@ -61,46 +61,51 @@ export function MapBuilder() {
     window.location.href = "/tools/terrain";
   };
 
+  const toggle = (items: string[], on: boolean) => setWanted(on ? [...new Set([...wanted, ...items])] : wanted.filter((x) => !items.includes(x)));
   const monuments = (
     <section className="card space-y-3">
       <h2 className="font-display text-lg font-bold">Monuments</h2>
       <p className="text-sm text-soft">
-        Tap the land monuments you want, then tick only those in your host&apos;s panel under Map settings, Land Monuments. Higher chance, not guaranteed: the game still decides from the seed and size.
+        Tap the monuments you want, then keep only those selected in G-Portal under Map settings, Land Monuments and Offshore Monuments. Higher chance, not guaranteed. Fewer selections improve the chance of getting the ones you want.
       </p>
-      <div className="flex flex-wrap gap-2">
-        {LAND_MONUMENTS.map((m) => {
-          const on = wanted.includes(m);
-          return (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setWanted(on ? wanted.filter((x) => x !== m) : [...wanted, m])}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
-            >
-              {on && <Icon name="check" size={16} />}
-              {m}
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex gap-2 text-xs">
-        <button type="button" onClick={() => setWanted([...LAND_MONUMENTS])} className="min-h-10 underline text-soft">
-          Select all
-        </button>
-        <button type="button" onClick={() => setWanted([])} className="min-h-10 underline text-soft">
-          Clear
-        </button>
-      </div>
-      <h3 className="text-sm font-semibold">Offshore, always spawn</h3>
-      <div className="flex flex-wrap gap-2">
-        {OFFSHORE_MONUMENTS.map((m) => (
-          <span key={m} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-white/40 px-3 text-sm font-bold text-white">
-            <Icon name="anchor" size={16} /> {m}
-            <span className="text-xs font-normal text-muted">Always</span>
-          </span>
-        ))}
-      </div>
+      {MONUMENT_GROUPS.map((g) => {
+        const all = g.items.every((m) => wanted.includes(m));
+        return (
+          <div key={g.id} className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-white">{g.label}</h3>
+              <button type="button" onClick={() => toggle(g.items, !all)} className="min-h-10 text-xs text-soft underline">
+                {all ? "Clear" : "Select all"}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {g.items.map((m) => {
+                const on = wanted.includes(m);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle([m], !on)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
+                  >
+                    {on && <Icon name="check" size={16} />}
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {wanted.some((m) => NEVER_SPAWNS.includes(m)) && <p className="text-xs text-muted">Junkyard is listed in G-Portal but doesn&apos;t spawn on console servers, even if selected.</p>}
+      {wanted.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-line bg-[#0d1433] p-3">
+          <p className="text-sm font-semibold text-white">Keep these {wanted.length} selected in G-Portal</p>
+          <p className="text-xs text-soft">{[...LAND_MONUMENTS, ...OFFSHORE_MONUMENTS].filter((m) => wanted.includes(m)).join(", ")}</p>
+          <CopyButton text={[...LAND_MONUMENTS, ...OFFSHORE_MONUMENTS].filter((m) => wanted.includes(m)).join("\n")} label="Copy list" className="btn-ghost" />
+        </div>
+      )}
       <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in your panel.</p>
       {built && (
         <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
