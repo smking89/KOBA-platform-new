@@ -6,6 +6,8 @@ import {
   UserError,
   canUseTemplate,
   checkTemplate,
+  clampCalibration,
+  saveServerMap,
   captureLayout,
   checkUpload,
   enqueueJob,
@@ -245,4 +247,40 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "killfeed.update", details: data } });
   revalidatePath(path);
   back(path, { saved: "1" });
+}
+
+// ---------- server maps and ranked ----------
+
+export async function uploadServerMap(guildId: string, serverId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/servers/${serverId}`;
+  const file = fd.get("file");
+  try {
+    if (!(file instanceof File) || file.size === 0) throw new UserError("no_file", "Choose a map picture first.");
+    if (file.size > 8 * 1024 * 1024) throw new UserError("too_big", "That map is too big (8 MB max).");
+    await saveServerMap({ guildId, userId: session.userId, source: "web", filename: file.name }, serverId, new Uint8Array(await file.arrayBuffer()));
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.map", target: serverId } });
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  revalidatePath(path);
+  back(path, { saved: "map" });
+}
+
+export async function saveMapCalibration(guildId: string, serverId: string, fd: FormData) {
+  await requireGuild(guildId);
+  const c = clampCalibration(Number(fd.get("worldSize")), Number(fd.get("border")));
+  await prisma.gameServer.updateMany({ where: { id: serverId, guildId }, data: { mapWorldSize: c.worldSize, mapBorder: c.border } });
+  const path = `/dashboard/${guildId}/servers/${serverId}`;
+  revalidatePath(path);
+  back(path, { saved: "grid" });
+}
+
+export async function setServerRanked(guildId: string, serverId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const ranked = fd.get("ranked") === "on";
+  await prisma.gameServer.updateMany({ where: { id: serverId, guildId }, data: { ranked } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.ranked", target: serverId, details: { ranked } } });
+  revalidatePath(`/dashboard/${guildId}/servers`);
+  back(`/dashboard/${guildId}/servers`, { saved: serverId });
 }

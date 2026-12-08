@@ -28,12 +28,15 @@ export const UPLOAD_LIMITS = {
   /** Unpacked size may be at most this many times the packed size (zip bomb guard). */
   zipMaxRatio: 100,
   imageMaxSide: 512,
+  mapBytes: 8 * 1024 * 1024,
+  mapMaxSide: 2048,
+  mapMaxPixels: 8192 * 8192,
   imageMaxPixels: 4096 * 4096,
   perUserPerHour: 30,
 } as const;
 
 export type FileType = "png" | "jpeg" | "webp" | "svg" | "zip" | "json";
-export type UploadKind = "json" | "image" | "image-zip";
+export type UploadKind = "json" | "image" | "image-zip" | "map";
 
 export interface UploadContext {
   guildId: string;
@@ -47,6 +50,7 @@ export interface UploadContext {
 export type CheckedUpload =
   | { kind: "json"; value: unknown; sha256: string }
   | { kind: "image"; png: Buffer; width: number; height: number; sha256: string }
+  | { kind: "map"; webp: Buffer; width: number; height: number; sha256: string }
   | { kind: "image-zip"; images: { name: string; png: Buffer; width: number; height: number }[]; sha256: string };
 
 class Rejected extends Error {}
@@ -70,6 +74,7 @@ const ALLOWED: Record<UploadKind, FileType[]> = {
   json: ["json"],
   image: ["png", "jpeg", "webp", "svg"],
   "image-zip": ["zip"],
+  map: ["png", "jpeg", "webp"],
 };
 
 async function scan(bytes: Uint8Array, what: string) {
@@ -114,6 +119,20 @@ async function redraw(bytes: Uint8Array, type: FileType): Promise<{ png: Buffer;
     return { png: data, width: info.width, height: info.height };
   } catch {
     throw new Rejected("That picture is damaged or too large to open.");
+  }
+}
+
+/** Redraws a map picture as a fresh WebP up to mapMaxSide, keeping detail for the grid. */
+async function redrawMap(bytes: Uint8Array): Promise<{ webp: Buffer; width: number; height: number }> {
+  try {
+    const { data, info } = await sharp(Buffer.from(bytes), { limitInputPixels: UPLOAD_LIMITS.mapMaxPixels, failOn: "error", animated: false })
+      .rotate()
+      .resize({ width: UPLOAD_LIMITS.mapMaxSide, height: UPLOAD_LIMITS.mapMaxSide, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer({ resolveWithObject: true });
+    return { webp: data, width: info.width, height: info.height };
+  } catch {
+    throw new Rejected("That map picture is damaged or too large to open.");
   }
 }
 
@@ -214,11 +233,11 @@ export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: U
   if (recent >= UPLOAD_LIMITS.perUserPerHour) throw new UserError("upload_rate", "You've uploaded a lot of files this hour. Try again later.");
 
   try {
-    const cap = kind === "json" ? UPLOAD_LIMITS.jsonBytes : kind === "image" ? UPLOAD_LIMITS.imageBytes : UPLOAD_LIMITS.zipBytes;
+    const cap = kind === "json" ? UPLOAD_LIMITS.jsonBytes : kind === "image" ? UPLOAD_LIMITS.imageBytes : kind === "map" ? UPLOAD_LIMITS.mapBytes : UPLOAD_LIMITS.zipBytes;
     if (bytes.length === 0) throw new Rejected("The file is empty.");
     if (bytes.length > cap) throw new Rejected(`The file is too big (${Math.round(cap / 1024)} KB max).`);
     const type = sniffType(bytes);
-    if (!type || !ALLOWED[kind].includes(type)) throw new Rejected(kind === "json" ? "That isn't a KOBAbot file." : kind === "image" ? "Only PNG, JPEG, WebP or SVG pictures are allowed." : "Only a .zip of pictures is allowed.");
+    if (!type || !ALLOWED[kind].includes(type)) throw new Rejected(kind === "json" ? "That isn't a KOBAbot file." : kind === "image" ? "Only PNG, JPEG, WebP or SVG pictures are allowed." : kind === "map" ? "Only PNG, JPEG or WebP maps are allowed." : "Only a .zip of pictures is allowed.");
     await scan(bytes, "The file");
 
     let result: CheckedUpload;
@@ -232,6 +251,8 @@ export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: U
       result = { kind, value, sha256 };
     } else if (kind === "image") {
       result = { kind, ...(await redraw(bytes, type)), sha256 };
+    } else if (kind === "map") {
+      result = { kind, ...(await redrawMap(bytes)), sha256 };
     } else {
       const images = [];
       for (const entry of unpackZip(bytes)) {

@@ -19,6 +19,17 @@ export interface KillLine {
   distance: number | null;
   /** An NPC or animal on either side. */
   pve: boolean;
+  /** Where it happened, in world meters (x east, z north), when the line says. */
+  pos?: { x: number; z: number } | null;
+}
+
+/** "at (120.4, 3.0, -890.2)" → x 120.4, z -890.2 (y is height). */
+export function parsePosition(line: string): { x: number; z: number } | null {
+  const m = /\bat\s*\(?\s*(-?\d{1,5}(?:\.\d+)?)\s*,\s*(-?\d{1,5}(?:\.\d+)?)\s*,\s*(-?\d{1,5}(?:\.\d+)?)\s*\)?/i.exec(line);
+  if (!m) return null;
+  const x = Number(m[1]);
+  const z = Number(m[3]);
+  return Number.isFinite(x) && Number.isFinite(z) ? { x, z } : null;
 }
 
 export const NPC_PATTERN = /\b(scientist|scarecrow|murderer|tunnel dweller|bear|polar bear|wolf|boar|stag|chicken|shark|crocodile|tiger|panther|snake|helicopter|patrol|bradley|tank|npc|bot)\b/i;
@@ -60,7 +71,7 @@ export function parseKillLine(raw: string): KillLine | null {
     const victim = cleanName(g.victim ?? "");
     if (!killer || !victim || killer.length > 64 || victim.length > 64) return null;
     const dist = g.dist ? Math.round(Number(g.dist)) : null;
-    return { killer, victim, weapon: prettyWeapon(g.weapon), distance: Number.isFinite(dist) ? dist : null, pve: NPC_PATTERN.test(killer) || NPC_PATTERN.test(victim) };
+    return { killer, victim, weapon: prettyWeapon(g.weapon), distance: Number.isFinite(dist) ? dist : null, pve: NPC_PATTERN.test(killer) || NPC_PATTERN.test(victim), pos: parsePosition(line) };
   }
   return null;
 }

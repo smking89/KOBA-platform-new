@@ -19,4 +19,6 @@ export * from "./templates";
 export * from "./uploads";
 export * from "./game-assets";
 export * from "./killfeed";
+export * from "./ranking";
+export * from "./maps";
 export type { BlackjackHand, Currency, Duel, GameServer, GameSetting, GuildJob, GuildTemplate, Purchase, Shop, ShopCategory, ShopItem } from "@prisma/client";

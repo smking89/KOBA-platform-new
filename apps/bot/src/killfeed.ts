@@ -1,5 +1,5 @@
 import { ChannelType, type Client } from "discord.js";
-import { parseKillLine, prisma, recordKill } from "@kobabot/core";
+import { parseKillLine, prisma, rankingDailyTick, recordKill } from "@kobabot/core";
 import { getRcon, onConsoleLine } from "./rcon/manager";
 import { embed } from "./ui";
 
@@ -41,5 +41,9 @@ export function startKillfeed(client: Client) {
     }
   };
   void refresh();
+  // KOBA Score seasons and decay, once at start and then every 24 hours.
+  const tick = () => void rankingDailyTick().catch((err) => console.error("ranking:", err));
+  tick();
+  setInterval(tick, 24 * 3600_000).unref();
   setInterval(() => void refresh().catch((err) => console.error("killfeed refresh:", err)), 60_000).unref();
 }

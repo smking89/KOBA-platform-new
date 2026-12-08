@@ -53,6 +53,16 @@ model GameServer {
   /// Encrypted with ENCRYPTION_KEY (see core/src/crypto.ts). Never sent to the browser.
   rconPasswordEnc String
   enabled         Boolean  @default(true)
+  /// Kills here count toward the global KOBA Score. Off for creative and boosted test servers.
+  ranked          Boolean  @default(true)
+  /// The owner's map picture (checked by the upload scanner, redrawn as WebP). Shown on cards and heatmaps.
+  mapImage        Bytes?
+  mapSha          String?
+  mapWidth        Int?
+  mapHeight       Int?
+  /// Calibration: map size in meters, and the empty border around the map as a share of the picture (0–0.3).
+  mapWorldSize    Int      @default(3500)
+  mapBorder       Float    @default(0)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -551,9 +561,58 @@ model KillEvent {
   distance  Int?
   pve       Boolean
   stolen    Int      @default(0)
+  /// Where the victim died, in world meters (x east, z north), when the server says.
+  x         Float?
+  z         Float?
   createdAt DateTime @default(now())
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([guildId, createdAt])
+}
+
+/// One ranked season. Exactly one is active at a time.
+model RankSeason {
+  id       String    @id @default(cuid())
+  name     String
+  startsAt DateTime  @default(now())
+  endsAt   DateTime?
+  active   Boolean   @default(true)
+}
+
+/// A player's KOBA Score and XP, shared by every server, Rivals and leaderboards. Keyed on gamertag.
+model RankedPlayer {
+  id          String    @id @default(cuid())
+  /// Lower-case gamertag, so "Kova_US" and "kova_us" are one player.
+  key         String    @unique
+  gamertag    String
+  score       Int       @default(1000)
+  peakScore   Int       @default(1000)
+  /// Ranked PvP kills and deaths this season.
+  fights      Int       @default(0)
+  streak      Int       @default(0)
+  xp          Int       @default(0)
+  prestige    Int       @default(0)
+  /// Points earned while flagged, kept back until staff review.
+  heldPoints  Int       @default(0)
+  flagged     Boolean   @default(false)
+  flagReason  String?
+  lastFightAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([score])
+}
+
+/// Every score change from a kill, used for kill-farm limits and staff review.
+model RankChange {
+  id        String   @id @default(cuid())
+  killerKey String
+  victimKey String
+  points    Int
+  held      Boolean  @default(false)
+  guildId   String
+  createdAt DateTime @default(now())
+
+  @@index([killerKey, victimKey, createdAt])
+  @@index([victimKey, createdAt])
 }

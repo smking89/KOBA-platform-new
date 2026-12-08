@@ -9,6 +9,7 @@ describe("kill lines", () => {
       weapon: "Assault Rifle",
       distance: null,
       pve: false,
+      pos: { x: 120.4, z: -890.2 },
     });
   });
   it("reads killer-first lines and NPCs", () => {

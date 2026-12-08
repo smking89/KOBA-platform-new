@@ -1,6 +1,7 @@
 import type { Currency } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 import { applyChange, getOrCreateWallet, isCurrencyActive } from "./economy";
+import { applyPveXp, applyRankedKill, rankCard, rankKey } from "./ranking";
 import { DEFAULT_PVE_TEMPLATE, DEFAULT_PVP_TEMPLATE, NPC_PATTERN, renderKillTemplate, safeText, type KillLine } from "./killfeed-template";
 
 export * from "./killfeed-template";
@@ -50,7 +51,7 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
   const now = opts.now ?? new Date();
   const [settings, server] = await Promise.all([
     prisma.killfeedSetting.findUnique({ where: { guildId } }),
-    prisma.gameServer.findUnique({ where: { id: serverId }, select: { name: true } }),
+    prisma.gameServer.findUnique({ where: { id: serverId }, select: { name: true, ranked: true } }),
   ]);
 
   return prisma.$transaction(async (tx) => {
@@ -82,6 +83,14 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
           ? { deaths: { increment: 1 }, pveDeaths: { increment: kill.pve ? 1 : 0 }, currentStreak: 0 }
           : { deaths: { increment: 1 }, pvpDeaths: { increment: 1 }, currentStreak: 0 },
       );
+    }
+
+    // KOBA Score and XP: ranked PvP kills move the score; PvE gives XP only.
+    let ranked = null;
+    if (!kill.pve && !suicide && !killerIsNpc && !victimIsNpc) {
+      ranked = await applyRankedKill(tx, { guildId, killer: kill.killer, victim: kill.victim, ranked: server?.ranked ?? false, now });
+    } else if (kill.pve && !killerIsNpc && !suicide) {
+      await applyPveXp(tx, kill.killer);
     }
 
     // Money: only between linked players, PvP only.
@@ -117,7 +126,7 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
     }
 
     const event = await tx.killEvent.create({
-      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, distance: kill.distance, pve: kill.pve, stolen, createdAt: now },
+      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, distance: kill.distance, pve: kill.pve, stolen, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null, createdAt: now },
       select: { id: true, pve: true, stolen: true },
     });
 
@@ -151,10 +160,11 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
       ...statValues("Victim", victimStat),
       ServerName: safeText(server?.name ?? ""),
       Time: `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`,
-      // Filled in by systems still being built (KOBA Score, XP, clans, rivals, bounties, wipes).
+      ...(await rankValues(tx, "Killer", kill.killer, ranked?.killer)),
+      ...(await rankValues(tx, "Victim", kill.victim, ranked?.victim)),
+      // Filled in by systems still being built (battle pass, clans, rivals, bounties, wipes).
       // Until then they read as empty or zero rather than showing the raw placeholder.
-      KillerKobaScore: "0", VictimKobaScore: "0", KillerXP: "0", VictimXP: "0", KillerLevel: "1", VictimLevel: "1",
-      KillerPrestige: "0", VictimPrestige: "0", KillerBattlePassTier: "0", VictimBattlePassTier: "0", KillerBadge: "", VictimBadge: "",
+      KillerBattlePassTier: "0", VictimBattlePassTier: "0",
       KillerClanName: "", VictimClanName: "", KillerClanTag: "", VictimClanTag: "", KillerClanRank: "", VictimClanRank: "",
       KillerRivalOf: "", RivalryScore: "", Bounty: "", BountyClaimed: "", WipeDay: "",
     };
@@ -177,4 +187,16 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
     const message = renderKillTemplate(template, { values, killerWallets, victimWallets, flags }, pick);
     return { event, message, channelId: settings.channelId };
   });
+}
+
+async function rankValues(tx: Tx, prefix: "Killer" | "Victim", gamertag: string, known?: Parameters<typeof rankCard>[0]) {
+  const p = known ?? (await tx.rankedPlayer.findUnique({ where: { key: rankKey(gamertag) } }));
+  const c = rankCard(p);
+  return {
+    [`${prefix}KobaScore`]: num(c.score),
+    [`${prefix}XP`]: num(c.xp),
+    [`${prefix}Level`]: String(c.level),
+    [`${prefix}Prestige`]: String(c.prestige),
+    [`${prefix}Badge`]: c.tier.label,
+  };
 }
