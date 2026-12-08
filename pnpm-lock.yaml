@@ -40,13 +40,13 @@ importers:
   apps/web:
     dependencies:
       '@fontsource/chakra-petch':
-        specifier: ^5.3.1
+        specifier: 5.3.1
         version: 5.3.1
       '@fontsource/lilita-one':
-        specifier: ^5.3.1
+        specifier: 5.3.1
         version: 5.3.1
       '@fontsource/roboto':
-        specifier: ^5.3.1
+        specifier: 5.3.1
         version: 5.3.1
       '@kobabot/core':
         specifier: workspace:*
