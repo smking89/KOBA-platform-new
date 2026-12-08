@@ -51,6 +51,9 @@ export default async function Servers({ params }: { params: Promise<{ guildId: s
             </form>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <TestServerButton action={testServer.bind(null, guildId, s.id)} />
+              <Link href={`/dashboard/${guildId}/servers/${s.id}/console`} className="btn-ghost flex-1 text-sm">
+                <Icon name="terminal" size={18} /> Live console
+              </Link>
               <form action={deleteServer.bind(null, guildId, s.id)} className="flex-1">
                 <ConfirmButton message={`Remove ${s.name}?`} className="btn-ghost w-full text-sm text-koba-red">
                   Remove

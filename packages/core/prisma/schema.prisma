@@ -1241,3 +1241,17 @@ model ClanMember {
 
   @@index([clanId])
 }
+
+/// Recent console lines from each game server (pushed over RCON, plus commands typed in the dashboard console).
+/// Kept for 24 hours, for the dashboard's live console and for testing parsers against real output.
+model ConsoleLine {
+  id        Int      @id @default(autoincrement())
+  serverId  String
+  /// Rust's message type (Generic, Warning, Error, Chat), or "command" / "reply" for the dashboard console.
+  type      String   @default("Generic")
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([serverId, id])
+  @@index([createdAt])
+}

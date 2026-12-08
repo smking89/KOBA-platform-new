@@ -1,4 +1,4 @@
-import { decryptSecret, prisma } from "@kobabot/core";
+import { decryptSecret, prisma, pruneConsoleLines, recordConsoleLine } from "@kobabot/core";
 import { WebRcon, type RconMessage } from "@kobabot/core";
 
 /** Console lines each server pushes (kills, chat), passed to whoever listens (the killfeed). */
@@ -8,12 +8,26 @@ export function onConsoleLine(fn: LineListener) {
   lineListeners.add(fn);
 }
 
+/**
+ * Every console line is also kept for 24 hours (the dashboard's live console) and printed to the bot's log as
+ * "[console <server>] line", so `docker compose logs -f bot` shows the live console. CONSOLE_LOG=0 turns printing off.
+ * The RCON password is never printed: only the server's name is.
+ */
+const printing = process.env.CONSOLE_LOG !== "0";
+const names = new Map<string, string>();
+onConsoleLine((serverId, msg) => {
+  recordConsoleLine(serverId, msg.Type, msg.Message ?? "");
+  if (printing) for (const line of String(msg.Message ?? "").split("\n")) if (line.trim()) console.log(`[console ${names.get(serverId) ?? serverId}] ${line}`);
+});
+setInterval(() => void pruneConsoleLines().catch(() => undefined), 3600_000).unref();
+
 /** One RCON connection per game server, opened on first use. */
 const clients = new Map<string, { client: WebRcon; updatedAt: number }>();
 
 export async function getRcon(serverId: string): Promise<WebRcon> {
   const server = await prisma.gameServer.findUniqueOrThrow({ where: { id: serverId } });
   if (!server.enabled) throw new Error(`Server ${server.name} is disabled`);
+  names.set(serverId, server.name);
   const cached = clients.get(serverId);
   // Reconnect if the owner changed the address or password in the dashboard.
   if (cached && cached.updatedAt === server.updatedAt.getTime()) return cached.client;
@@ -25,6 +39,7 @@ export async function getRcon(serverId: string): Promise<WebRcon> {
     onMessage: (msg) => {
       for (const fn of lineListeners) fn(serverId, msg);
     },
+    onOpen: () => console.log(`[console ${server.name}] RCON connected to ${server.host}:${server.rconPort}`),
   });
   clients.set(serverId, { client, updatedAt: server.updatedAt.getTime() });
   return client;

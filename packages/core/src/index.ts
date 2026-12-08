@@ -43,6 +43,7 @@ export * from "./map-mark";
 export * from "./developer";
 export * from "./developer-catalog";
 export * from "./live-events";
+export * from "./console-log";
 export * from "./socials";
 export * from "./profiles";
 export * from "./badges";
