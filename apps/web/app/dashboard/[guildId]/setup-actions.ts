@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import {
   UserError,
   canUseTemplate,
+  checkTemplate,
   captureLayout,
   checkUpload,
   enqueueJob,
@@ -208,4 +209,40 @@ export async function resetGameArt(guildId: string, game: string, slot: string) 
   const path = `/dashboard/${guildId}/games`;
   revalidatePath(path);
   back(path, { saved: game, open: game });
+}
+
+// ---------- killfeed ----------
+
+export async function saveKillfeed(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/killfeed`;
+  const [currencies, channels] = await Promise.all([prisma.currency.findMany({ where: { guildId }, select: { id: true } }), getTextChannels(guildId)]);
+  const int = (key: string, min: number, max: number) => Math.min(max, Math.max(min, Number.parseInt(String(fd.get(key) ?? "0"), 10) || 0));
+  const cur = (key: string) => {
+    const v = String(fd.get(key) ?? "");
+    return currencies.some((c) => c.id === v) ? v : null;
+  };
+  const channelId = String(fd.get("channelId") ?? "");
+  const pvpTemplates = fd.getAll("pvpTemplates").map((t) => String(t).trim()).filter(Boolean).slice(0, 10);
+  const pveTemplate = String(fd.get("pveTemplate") ?? "").trim() || null;
+  for (const t of [...pvpTemplates, ...(pveTemplate ? [pveTemplate] : [])]) {
+    const problem = checkTemplate(t);
+    if (problem) back(path, { error: problem });
+  }
+  const data = {
+    enabled: fd.get("enabled") === "on",
+    channelId: channels.some((c) => c.id === channelId) ? channelId : null,
+    showNpc: fd.get("showNpc") === "on",
+    pvpTemplates,
+    pveTemplate,
+    stealPct: int("stealPct", 0, 50),
+    stealCurrencyId: cur("stealCurrencyId"),
+    killReward: int("killReward", 0, 1_000_000),
+    rewardCurrencyId: cur("rewardCurrencyId"),
+  };
+  if (data.enabled && !data.channelId) back(path, { error: "Pick a channel for the killfeed first." });
+  await prisma.killfeedSetting.upsert({ where: { guildId }, create: { guildId, ...data }, update: data });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "killfeed.update", details: data } });
+  revalidatePath(path);
+  back(path, { saved: "1" });
 }

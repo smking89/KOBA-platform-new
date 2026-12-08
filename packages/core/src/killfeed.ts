@@ -1,0 +1,180 @@
+import type { Currency } from "@prisma/client";
+import { prisma, type Tx } from "./db";
+import { applyChange, getOrCreateWallet, isCurrencyActive } from "./economy";
+import { DEFAULT_PVE_TEMPLATE, DEFAULT_PVP_TEMPLATE, NPC_PATTERN, renderKillTemplate, safeText, type KillLine } from "./killfeed-template";
+
+export * from "./killfeed-template";
+
+// ---------- recording a kill ----------
+
+const kd = (k: number, d: number) => (d === 0 ? k : k / d).toFixed(2);
+const num = (n: number) => n.toLocaleString("en-US");
+
+async function bumpStats(tx: Tx, guildId: string, gamertag: string, data: Parameters<typeof prisma.playerStat.update>[0]["data"]) {
+  await tx.playerStat.upsert({ where: { guildId_gamertag: { guildId, gamertag } }, create: { guildId, gamertag }, update: {} });
+  return tx.playerStat.update({ where: { guildId_gamertag: { guildId, gamertag } }, data });
+}
+
+function statValues(prefix: "Killer" | "Victim", s: { kills: number; deaths: number; pvpKills: number; pvpDeaths: number; pveKills: number; pveDeaths: number; currentStreak: number; bestStreak: number } | null) {
+  const z = s ?? { kills: 0, deaths: 0, pvpKills: 0, pvpDeaths: 0, pveKills: 0, pveDeaths: 0, currentStreak: 0, bestStreak: 0 };
+  return {
+    [`${prefix}Kills`]: num(z.kills),
+    [`${prefix}Deaths`]: num(z.deaths),
+    [`${prefix}KD`]: kd(z.kills, z.deaths),
+    [`${prefix}CurrentStreak`]: String(z.currentStreak),
+    [`${prefix}Streak`]: String(z.currentStreak),
+    [`${prefix}BestStreak`]: String(z.bestStreak),
+    [`${prefix}PvPKills`]: num(z.pvpKills),
+    [`${prefix}PvPDeaths`]: num(z.pvpDeaths),
+    [`${prefix}PvPKD`]: kd(z.pvpKills, z.pvpDeaths),
+    [`${prefix}PvEKills`]: num(z.pveKills),
+    [`${prefix}PvEDeaths`]: num(z.pveDeaths),
+    [`${prefix}PvEKD`]: kd(z.pveKills, z.pveDeaths),
+  };
+}
+
+export interface RecordedKill {
+  event: { id: string; pve: boolean; stolen: number };
+  /** The message to post, or null when this kill isn't shown (feed off, or NPC kills hidden). */
+  message: string | null;
+  channelId: string | null;
+}
+
+/**
+ * Records one kill: updates both players' totals and streaks, moves money if the owner turned
+ * that on, and builds the killfeed message. Totals are updated first so the message shows them
+ * after this kill. Money only moves between linked players, and never more than the victim has.
+ */
+export async function recordKill(opts: { guildId: string; serverId: string; kill: KillLine; now?: Date; pick?: (n: number) => number }): Promise<RecordedKill> {
+  const { guildId, serverId, kill } = opts;
+  const now = opts.now ?? new Date();
+  const [settings, server] = await Promise.all([
+    prisma.killfeedSetting.findUnique({ where: { guildId } }),
+    prisma.gameServer.findUnique({ where: { id: serverId }, select: { name: true } }),
+  ]);
+
+  return prisma.$transaction(async (tx) => {
+    const killerIsNpc = NPC_PATTERN.test(kill.killer);
+    const victimIsNpc = NPC_PATTERN.test(kill.victim);
+    const suicide = kill.killer === kill.victim;
+
+    let killerStat = null;
+    let victimStat = null;
+    if (!killerIsNpc && !suicide) {
+      killerStat = await bumpStats(
+        tx,
+        guildId,
+        kill.killer,
+        kill.pve
+          ? { kills: { increment: 1 }, pveKills: { increment: 1 } }
+          : { kills: { increment: 1 }, pvpKills: { increment: 1 }, currentStreak: { increment: 1 } },
+      );
+      if (!kill.pve && killerStat.currentStreak > killerStat.bestStreak) {
+        killerStat = await tx.playerStat.update({ where: { id: killerStat.id }, data: { bestStreak: killerStat.currentStreak } });
+      }
+    }
+    if (!victimIsNpc) {
+      victimStat = await bumpStats(
+        tx,
+        guildId,
+        kill.victim,
+        kill.pve || suicide
+          ? { deaths: { increment: 1 }, pveDeaths: { increment: kill.pve ? 1 : 0 }, currentStreak: 0 }
+          : { deaths: { increment: 1 }, pvpDeaths: { increment: 1 }, currentStreak: 0 },
+      );
+    }
+
+    // Money: only between linked players, PvP only.
+    const [killerLink, victimLink] = await Promise.all([
+      tx.playerLink.findUnique({ where: { guildId_gamertag: { guildId, gamertag: kill.killer } } }),
+      tx.playerLink.findUnique({ where: { guildId_gamertag: { guildId, gamertag: kill.victim } } }),
+    ]);
+    let stolen = 0;
+    let stealCurrency: Currency | null = null;
+    const pvpLinked = !kill.pve && !suicide && killerLink && victimLink;
+    if (settings && pvpLinked && settings.stealPct > 0 && settings.stealCurrencyId) {
+      stealCurrency = await tx.currency.findFirst({ where: { id: settings.stealCurrencyId, guildId } });
+      if (stealCurrency && isCurrencyActive(stealCurrency, now)) {
+        const vw = await getOrCreateWallet(tx, stealCurrency, victimLink.discordId);
+        stolen = Math.floor((vw.balance * Math.min(50, settings.stealPct)) / 100);
+        if (stealCurrency.maxBalance != null) {
+          const kw = await getOrCreateWallet(tx, stealCurrency, killerLink.discordId);
+          stolen = Math.max(0, Math.min(stolen, stealCurrency.maxBalance - kw.balance));
+        }
+        if (stolen > 0) {
+          await applyChange(tx, stealCurrency, victimLink.discordId, -stolen, "kill_lost", { note: `killed by ${kill.killer}` });
+          await applyChange(tx, stealCurrency, killerLink.discordId, stolen, "kill_stolen", { note: `killed ${kill.victim}` });
+        }
+      }
+    }
+    if (settings && pvpLinked && settings.killReward > 0 && settings.rewardCurrencyId) {
+      const cur = await tx.currency.findFirst({ where: { id: settings.rewardCurrencyId, guildId } });
+      if (cur && isCurrencyActive(cur, now)) {
+        const kw = await getOrCreateWallet(tx, cur, killerLink.discordId);
+        const pay = cur.maxBalance == null ? settings.killReward : Math.max(0, Math.min(settings.killReward, cur.maxBalance - kw.balance));
+        if (pay > 0) await applyChange(tx, cur, killerLink.discordId, pay, "kill_reward", { note: `killed ${kill.victim}` });
+      }
+    }
+
+    const event = await tx.killEvent.create({
+      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, distance: kill.distance, pve: kill.pve, stolen, createdAt: now },
+      select: { id: true, pve: true, stolen: true },
+    });
+
+    const show = settings?.enabled && settings.channelId && (!kill.pve || settings.showNpc);
+    if (!show) return { event, message: null, channelId: null };
+
+    // Wallets, for {KillerWallet} and {KillerWallet:Scrap}.
+    const currencies = await tx.currency.findMany({ where: { guildId, archived: false } });
+    const walletsOf = async (discordId: string | undefined) => {
+      const out: Record<string, string> = {};
+      if (!discordId) return out;
+      const ws = await tx.wallet.findMany({ where: { discordId, currencyId: { in: currencies.map((c) => c.id) } } });
+      for (const c of currencies) out[c.name.toLowerCase()] = num(ws.find((w) => w.currencyId === c.id)?.balance ?? 0);
+      return out;
+    };
+    const killerWallets = await walletsOf(killerLink?.discordId);
+    const victimWallets = await walletsOf(victimLink?.discordId);
+    const mainCur = stealCurrency ?? currencies.find((c) => c.id === settings.stealCurrencyId) ?? currencies[0] ?? null;
+    const mainKey = mainCur?.name.toLowerCase() ?? "";
+
+    const values: Record<string, string> = {
+      KillerPlayerName: safeText(kill.killer),
+      VictimPlayerName: safeText(kill.victim),
+      Weapon: safeText(kill.weapon ?? "Unknown"),
+      Distance: kill.distance != null ? `${kill.distance}m` : "Mystery Box",
+      Stolen: num(stolen),
+      Currency: mainCur ? safeText(mainCur.name) : "",
+      KillerWallet: killerWallets[mainKey] ?? "0",
+      VictimWallet: victimWallets[mainKey] ?? "0",
+      ...statValues("Killer", killerStat),
+      ...statValues("Victim", victimStat),
+      ServerName: safeText(server?.name ?? ""),
+      Time: `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`,
+      // Filled in by systems still being built (KOBA Score, XP, clans, rivals, bounties, wipes).
+      // Until then they read as empty or zero rather than showing the raw placeholder.
+      KillerKobaScore: "0", VictimKobaScore: "0", KillerXP: "0", VictimXP: "0", KillerLevel: "1", VictimLevel: "1",
+      KillerPrestige: "0", VictimPrestige: "0", KillerBattlePassTier: "0", VictimBattlePassTier: "0", KillerBadge: "", VictimBadge: "",
+      KillerClanName: "", VictimClanName: "", KillerClanTag: "", VictimClanTag: "", KillerClanRank: "", VictimClanRank: "",
+      KillerRivalOf: "", RivalryScore: "", Bounty: "", BountyClaimed: "", WipeDay: "",
+    };
+    const flags = {
+      PvE: kill.pve,
+      Distance: kill.distance != null,
+      Stolen: stolen > 0,
+      Streak: (killerStat?.currentStreak ?? 0) >= 3,
+      Weapon: !!kill.weapon,
+      Clan: false,
+      VictimClan: false,
+      Rival: false,
+      Bounty: false,
+    };
+
+    // A PvE template replaces the stock message for PvE kills (as on Helios); otherwise a random PvP one.
+    const pool = kill.pve ? [settings.pveTemplate || DEFAULT_PVE_TEMPLATE] : settings.pvpTemplates.length ? settings.pvpTemplates : [DEFAULT_PVP_TEMPLATE];
+    const pick = opts.pick ?? ((n: number) => Math.floor(Math.random() * n));
+    const template = pool[Math.min(pool.length - 1, pick(pool.length))] ?? DEFAULT_PVP_TEMPLATE;
+    const message = renderKillTemplate(template, { values, killerWallets, victimWallets, flags }, pick);
+    return { event, message, channelId: settings.channelId };
+  });
+}

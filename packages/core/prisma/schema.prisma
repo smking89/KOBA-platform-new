@@ -38,6 +38,9 @@ model Guild {
   blackjackHands BlackjackHand[]
   uploads      UploadLog[]
   gameAssets   GameAsset[]
+  killfeed     KillfeedSetting?
+  playerStats  PlayerStat[]
+  killEvents   KillEvent[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -492,4 +495,65 @@ model GameAsset {
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@unique([guildId, game, slot])
+}
+
+/// Killfeed settings for one server. Missing row = killfeed off.
+model KillfeedSetting {
+  id               String   @id @default(cuid())
+  guildId          String   @unique
+  enabled          Boolean  @default(false)
+  channelId        String?
+  /// Show kills by or of NPCs and animals.
+  showNpc          Boolean  @default(false)
+  /// PvP message templates. One is picked at random; each can hold variants split by |.
+  pvpTemplates     String[] @default([])
+  /// Used for PvE kills when set (replaces the stock PvE message).
+  pveTemplate      String?
+  /// Percent of the victim's wallet the killer takes (0–50). Both must be linked.
+  stealPct         Int      @default(0)
+  stealCurrencyId  String?
+  /// Flat reward per PvP kill for a linked killer.
+  killReward       Int      @default(0)
+  rewardCurrencyId String?
+  updatedAt        DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// Kill and death totals for one gamertag in one Discord server.
+model PlayerStat {
+  id            String   @id @default(cuid())
+  guildId       String
+  gamertag      String
+  kills         Int      @default(0)
+  deaths        Int      @default(0)
+  pvpKills      Int      @default(0)
+  pvpDeaths     Int      @default(0)
+  pveKills      Int      @default(0)
+  pveDeaths     Int      @default(0)
+  currentStreak Int      @default(0)
+  bestStreak    Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, gamertag])
+}
+
+/// One kill read from a game server's console.
+model KillEvent {
+  id        String   @id @default(cuid())
+  guildId   String
+  serverId  String
+  killer    String
+  victim    String
+  weapon    String?
+  distance  Int?
+  pve       Boolean
+  stolen    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
 }

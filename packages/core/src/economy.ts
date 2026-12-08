@@ -13,7 +13,10 @@ export type LedgerReason =
   | "admin_take"
   | "game_bet"
   | "game_win"
-  | "game_refund";
+  | "game_refund"
+  | "kill_stolen"
+  | "kill_lost"
+  | "kill_reward";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);

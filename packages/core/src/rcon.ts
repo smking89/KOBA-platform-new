@@ -96,7 +96,40 @@ export class WebRcon {
     });
   }
 
+  private listening = false;
+  private retry: NodeJS.Timeout | null = null;
+
+  /**
+   * Keeps the connection open so console lines (kills, chat) arrive as they happen, and
+   * reconnects after a drop, waiting longer each time (up to 5 minutes).
+   */
+  listen(onError?: (err: Error) => void) {
+    if (this.listening) return;
+    this.listening = true;
+    let wait = 5_000;
+    const attempt = () => {
+      this.retry = null;
+      if (!this.listening) return;
+      this.open()
+        .then(() => {
+          wait = 5_000;
+          this.ws?.once("close", () => {
+            if (this.listening) this.retry = setTimeout(attempt, wait);
+          });
+        })
+        .catch((err: Error) => {
+          onError?.(err);
+          this.retry = setTimeout(attempt, wait);
+          wait = Math.min(wait * 2, 300_000);
+        });
+    };
+    attempt();
+  }
+
   close() {
+    this.listening = false;
+    if (this.retry) clearTimeout(this.retry);
+    this.retry = null;
     this.ws?.close();
     this.ws = null;
   }
