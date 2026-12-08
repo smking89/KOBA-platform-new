@@ -8,7 +8,7 @@ const DRAFT = "koba-profile-draft";
  * One button: it opens the file picker and uploads the picture as soon as one is chosen. Anything typed in the page
  * form but not saved yet is kept across the reload (see KeepDraft).
  */
-export function PictureUpload({ action, label }: { action: (fd: FormData) => void | Promise<void>; label: string }) {
+export function PictureUpload({ action, label, accept = "image/jpeg,image/png,image/gif,image/webp" }: { action: (fd: FormData) => void | Promise<void>; label: string; accept?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -18,7 +18,7 @@ export function PictureUpload({ action, label }: { action: (fd: FormData) => voi
         ref={input}
         name="file"
         type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
+        accept={accept}
         className="sr-only"
         tabIndex={-1}
         aria-hidden

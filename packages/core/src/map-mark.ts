@@ -35,10 +35,20 @@ export function markBox(px: number, w: number, h: number, position: MarkPosition
   return { x, y, w, h };
 }
 
-/** Paid perks (own watermark) need an active Pro or Max plan, or a Founder lifetime plan. */
-export function hasPaidPlan(g: { plan: string; planStatus: string; planLifetime: boolean }) {
-  return (g.plan === "pro" || g.plan === "max") && (g.planLifetime || g.planStatus === "active");
+/** The official KOBA Discord (KOBA_OFFICIAL_GUILD_ID on the server). Set only in KOBA's own .env, so no one can claim it. */
+export const isOfficialGuild = (guildId: string | null | undefined, env: Record<string, string | undefined> = process.env) =>
+  Boolean(guildId && env.KOBA_OFFICIAL_GUILD_ID && guildId === env.KOBA_OFFICIAL_GUILD_ID);
+
+type PlanFields = { id: string; plan: string; planStatus: string; planLifetime: boolean };
+
+/** The plan a server really gets: the official KOBA server always has Max; others need an active or lifetime plan. */
+export function effectivePlan(g: PlanFields): "basic" | "pro" | "max" {
+  if (isOfficialGuild(g.id)) return "max";
+  return (g.plan === "pro" || g.plan === "max") && (g.planLifetime || g.planStatus === "active") ? g.plan : "basic";
 }
+
+/** Paid perks (own watermark, higher API limits) need Pro or Max: an active or Founder lifetime plan, or the official server. */
+export const hasPaidPlan = (g: PlanFields) => effectivePlan(g) !== "basic";
 
 /**
  * The word KOBA as strokes in a 100-high box (about 250 wide), so the mark never needs a font: servers without one

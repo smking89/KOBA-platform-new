@@ -1,5 +1,5 @@
 import "server-only";
-import { clanLeaderboard, clanOfPlayer, earnedBadges, getClan, levelProgress, memberScores, prisma, rankBadge, REGION_LABEL, type Badge, type ProfileKind } from "@kobabot/core";
+import { clanLeaderboard, effectivePlan, isOfficialGuild, clanOfPlayer, earnedBadges, getClan, levelProgress, memberScores, prisma, rankBadge, REGION_LABEL, type Badge, type ProfileKind } from "@kobabot/core";
 import type { AutoLink } from "./ProfileView";
 
 /**
@@ -174,7 +174,7 @@ export async function clanPage(clanId: string, viewer: string | null): Promise<P
 
 export async function serverPage(guildId: string): Promise<PageModel> {
   const [guild, servers] = await Promise.all([
-    prisma.guild.findUnique({ where: { id: guildId }, select: { name: true, plan: true, createdAt: true } }),
+    prisma.guild.findUnique({ where: { id: guildId }, select: { id: true, name: true, plan: true, planStatus: true, planLifetime: true, createdAt: true } }),
     prisma.gameServer.findMany({ where: { guildId, enabled: true }, select: { id: true, name: true, mapWorldSize: true }, orderBy: { name: "asc" }, take: 20 }),
   ]);
   const ids = servers.map((s) => s.id);
@@ -195,7 +195,9 @@ export async function serverPage(guildId: string): Promise<PageModel> {
   const badges: Badge[] = [{ id: "koba", label: "Runs KOBAbot", art: "bronze-4" }];
   for (const [need, art] of [[10, "silver-4"], [100, "gold-7"], [1000, "master-8"]] as const) if (seen >= need) badges.push({ id: `p${need}`, label: `${n(need)} players`, art });
   for (const [need, art] of [[1000, "onyx-6"], [10000, "ruby-10"]] as const) if (kills >= need) badges.push({ id: `k${need}`, label: `${n(need)} kills`, art });
-  if (guild && guild.plan !== "basic") badges.push({ id: "plan", label: `KOBA ${guild.plan === "max" ? "Max" : "Pro"} server`, art: "sapphire-8" });
+  const plan = guild ? effectivePlan(guild) : "basic";
+  if (isOfficialGuild(guildId)) badges.push({ id: "official", label: "Official KOBA server", art: "master-12" });
+  if (plan !== "basic") badges.push({ id: "plan", label: `KOBA ${plan === "max" ? "Max" : "Pro"} server`, art: "sapphire-8" });
   return {
     meta: `Rust Console · ${servers.length} server${servers.length === 1 ? "" : "s"}`,
     autoLinks: servers.map((s) => ({ label: s.name, sub: `Live map · ${s.mapWorldSize / 1000}k`, href: `/maps/servers/${s.id}`, icon: "map" as const })),

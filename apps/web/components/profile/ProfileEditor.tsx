@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MAX_LINKS, MEDIA_HINT, PROFILE_PATH, SOCIALS, profileLinks, type PublicProfile, type Socials } from "@kobabot/core";
+import { isOfficialGuild, MAX_LINKS, MEDIA_HINT, PROFILE_PATH, SOCIALS, profileLinks, type PublicProfile, type Socials } from "@kobabot/core";
 import { removeProfileMediaAction, saveProfileAction, uploadProfileMediaAction } from "@/lib/profile-actions";
 import { Icon } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
@@ -16,7 +16,7 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar,
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
   const links = profileLinks(p);
-  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials, links };
+  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials, links, verified: kind === "server" && isOfficialGuild(ownerKey) };
   const rows = links.length < MAX_LINKS ? [...links, { label: "", url: "" }] : links;
   const avatar = mediaSrc(card, "avatar") ?? fallbackAvatar ?? null;
   const banner = mediaSrc(card, "banner");
