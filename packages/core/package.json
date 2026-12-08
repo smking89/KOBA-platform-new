@@ -11,7 +11,8 @@
     "./brand": "./src/brand.ts",
     "./killfeed-template": "./src/killfeed-template.ts",
     "./rich-text": "./src/rich-text.ts",
-    "./message-catalog": "./src/message-catalog.ts"
+    "./message-catalog": "./src/message-catalog.ts",
+    "./kits": "./src/kits.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",
