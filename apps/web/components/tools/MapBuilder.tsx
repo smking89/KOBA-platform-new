@@ -7,6 +7,13 @@ import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
 
 const PX = 512;
+
+/** Where each host keeps the settings. Nitrado's menu names are confirmed on a live Nitrado server before launch. */
+const HOSTS = {
+  gportal: { name: "G-Portal", monuments: "Map settings, Land Monuments and Offshore Monuments", boot: "Custom Boot Commands", keepsOld: true },
+  nitrado: { name: "Nitrado", monuments: "the server settings, Land Monuments and Offshore Monuments", boot: "the custom boot commands box in the server settings", keepsOld: false },
+} as const;
+type HostId = keyof typeof HOSTS;
 const secureRandom = () => {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
@@ -22,6 +29,8 @@ export function MapBuilder() {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<string[]>([]);
+  const [host, setHost] = useState<HostId>("gportal");
+  const h = HOSTS[host];
   const canvas = useRef<HTMLCanvasElement>(null);
   const worker = useRef<Worker | null>(null);
   const job = useRef(0);
@@ -66,7 +75,7 @@ export function MapBuilder() {
     <section className="card space-y-3">
       <h2 className="font-display text-lg font-bold">Monuments</h2>
       <p className="text-sm text-soft">
-        Tap the monuments you want, then keep only those selected in G-Portal under Map settings, Land Monuments and Offshore Monuments. Higher chance, not guaranteed. Fewer selections improve the chance of getting the ones you want.
+        Tap the monuments you want, then keep only those selected in {h.name} under {h.monuments}. Higher chance, not guaranteed. Fewer selections improve the chance of getting the ones you want.
       </p>
       {MONUMENT_GROUPS.map((g) => {
         const all = g.items.every((m) => wanted.includes(m));
@@ -98,15 +107,15 @@ export function MapBuilder() {
           </div>
         );
       })}
-      {wanted.some((m) => NEVER_SPAWNS.includes(m)) && <p className="text-xs text-muted">Junkyard is listed in G-Portal but doesn&apos;t spawn on console servers, even if selected.</p>}
+      {wanted.some((m) => NEVER_SPAWNS.includes(m)) && <p className="text-xs text-muted">Junkyard is listed by hosts but doesn&apos;t spawn on console servers, even if selected.</p>}
       {wanted.length > 0 && (
         <div className="space-y-2 rounded-xl border border-line bg-[#0d1433] p-3">
-          <p className="text-sm font-semibold text-white">Keep these {wanted.length} selected in G-Portal</p>
+          <p className="text-sm font-semibold text-white">Keep these {wanted.length} selected in {h.name}</p>
           <p className="text-xs text-soft">{[...LAND_MONUMENTS, ...OFFSHORE_MONUMENTS].filter((m) => wanted.includes(m)).join(", ")}</p>
           <CopyButton text={[...LAND_MONUMENTS, ...OFFSHORE_MONUMENTS].filter((m) => wanted.includes(m)).join("\n")} label="Copy list" className="btn-ghost" />
         </div>
       )}
-      <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in your panel.</p>
+      <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in {h.name}.</p>
       {built && (
         <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
           <Icon name="reset" size={18} /> Refresh map
@@ -138,6 +147,16 @@ export function MapBuilder() {
             ))}
           </div>
           <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm">
+              Host
+              <select value={host} onChange={(e) => setHost(e.target.value as HostId)} className="field">
+                {(Object.keys(HOSTS) as HostId[]).map((id) => (
+                  <option key={id} value={id}>
+                    {HOSTS[id].name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="grid gap-1 text-sm">
               World size
               <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="field">
@@ -191,7 +210,8 @@ export function MapBuilder() {
             <section className="card space-y-3">
               <h2 className="font-display text-lg font-bold">Boot commands</h2>
               <p className="text-sm text-soft">
-                In your host&apos;s panel, set the seed and world size, paste these into Custom Boot Commands, then restart. G-Portal keeps old commands, so tick the box below if you changed settings before.
+                In {h.name}, set the seed and world size, paste these into {h.boot}, then restart.{" "}
+                {h.keepsOld ? "G-Portal keeps old commands, so tick the box below if you changed settings before." : "If you changed settings before, tick the box below to reset the old ones."}
               </p>
               <pre className="max-h-72 overflow-auto rounded-xl border border-line bg-[#0d1433] p-3 text-xs text-koba-gold">{[`Seed ${seed}`, `World size ${size}`, ...commands].join("\n")}</pre>
               <label className="flex min-h-10 items-center gap-2 text-sm">
@@ -209,7 +229,7 @@ export function MapBuilder() {
           <section className="card space-y-2 text-sm text-soft">
             <h2 className="font-display text-lg font-bold text-white">How it works</h2>
             <p>Say what you want in a few words: biomes (snowy, desert, green, tundra), mountains, hills or flat, rivers, lakes, roads, a small or big island, many islands, a flooded coast or a rocky one.</p>
-            <p>KOBA turns it into the official world generation boot commands and shows an approximate preview. Pick the monuments you want too. You tick them in your host&apos;s panel: they get a higher chance to spawn, but it isn&apos;t guaranteed.</p>
+            <p>KOBA turns it into the official world generation boot commands and shows an approximate preview. Pick the monuments you want too. You select them in G-Portal or Nitrado: they get a higher chance to spawn, but it isn&apos;t guaranteed.</p>
           </section>
         )}
         {!built && monuments}

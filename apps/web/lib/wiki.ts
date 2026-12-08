@@ -233,8 +233,8 @@ Players see it on the server's page under [KOBA Maps servers](/maps/servers) whi
         body: `Open the [map builder](/maps/builder) and describe what you want, like "big snowy island with lots of rivers and mountains". KOBA turns it into the official world generation boot commands and draws an approximate preview.
 
 - It understands biomes (snowy, desert, green, tundra, even biomes), mountains, hills or flat, rivers, lakes, roads, small or big islands, many islands, a flooded coast and rocky coasts, plus sizes like "4k".
-- Paste the commands into Custom Boot Commands in your host's panel with the seed and size, then restart.
-- Pick the monuments you want. Keep only those selected in G-Portal (Map settings, Land Monuments and Offshore Monuments): they get a higher chance to spawn, but it isn't guaranteed, and fewer selections improve the chance. If a monument doesn't show in game, press **Refresh map** in the map builder for a new seed with the same settings, and put that seed in your panel.`,
+- Pick your host (G-Portal or Nitrado), then paste the commands into its custom boot commands box with the seed and size, and restart.
+- Pick the monuments you want. Keep only those selected in your host's Land Monuments and Offshore Monuments lists (G-Portal: Map settings; Nitrado: server settings): they get a higher chance to spawn, but it isn't guaranteed, and fewer selections improve the chance. If a monument doesn't show in game, press **Refresh map** in the map builder for a new seed with the same settings, and put that seed in your panel.`,
       },
       {
         slug: "koba-maps-tools",
