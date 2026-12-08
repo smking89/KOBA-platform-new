@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { heatPoints, prisma, worldToMap, type HeatRange } from "@kobabot/core";
+import { heatPoints, liveEvents, prisma, storedMonuments, worldToMap, type HeatRange } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { MapCalibrator } from "@/components/MapCalibrator";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { LiveMap } from "@/components/maps/LiveMap";
+import { TzOffsetInput } from "@/components/maps/TzOffsetInput";
+import { addCustomEvent, refreshServerMonuments, removeCustomEvent } from "./event-actions";
 import { saveMapCalibration, uploadServerMap } from "../../setup-actions";
 
 export const metadata = { title: "Server map" };
@@ -25,22 +29,25 @@ export default async function ServerMap({
   searchParams,
 }: {
   params: Promise<{ guildId: string; serverId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; range?: string; layer?: string; tab?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; range?: string; layer?: string; tab?: string; n?: string }>;
 }) {
   const { guildId, serverId } = await params;
   const q = await searchParams;
   await requireGuild(guildId);
   const s = await prisma.gameServer.findFirst({
     where: { id: serverId, guildId },
-    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true },
+    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true },
   });
   if (!s) notFound();
   const range = (RANGES.find((r) => r.id === q.range)?.id ?? "7d") as HeatRange;
   const layer = LAYERS.find((l) => l.id === q.layer)?.id ?? "all";
-  const tab = q.tab === "grid" || !s.mapSha ? "grid" : "heat";
+  const tab = !s.mapSha ? "grid" : q.tab === "grid" || q.tab === "live" ? q.tab : "heat";
   const src = s.mapSha ? `/api/maps/server/${s.id}?v=${s.mapSha.slice(0, 12)}` : null;
   const points = src && tab === "heat" ? await heatPoints(s.id, range, layer) : [];
   const cal = { worldSize: s.mapWorldSize, border: s.mapBorder };
+  const events = src && tab === "live" ? await liveEvents(s.id) : [];
+  const pins = storedMonuments(s.monuments).map(({ label, x, z }) => ({ label, x, z }));
+  const SAVED: Record<string, string> = { map: "Map saved. Now line up the grid.", grid: "Grid saved.", event: "Event saved.", deleted: "Event deleted.", monuments: `Found ${q.n ?? "the"} monuments.` };
   const href = (p: Record<string, string>) => `?${new URLSearchParams({ tab, range, layer, ...p })}`;
 
   return (
@@ -51,7 +58,7 @@ export default async function ServerMap({
       </Link>
       {q.saved ? (
         <p className="card mb-3 flex items-center gap-2 text-sm">
-          <Icon name="check" size={18} className="text-koba-green" /> {q.saved === "map" ? "Map saved. Now line up the grid." : "Grid saved."}
+          <Icon name="check" size={18} className="text-koba-green" /> {SAVED[q.saved] ?? "Saved."}
         </p>
       ) : null}
       {q.error ? (
@@ -64,6 +71,9 @@ export default async function ServerMap({
         <div className="switch mb-4">
           <Link href={href({ tab: "heat" })} className={`switch-item ${tab === "heat" ? "switch-on" : ""}`}>
             Heatmap
+          </Link>
+          <Link href={href({ tab: "live" })} className={`switch-item ${tab === "live" ? "switch-on" : ""}`}>
+            Live map
           </Link>
           <Link href={href({ tab: "grid" })} className={`switch-item ${tab === "grid" ? "switch-on" : ""}`}>
             Line up grid
@@ -111,6 +121,70 @@ export default async function ServerMap({
               : `${points.length.toLocaleString("en-US")} kills. Red is PvP, green is PvE. Brighter means more.`}
           </p>
         </section>
+      ) : null}
+
+      {src && tab === "live" ? (
+        <div className="space-y-4">
+          <section className="card space-y-3">
+            <LiveMap src={src} width={s.mapWidth ?? 1024} height={s.mapHeight ?? 1024} worldSize={s.mapWorldSize} border={s.mapBorder} monuments={pins} events={events} alt={`${s.name} map`} />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-soft">
+              <span>{s.monumentsAt ? `${pins.length} monuments, read from your server ${s.monumentsAt.toISOString().slice(0, 10)}. KOBA checks again every day.` : "KOBA reads your monuments from the server once it connects."}</span>
+              <form action={refreshServerMonuments.bind(null, guildId, s.id)}>
+                <button className="btn-ghost min-h-10">
+                  <Icon name="reset" size={18} /> Read monuments now
+                </button>
+              </form>
+            </div>
+            {events.filter((e) => e.source === "custom").length ? (
+              <ul className="divide-y divide-white/8 rounded-2xl border border-line">
+                {events
+                  .filter((e) => e.source === "custom")
+                  .map((e) => (
+                    <li key={e.id} className="flex items-center gap-3 p-3 text-sm">
+                      <span className="min-w-0 flex-1 truncate font-semibold text-white">{e.title}</span>
+                      <form action={removeCustomEvent.bind(null, guildId, s.id, e.id)}>
+                        <ConfirmButton message={`Delete ${e.title}?`} className="btn-ghost min-h-10">
+                          <Icon name="trash" size={18} /> Delete
+                        </ConfirmButton>
+                      </form>
+                    </li>
+                  ))}
+              </ul>
+            ) : null}
+          </section>
+          <form action={addCustomEvent.bind(null, guildId, s.id)} className="card grid gap-3">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold title-shadow">
+              <Icon name="flag" size={22} /> New KOBA event
+            </h2>
+            <p className="text-sm text-soft">Put your own event on the map with a timer. When it starts, KOBA announces it in Discord and in game, using your Event starts message.</p>
+            <LiveMap placing src={src} width={s.mapWidth ?? 1024} height={s.mapHeight ?? 1024} worldSize={s.mapWorldSize} border={s.mapBorder} monuments={pins} events={[]} alt={`${s.name} map`} />
+            <label className="grid gap-1 text-sm">
+              Name
+              <input name="title" required maxLength={60} placeholder="King of the Hill" className="field" />
+            </label>
+            <label className="grid gap-1 text-sm">
+              Details (optional)
+              <input name="note" maxLength={200} placeholder="Prize: 5,000 coins" className="field" />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-sm">
+                Starts (leave empty for now)
+                <input name="startsAt" type="datetime-local" className="field" />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Lasts (minutes)
+                <input name="minutes" type="number" min={5} max={1440} defaultValue={60} className="field" />
+              </label>
+            </div>
+            <TzOffsetInput />
+            <label className="flex min-h-10 items-center gap-2 text-sm">
+              <input type="checkbox" name="announce" defaultChecked className="size-4 accent-[#22c55e]" /> Announce it in Discord and in game when it starts
+            </label>
+            <button className="btn-go">
+              <Icon name="plus" size={18} /> Add event
+            </button>
+          </form>
+        </div>
       ) : null}
 
       {src && tab === "grid" ? (

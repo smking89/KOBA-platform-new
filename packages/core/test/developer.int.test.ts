@@ -79,7 +79,7 @@ run("developer portal", async () => {
     expect(d.verifyWebhook(secret, got[1]!.body, got[1]!.sig)).toBe(true);
     expect(d.verifyWebhook(secret, got[1]!.body + "x", got[1]!.sig)).toBe(false);
     expect(JSON.parse(got[1]!.body)).toMatchObject({ type: "kill", guildId, data: { killer: "a" } });
-    const audit = await prisma.auditLog.findFirst({ where: { guildId, action: "developer.app_approved" } });
+    const audit = await prisma.auditLog.findFirst({ where: { guildId, action: "developer.app_approved" }, orderBy: { createdAt: "desc" } });
     expect(audit?.target).toBe(app.id);
   });
 

@@ -81,6 +81,9 @@ model GameServer {
   /// Calibration: map size in meters, and the empty border around the map as a share of the picture (0–0.3).
   mapWorldSize    Int      @default(3500)
   mapBorder       Float    @default(0)
+  /// Real monument positions from the console's `world.monuments`: [{ name, label, x, y, z }]. Refreshed on connect and each wipe.
+  monuments       Json?
+  monumentsAt     DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -92,8 +95,36 @@ model GameServer {
   orp        OrpSetting?
   orpZones   OrpZone[]
   presence   PlayerPresence[]
+  events     ServerEvent[]
 
   @@index([guildId])
+}
+
+/// A live event on a server's map: a native one KOBA saw in the console (cargo, heli, oil rig...) or a custom one an owner made.
+model ServerEvent {
+  id          String    @id @default(cuid())
+  guildId     String
+  serverId    String
+  /// "native" or "custom"
+  source      String
+  /// Native: airdrop, cargo, chinook, heli, oilrig_small, oilrig_large, bradley_down, heli_down, halloween, xmas, easter. Custom: custom.
+  type        String
+  title       String
+  note        String?
+  /// World position in metres, when known.
+  x           Float?
+  z           Float?
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime?
+  announce    Boolean   @default(true)
+  announcedAt DateTime?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, startsAt])
+  @@index([announcedAt, startsAt])
 }
 
 /// A Discord member linked to their console gamertag.

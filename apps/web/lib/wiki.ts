@@ -213,6 +213,19 @@ Sellers get paid through their own Stripe account after the kit is delivered. If
         body: "",
       },
       {
+        slug: "live-map",
+        title: "Live server map: monuments and events",
+        summary: "Real monument spots and live events on your server's own map picture.",
+        keywords: "monuments events cargo heli helicopter chinook airdrop oil rig bradley crate custom event live map timer",
+        body: `Upload your map picture on **Servers** and line up the grid once. KOBA then shows your server's real map with:
+
+- **Monuments**, read from your server with \`world.monuments\` every day (your RCON login needs Owner level). Use **Read monuments now** after a wipe.
+- **Live events**: Cargo Ship, Patrol Helicopter, Chinook, airdrops, Small and Large Oil Rig crates, Bradley and heli kills, and Halloween, Christmas and Easter.
+- **Your own KOBA events**: tap the map to place a marker, set a start time and how long it lasts. KOBA counts down and announces it in Discord and in game with your **Event starts** message.
+
+Players see it on the server's page under [KOBA Maps servers](/maps/servers) while ranking is on. Seed previews drawn by KOBA Maps are approximate, so real pins only go on your uploaded map.`,
+      },
+      {
         slug: "koba-maps-tools",
         title: "KOBA Maps tools",
         summary: "Single map, presets, shape finder, discover, saved maps and server maps.",

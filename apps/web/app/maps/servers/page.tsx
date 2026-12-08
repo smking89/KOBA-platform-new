@@ -14,16 +14,18 @@ export default async function Servers() {
     take: 120,
   });
   return (
-    <MapsShell active="/maps/servers" title="Servers" intro="Rust Console servers on KOBA and the map they are running now.">
+    <MapsShell active="/maps/servers" title="Servers" intro="Rust Console servers on KOBA and the map they are running now. Open one for its monuments and live events.">
       {servers.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {servers.map((s) => (
-            <li key={s.id} className="card space-y-1 p-2">
+            <li key={s.id}>
+              <Link href={`/maps/servers/${s.id}`} className="card block space-y-1 p-2 hover:border-white/30">
               <img src={`/api/maps/server/${s.id}?v=${s.mapSha!.slice(0, 12)}`} alt={`${s.name} map`} loading="lazy" className="block aspect-square w-full rounded-lg bg-[#24395a] object-cover" />
               <p className="truncate px-1 font-bold">{s.name}</p>
               <p className="truncate px-1 text-xs text-muted">
                 {s.guild.name} · {s.mapWorldSize / 1000}k
               </p>
+              </Link>
             </li>
           ))}
         </ul>

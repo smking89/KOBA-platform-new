@@ -170,9 +170,9 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
     embed("Raid alert", "**{PlayerName}**, your base at **{Grid}** is under attack", RED), { live: false }),
 
   // Events
-  ev("event.start", "events", "Event starts", "A server event begins.", [SERVER, P("EventName", "Capture the Zone"), P("Grid", "K9")],
+  ev("event.start", "events", "Event starts", "Cargo, heli, Chinook, airdrops, oil rig crates, Bradley and your own KOBA events.", [SERVER, P("EventName", "Cargo Ship"), P("Grid", "K9")],
     "<#F5B700><b>{EventName}</b></#F5B700> has started at {Grid}!",
-    embed("Event started", "**{EventName}** has started on **{ServerName}** at **{Grid}**", GOLD), { live: false }),
+    embed("Event started", "**{EventName}** has started on **{ServerName}** at **{Grid}**", GOLD)),
   ev("event.end", "events", "Event ends", "A server event finishes.", [SERVER, P("EventName", "Capture the Zone"), P("Winner", "xKOBAx")],
     "{EventName} is over. Winner: <#F5B700>{Winner}</#F5B700>!",
     embed("Event over", "**{Winner}** won **{EventName}**", GOLD), { live: false }),
