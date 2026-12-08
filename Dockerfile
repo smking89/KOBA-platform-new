@@ -19,5 +19,5 @@ RUN cd apps/web && DATABASE_URL=postgresql://x:x@localhost:5432/x SESSION_SECRET
 
 FROM base AS app
 ENV NODE_ENV=production
-COPY --from=build /app /app
+COPY --from=build --chown=node:node /app /app
 USER node
