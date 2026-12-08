@@ -24,7 +24,7 @@ export function JobList({ jobs }: { jobs: GuildJob[] }) {
                   size={18}
                   className={running ? "text-muted" : "text-white"}
                 />
-                <span className="font-semibold">{j.type === "RESTORE" ? "Restore" : "Template"}</span>
+                <span className="font-semibold">{j.type === "RESTORE" ? "Restore" : j.type === "REMOVE_MODULE" ? "Remove module" : "Build"}</span>
                 <span className="text-muted">
                   {running ? "working…" : j.status === "FAILED" ? "failed" : `${count("created")} created, ${count("updated")} updated, ${count("skipped")} kept`}
                 </span>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "./db";
+import type { Prisma } from "@prisma/client";
 import { encryptSecret } from "./crypto";
 import { layoutSchema, type Layout } from "./layout";
 
@@ -68,6 +69,23 @@ export const backupSchema = z.object({
   guild: z.object({ name: str(100) }),
   layout: layoutSchema.nullable().default(null),
   config: z.object({
+    /** Server modules turned on, and role colours the owner picked. */
+    modules: z.array(str(20)).max(20).default([]),
+    roleColors: z.record(z.string().max(100), z.string().regex(/^#[0-9a-fA-F]{6}$/)).default({}),
+    /** Per-feature message settings (channel by name). */
+    messages: z
+      .array(
+        z.object({
+          key: str(64).min(1),
+          ingameEnabled: z.boolean(),
+          ingameTemplate: str(500),
+          discordEnabled: z.boolean(),
+          channel: optStr(100),
+          embed: z.record(z.string(), z.any()).default({}),
+        }),
+      )
+      .max(200)
+      .default([]),
     staffRoles: z.array(str(100)).max(25).default([]),
     linkRole: optStr(100),
     logChannel: optStr(100),
@@ -122,6 +140,7 @@ export async function exportBackup(guildId: string, maps: NameMaps, layout: Layo
         },
       },
       customItems: true,
+      messages: true,
     },
   });
   const roles = (ids: string[]) => ids.map((id) => maps.roleName(id)).filter((n): n is string => !!n);
@@ -135,6 +154,16 @@ export async function exportBackup(guildId: string, maps: NameMaps, layout: Layo
     guild: { name: guild.name },
     layout,
     config: {
+      modules: guild.modules,
+      roleColors: (guild.roleColors ?? {}) as Record<string, string>,
+      messages: guild.messages.map((m) => ({
+        key: m.key,
+        ingameEnabled: m.ingameEnabled,
+        ingameTemplate: m.ingameTemplate,
+        discordEnabled: m.discordEnabled,
+        channel: channel(m.channelId),
+        embed: (m.embed ?? {}) as Record<string, any>, // eslint-disable-line @typescript-eslint/no-explicit-any
+      })),
       staffRoles: roles(guild.staffRoleIds),
       linkRole: role(guild.linkRoleId),
       logChannel: channel(guild.logChannelId),
@@ -227,8 +256,23 @@ export async function restoreConfig(guildId: string, backup: Backup, ids: IdMaps
     async (tx) => {
       await tx.guild.update({
         where: { id: guildId },
-        data: { staffRoleIds: roleIds(cfg.staffRoles), linkRoleId: roleId(cfg.linkRole), logChannelId: channelId(cfg.logChannel) },
+        data: {
+          staffRoleIds: roleIds(cfg.staffRoles),
+          linkRoleId: roleId(cfg.linkRole),
+          logChannelId: channelId(cfg.logChannel),
+          ...(cfg.modules.length ? { modules: cfg.modules, roleColors: cfg.roleColors } : {}),
+        },
       });
+      for (const m of cfg.messages) {
+        const data = {
+          ingameEnabled: m.ingameEnabled,
+          ingameTemplate: m.ingameTemplate,
+          discordEnabled: m.discordEnabled,
+          channelId: channelId(m.channel),
+          embed: m.embed as Prisma.InputJsonValue,
+        };
+        await tx.messageSetting.upsert({ where: { guildId_key: { guildId, key: m.key } }, create: { guildId, key: m.key, ...data }, update: data });
+      }
 
       const servers = new Map<string, string>();
       for (const s of cfg.servers) {

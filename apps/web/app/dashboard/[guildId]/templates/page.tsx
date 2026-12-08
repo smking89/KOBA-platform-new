@@ -1,10 +1,12 @@
-import { PREBUILT_TEMPLATES, canUseTemplate, layoutSize, parseLayout, prisma, type Layout } from "@kobabot/core";
+import { SERVER_MODULES, layoutSize, moduleRemoval, parseLayout, prisma, type Layout } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Field, PageHeader } from "@/components/Form";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { JobList } from "@/components/JobList";
+import { ModuleWizard } from "@/components/ModuleWizard";
 import { applyTemplate, deleteTemplate, saveCurrentAsTemplate, uploadTemplate } from "../setup-actions";
+import { addModuleAction, buildModulesAction, removeModuleAction, saveModulesTemplateAction } from "./module-actions";
 
 export const metadata = { title: "Server templates" };
 
@@ -18,11 +20,12 @@ export default async function Templates({
   const { guildId } = await params;
   const { error, saved, started } = await searchParams;
   await requireGuild(guildId);
-  const [custom, jobs] = await Promise.all([
+  const [guild, custom, jobs] = await Promise.all([
+    prisma.guild.findUniqueOrThrow({ where: { id: guildId }, select: { modules: true, roleColors: true } }),
     prisma.guildTemplate.findMany({ where: { guildId }, orderBy: { updatedAt: "desc" } }),
     prisma.guildJob.findMany({ where: { guildId }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
-  const prebuilt = PREBUILT_TEMPLATES.filter((t) => canUseTemplate(t, guildId));
+  const official = !!process.env.KOBA_OFFICIAL_GUILD_ID && process.env.KOBA_OFFICIAL_GUILD_ID === guildId;
   const base = `/dashboard/${guildId}/templates`;
   return (
     <>
@@ -32,21 +35,51 @@ export default async function Templates({
       {started ? <Notice>KOBAbot is building your server. This takes about a minute.</Notice> : null}
       <JobList jobs={jobs} />
 
-      <h2 className="mt-6 mb-2 text-sm font-bold uppercase tracking-wider text-muted">Prebuilt</h2>
-      <div className="grid gap-3 md:grid-cols-2">
-        {prebuilt.map((t) => (
-          <TemplateCard key={t.id} name={t.name} subtitle={t.audience} description={t.description} layout={t.layout} official={t.officialOnly}>
-            <form action={applyTemplate.bind(null, guildId, { templateId: t.id })} className="flex-1">
-              <ConfirmButton message={`Apply ${t.name}? Roles and channels with the same names are kept; the rest is added.`} className="btn-primary w-full">
-                Apply
-              </ConfirmButton>
-            </form>
-            <a href={`${base}/${t.id}/download`} className="btn-ghost" aria-label={`Download ${t.name}`}>
-              <Icon name="download" size={20} />
-            </a>
-          </TemplateCard>
-        ))}
-      </div>
+      <h2 className="mt-6 mb-2 text-sm font-bold uppercase tracking-wider text-muted">Build with modules</h2>
+      <ModuleWizard
+        initial={guild.modules}
+        colors={(guild.roleColors ?? {}) as Record<string, string>}
+        official={official}
+        build={buildModulesAction.bind(null, guildId)}
+        save={saveModulesTemplateAction.bind(null, guildId)}
+      />
+
+      {guild.modules.length ? (
+        <>
+          <h2 className="mt-8 mb-2 text-sm font-bold uppercase tracking-wider text-muted">Modules on this server</h2>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {SERVER_MODULES.map((m) => {
+              const on = guild.modules.includes(m.id);
+              const plan = on && !m.required ? moduleRemoval(guild.modules, m.id) : null;
+              return (
+                <li key={m.id} className="card flex items-center gap-3">
+                  <Icon name={m.icon as IconName} size={22} active={on} className={on ? "" : "text-white"} />
+                  <span className="flex-1">
+                    <span className="block font-bold">{m.name}</span>
+                    <span className="text-xs text-muted">{m.required ? "Always on" : on ? "On" : "Off"}</span>
+                  </span>
+                  {m.required ? null : on ? (
+                    <form action={removeModuleAction.bind(null, guildId, m.id)}>
+                      <ConfirmButton
+                        message={`Remove ${m.name}? KOBAbot deletes ${plan!.channels.map((c) => `#${c.name}`).join(", ") || "nothing"}${plan!.categories.length ? ` and the ${plan!.categories.join(", ")} category` : ""}. Roles are kept. Messages in those channels are lost.`}
+                        className="btn-ghost"
+                      >
+                        <Icon name="minus" size={18} /> Remove
+                      </ConfirmButton>
+                    </form>
+                  ) : (
+                    <form action={addModuleAction.bind(null, guildId, m.id)}>
+                      <button className="btn-ghost">
+                        <Icon name="plus" size={18} /> Add
+                      </button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
 
       <h2 className="mt-8 mb-2 text-sm font-bold uppercase tracking-wider text-muted">Your templates</h2>
       <div className="grid gap-3 md:grid-cols-2">

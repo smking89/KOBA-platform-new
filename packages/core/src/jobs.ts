@@ -3,7 +3,7 @@ import { prisma } from "./db";
 import { UserError } from "./errors";
 
 /** Work the dashboard hands to the bot, because it needs a live Discord connection. */
-export type JobType = "APPLY_TEMPLATE" | "RESTORE";
+export type JobType = "APPLY_TEMPLATE" | "RESTORE" | "REMOVE_MODULE";
 
 export async function enqueueJob(guildId: string, type: JobType, payload: Prisma.InputJsonValue, requestedBy: string) {
   const busy = await prisma.guildJob.count({ where: { guildId, status: { in: ["PENDING", "RUNNING"] } } });

@@ -26,6 +26,8 @@ export * from "./ingame";
 export * from "./messages";
 export * from "./zones";
 export * from "./kits";
+export * from "./tools";
+export * from "./modules";
 export * from "./kit-rcon";
 export * from "./stripe";
 export * from "./market";

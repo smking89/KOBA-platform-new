@@ -20,6 +20,9 @@ model Guild {
   linkRoleId   String?
   /// Where shop purchases and staff actions are logged.
   logChannelId String?
+  /// Server modules turned on (see core/src/modules.ts) and role colours picked in the wizard.
+  modules      String[] @default([])
+  roleColors   Json?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -338,6 +341,9 @@ model GuildTemplate {
   description String   @default("")
   /// Layout JSON, see core/src/layout.ts.
   layout      Json
+  /// Modules and role colours when saved from the module wizard.
+  modules     String[] @default([])
+  roleColors  Json?
   createdBy   String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

@@ -12,7 +12,9 @@
     "./killfeed-template": "./src/killfeed-template.ts",
     "./rich-text": "./src/rich-text.ts",
     "./message-catalog": "./src/message-catalog.ts",
-    "./kits": "./src/kits.ts"
+    "./kits": "./src/kits.ts",
+    "./tools": "./src/tools.ts",
+    "./modules": "./src/modules.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

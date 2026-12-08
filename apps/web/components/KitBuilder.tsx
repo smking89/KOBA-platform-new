@@ -96,7 +96,7 @@ export function KitBuilder({ initial }: { initial?: string }) {
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-4">
         <section className="card space-y-3">
           <label className="block text-sm font-semibold">

@@ -1,6 +1,7 @@
 import { ChannelType, type Client, type Guild } from "discord.js";
 import {
   canUseTemplate,
+  composeLayout,
   claimNextJob,
   failStaleJobs,
   finishJob,
@@ -76,6 +77,10 @@ async function runJob(client: Client<true>, job: GuildJob) {
       await finishJob(job.id, true, result as object);
       return;
     }
+    if (job.type === "REMOVE_MODULE") {
+      await finishJob(job.id, true, await removeModule(guild, payload));
+      return;
+    }
     throw new Error(`Unknown job type ${job.type}`);
   } catch (e) {
     console.error(`Job ${job.id} failed`, e);
@@ -89,6 +94,10 @@ async function templateLayout(guildId: string, payload: Record<string, unknown>)
     if (!t) throw new Error("Template not found");
     if (!canUseTemplate(t, guildId)) throw new Error("This template is only for the official KOBA Discord");
     return t.layout;
+  }
+  if (Array.isArray(payload.modules)) {
+    const colors = (payload.roleColors && typeof payload.roleColors === "object" ? payload.roleColors : {}) as Record<string, string>;
+    return parseLayout(composeLayout(payload.modules.map(String), colors));
   }
   if (typeof payload.customTemplateId === "string") {
     const t = await prisma.guildTemplate.findFirst({ where: { id: payload.customTemplateId, guildId } });
@@ -107,4 +116,44 @@ async function idMaps(guild: Guild) {
     channelId: (name: string) =>
       channels.find((c) => !!c && c.type !== ChannelType.GuildCategory && c.name.toLowerCase() === name.toLowerCase())?.id ?? null,
   };
+}
+
+/** Deletes the channels a removed module made (matched by category and name), then its empty categories. Roles stay. */
+async function removeModule(guild: Guild, payload: Record<string, unknown>) {
+  const report = { deleted: [] as string[], kept: [] as string[], failed: [] as string[] };
+  const channels = (Array.isArray(payload.channels) ? payload.channels : []) as { category: string; name: string; type: string }[];
+  const categories = (Array.isArray(payload.categories) ? payload.categories : []).map(String);
+  const all = await guild.channels.fetch();
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const typeOf = (t: string) => (t === "voice" ? ChannelType.GuildVoice : t === "announcement" ? ChannelType.GuildAnnouncement : ChannelType.GuildText);
+  for (const c of channels) {
+    const parent = all.find((x) => !!x && x.type === ChannelType.GuildCategory && same(x.name, c.category));
+    const ch = all.find((x) => !!x && x.parentId === parent?.id && x.type === typeOf(c.type) && same(x.name, c.name));
+    if (!parent || !ch) {
+      report.kept.push(`#${c.name} (not found)`);
+      continue;
+    }
+    try {
+      await ch.delete("KOBAbot: module removed");
+      report.deleted.push(`#${c.name}`);
+    } catch (e) {
+      report.failed.push(`#${c.name}: ${e instanceof Error ? e.message.slice(0, 100) : "error"}`);
+    }
+  }
+  const after = await guild.channels.fetch();
+  for (const name of categories) {
+    const cat = after.find((x) => !!x && x.type === ChannelType.GuildCategory && same(x.name, name));
+    if (!cat) continue;
+    if (after.some((x) => !!x && x.parentId === cat.id)) {
+      report.kept.push(`${name} (still has channels)`);
+      continue;
+    }
+    try {
+      await cat.delete("KOBAbot: module removed");
+      report.deleted.push(name);
+    } catch (e) {
+      report.failed.push(`${name}: ${e instanceof Error ? e.message.slice(0, 100) : "error"}`);
+    }
+  }
+  return report;
 }

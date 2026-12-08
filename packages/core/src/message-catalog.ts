@@ -51,7 +51,7 @@ export const MESSAGE_FEATURES = [
   { id: "players", label: "Join and leave", icon: "users" },
   { id: "link", label: "Account linking", icon: "link" },
   { id: "killfeed", label: "Killfeed", icon: "skull" },
-  { id: "shop", label: "Shop", icon: "shop" },
+  { id: "shop", label: "Shop", icon: "shops" },
   { id: "kits", label: "Kits", icon: "kit" },
   { id: "zorp", label: "ZORP", icon: "shield" },
   { id: "orp", label: "ORP", icon: "shield" },

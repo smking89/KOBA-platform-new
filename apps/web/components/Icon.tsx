@@ -232,7 +232,7 @@ export function Icon({
   /** Screen-reader text. Leave out when the icon sits next to visible text. */
   label?: string;
 }) {
-  const C = ICONS[name];
+  const C = ICONS[name] ?? ICONS.misc;
   return (
     <C
       size={size}
