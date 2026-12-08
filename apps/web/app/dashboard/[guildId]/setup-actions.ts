@@ -7,6 +7,10 @@ import {
   canUseTemplate,
   checkTemplate,
   clampCalibration,
+  decryptSecret,
+  lengthCheck,
+  sayCommand,
+  WebRcon,
   saveServerMap,
   captureLayout,
   checkUpload,
@@ -283,4 +287,96 @@ export async function setServerRanked(guildId: string, serverId: string, fd: For
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.ranked", target: serverId, details: { ranked } } });
   revalidatePath(`/dashboard/${guildId}/servers`);
   back(`/dashboard/${guildId}/servers`, { saved: serverId });
+}
+
+// ---------- in-game messages ----------
+
+function checkInGame(message: string, label: string) {
+  if (!message.trim()) throw new UserError("empty", `Write the ${label} first.`);
+  const len = lengthCheck(message);
+  if (len.over) throw new UserError("too_long", len.hint ?? "That message is too long for the game.");
+}
+
+export async function saveInGame(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/ingame`;
+  const data = {
+    welcomeEnabled: fd.get("welcomeEnabled") === "on",
+    welcomeMessage: String(fd.get("welcomeMessage") ?? "").trim().slice(0, 2000),
+    killfeedInGame: fd.get("killfeedInGame") === "on",
+    killfeedTemplate: String(fd.get("killfeedTemplate") ?? "").trim().slice(0, 2000),
+  };
+  try {
+    checkInGame(data.welcomeMessage, "welcome message");
+    checkInGame(data.killfeedTemplate, "killfeed line");
+    const problem = checkTemplate(data.killfeedTemplate);
+    if (problem) throw new UserError("template", problem);
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  await prisma.inGameSetting.upsert({ where: { guildId }, create: { guildId, ...data }, update: data });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.update", details: data } });
+  revalidatePath(path);
+  back(path, { saved: "1" });
+}
+
+export async function sendBroadcast(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/ingame`;
+  const message = String(fd.get("message") ?? "").trim();
+  const ids = fd.getAll("serverIds").map(String);
+  const failed: string[] = [];
+  try {
+    checkInGame(message, "message");
+    const servers = await prisma.gameServer.findMany({ where: { guildId, enabled: true, ...(ids.length ? { id: { in: ids } } : {}) } });
+    if (servers.length === 0) throw new UserError("no_server", "Add a game server first.");
+    for (const s of servers) {
+      const rcon = new WebRcon({ host: s.host, port: s.rconPort, password: decryptSecret(s.rconPasswordEnc), timeoutMs: 8000 });
+      try {
+        await rcon.send(sayCommand(message));
+      } catch {
+        failed.push(s.name);
+      } finally {
+        rcon.close();
+      }
+    }
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.broadcast", details: { message, servers: servers.map((s) => s.name), failed } } });
+    if (failed.length) throw new UserError("rcon", `Couldn't reach ${failed.join(", ")}. Check the server is online.`);
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  back(path, { saved: "sent" });
+}
+
+export async function addAnnouncement(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/ingame`;
+  const message = String(fd.get("message") ?? "").trim().slice(0, 2000);
+  const servers = await prisma.gameServer.findMany({ where: { guildId }, select: { id: true } });
+  const serverIds = fd.getAll("serverIds").map(String).filter((id) => servers.some((s) => s.id === id));
+  const everyMinutes = Math.min(1440, Math.max(5, Number.parseInt(String(fd.get("everyMinutes") ?? "30"), 10) || 30));
+  try {
+    checkInGame(message, "announcement");
+    if ((await prisma.announcement.count({ where: { guildId } })) >= 20) throw new UserError("too_many", "You can have up to 20 announcements.");
+  } catch (e) {
+    back(path, { error: errorText(e) });
+  }
+  await prisma.announcement.create({ data: { guildId, message, everyMinutes, serverIds } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.announcement_add", details: { message, everyMinutes } } });
+  revalidatePath(path);
+  back(path, { saved: "1" });
+}
+
+export async function toggleAnnouncement(guildId: string, id: string) {
+  await requireGuild(guildId);
+  const a = await prisma.announcement.findFirst({ where: { id, guildId } });
+  if (a) await prisma.announcement.update({ where: { id }, data: { enabled: !a.enabled } });
+  revalidatePath(`/dashboard/${guildId}/ingame`);
+}
+
+export async function deleteAnnouncement(guildId: string, id: string) {
+  const { session } = await requireGuild(guildId);
+  await prisma.announcement.deleteMany({ where: { id, guildId } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.announcement_delete", target: id } });
+  revalidatePath(`/dashboard/${guildId}/ingame`);
 }

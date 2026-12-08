@@ -2,6 +2,7 @@ import type { Currency } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 import { applyChange, getOrCreateWallet, isCurrencyActive } from "./economy";
 import { applyPveXp, applyRankedKill, rankCard, rankKey } from "./ranking";
+import { safeInGameName } from "./ingame";
 import { DEFAULT_PVE_TEMPLATE, DEFAULT_PVP_TEMPLATE, NPC_PATTERN, renderKillTemplate, safeText, type KillLine } from "./killfeed-template";
 
 export * from "./killfeed-template";
@@ -39,6 +40,8 @@ export interface RecordedKill {
   /** The message to post, or null when this kill isn't shown (feed off, or NPC kills hidden). */
   message: string | null;
   channelId: string | null;
+  /** The in-game killfeed line (styled text allowed), or null when that is off. */
+  inGame: string | null;
 }
 
 /**
@@ -130,8 +133,10 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
       select: { id: true, pve: true, stolen: true },
     });
 
-    const show = settings?.enabled && settings.channelId && (!kill.pve || settings.showNpc);
-    if (!show) return { event, message: null, channelId: null };
+    const inGameSet = await tx.inGameSetting.findUnique({ where: { guildId } });
+    const showDiscord = !!(settings?.enabled && settings.channelId && (!kill.pve || settings.showNpc));
+    const showInGame = !!inGameSet?.killfeedInGame && !kill.pve;
+    if (!showDiscord && !showInGame) return { event, message: null, channelId: null, inGame: null };
 
     // Wallets, for {KillerWallet} and {KillerWallet:Scrap}.
     const currencies = await tx.currency.findMany({ where: { guildId, archived: false } });
@@ -144,21 +149,21 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
     };
     const killerWallets = await walletsOf(killerLink?.discordId);
     const victimWallets = await walletsOf(victimLink?.discordId);
-    const mainCur = stealCurrency ?? currencies.find((c) => c.id === settings.stealCurrencyId) ?? currencies[0] ?? null;
+    const mainCur = stealCurrency ?? currencies.find((c) => c.id === settings?.stealCurrencyId) ?? currencies[0] ?? null;
     const mainKey = mainCur?.name.toLowerCase() ?? "";
 
     const values: Record<string, string> = {
-      KillerPlayerName: safeText(kill.killer),
-      VictimPlayerName: safeText(kill.victim),
-      Weapon: safeText(kill.weapon ?? "Unknown"),
+      KillerPlayerName: kill.killer,
+      VictimPlayerName: kill.victim,
+      Weapon: kill.weapon ?? "Unknown",
       Distance: kill.distance != null ? `${kill.distance}m` : "Mystery Box",
       Stolen: num(stolen),
-      Currency: mainCur ? safeText(mainCur.name) : "",
+      Currency: mainCur?.name ?? "",
       KillerWallet: killerWallets[mainKey] ?? "0",
       VictimWallet: victimWallets[mainKey] ?? "0",
       ...statValues("Killer", killerStat),
       ...statValues("Victim", victimStat),
-      ServerName: safeText(server?.name ?? ""),
+      ServerName: server?.name ?? "",
       Time: `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`,
       ...(await rankValues(tx, "Killer", kill.killer, ranked?.killer)),
       ...(await rankValues(tx, "Victim", kill.victim, ranked?.victim)),
@@ -180,12 +185,20 @@ export async function recordKill(opts: { guildId: string; serverId: string; kill
       Bounty: false,
     };
 
-    // A PvE template replaces the stock message for PvE kills (as on Helios); otherwise a random PvP one.
-    const pool = kill.pve ? [settings.pveTemplate || DEFAULT_PVE_TEMPLATE] : settings.pvpTemplates.length ? settings.pvpTemplates : [DEFAULT_PVP_TEMPLATE];
     const pick = opts.pick ?? ((n: number) => Math.floor(Math.random() * n));
-    const template = pool[Math.min(pool.length - 1, pick(pool.length))] ?? DEFAULT_PVP_TEMPLATE;
-    const message = renderKillTemplate(template, { values, killerWallets, victimWallets, flags }, pick);
-    return { event, message, channelId: settings.channelId };
+    // Text from players and owners: escaped for Discord, stripped of tags for the game.
+    const TEXT_KEYS = ["KillerPlayerName", "VictimPlayerName", "Weapon", "Currency", "ServerName"];
+    const escape = (fn: (v: string) => string) => Object.fromEntries(Object.entries(values).map(([k, v]) => [k, TEXT_KEYS.includes(k) ? fn(v) : v]));
+
+    let message: string | null = null;
+    if (showDiscord && settings) {
+      // A PvE template replaces the stock message for PvE kills (as on Helios); otherwise a random PvP one.
+      const pool = kill.pve ? [settings.pveTemplate || DEFAULT_PVE_TEMPLATE] : settings.pvpTemplates.length ? settings.pvpTemplates : [DEFAULT_PVP_TEMPLATE];
+      const template = pool[Math.min(pool.length - 1, pick(pool.length))] ?? DEFAULT_PVP_TEMPLATE;
+      message = renderKillTemplate(template, { values: escape(safeText), killerWallets, victimWallets, flags }, pick);
+    }
+    const inGame = showInGame && inGameSet ? renderKillTemplate(inGameSet.killfeedTemplate, { values: escape(safeInGameName), killerWallets, victimWallets, flags }, pick) : null;
+    return { event, message, channelId: showDiscord ? (settings?.channelId ?? null) : null, inGame };
   });
 }
 

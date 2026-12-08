@@ -1,6 +1,6 @@
 import { ChannelType, type Client } from "discord.js";
-import { parseKillLine, prisma, rankingDailyTick, recordKill } from "@kobabot/core";
-import { getRcon, onConsoleLine } from "./rcon/manager";
+import { dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, prisma, rankingDailyTick, recordKill, welcomeCommand } from "@kobabot/core";
+import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
 import { embed } from "./ui";
 
 /**
@@ -11,12 +11,24 @@ export function startKillfeed(client: Client) {
   const listening = new Set<string>();
 
   onConsoleLine((serverId, msg) => {
-    const kill = parseKillLine(msg.Message ?? "");
+    const line = msg.Message ?? "";
+    const joined = parseJoinLine(line);
+    if (joined) {
+      void (async () => {
+        const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true } });
+        const command = server ? await welcomeCommand(server.guildId, joined) : null;
+        if (command) await sendCommand(serverId, command);
+      })().catch((err) => console.error("welcome:", err));
+      return;
+    }
+    const kill = parseKillLine(line);
     if (!kill) return;
     void (async () => {
       const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true } });
       if (!server) return;
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
+      const say = r.inGame ? inGameSay(r.inGame) : null;
+      if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));
       if (!r.message || !r.channelId) return;
       const channel = await client.channels.fetch(r.channelId).catch(() => null);
       if (!channel || channel.type !== ChannelType.GuildText) return;
@@ -27,8 +39,20 @@ export function startKillfeed(client: Client) {
     })().catch((err) => console.error("killfeed:", err));
   });
 
+  // Timed in-game announcements, checked every minute.
+  setInterval(() => {
+    void dueAnnouncements()
+      .then((due) => Promise.all(due.map((d) => sendCommand(d.serverId, d.command).catch((err) => console.warn("announcement:", err)))))
+      .catch((err) => console.error("announcements:", err));
+  }, 60_000).unref();
+
   const refresh = async () => {
-    const on = await prisma.killfeedSetting.findMany({ where: { enabled: true }, select: { guildId: true } });
+    // Listen to servers that use the killfeed (Discord or in-game) or welcome messages.
+    const [feeds, inGame] = await Promise.all([
+      prisma.killfeedSetting.findMany({ where: { enabled: true }, select: { guildId: true } }),
+      prisma.inGameSetting.findMany({ where: { OR: [{ killfeedInGame: true }, { welcomeEnabled: true }] }, select: { guildId: true } }),
+    ]);
+    const on = [...feeds, ...inGame];
     const servers = await prisma.gameServer.findMany({ where: { enabled: true, guildId: { in: on.map((s) => s.guildId) } }, select: { id: true } });
     for (const s of servers) {
       if (listening.has(s.id)) continue;

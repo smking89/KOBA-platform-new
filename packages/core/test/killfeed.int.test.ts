@@ -45,4 +45,19 @@ run("killfeed", async () => {
   it("posts nothing while the feed is off", async () => {
     expect((await recordKill({ guildId, serverId, kill: kill("Bob", "Alice") })).message).toBeNull();
   });
+
+  it("sends a styled in-game line, a welcome and timed announcements", async () => {
+    const { welcomeCommand, dueAnnouncements, parseJoinLine } = await import("../src/ingame");
+    await prisma.inGameSetting.create({ data: { guildId, killfeedInGame: true, killfeedTemplate: "<#FF0000>{KillerPlayerName}</color> > {VictimPlayerName}", welcomeEnabled: true, welcomeMessage: "<b>Hi {PlayerName}</b>" } });
+    const r = await recordKill({ guildId, serverId, kill: kill("<b>Bob", "Alice") });
+    expect(r.inGame).toBe("<#FF0000>Bob</color> > Alice");
+    expect(r.message).toBeNull();
+    expect(parseJoinLine("Kova_US[76561198000000000] joined the server")).toBe("Kova_US");
+    expect(await welcomeCommand(guildId, "Kova<size=90>")).toBe('global.say "<b>Hi Kova</b>"');
+    await prisma.announcement.create({ data: { guildId, message: "Raid night at 8", everyMinutes: 30 } });
+    const now = new Date();
+    expect((await dueAnnouncements(now)).filter((d) => d.serverId === serverId)).toHaveLength(1);
+    expect((await dueAnnouncements(new Date(now.getTime() + 60_000))).filter((d) => d.serverId === serverId)).toHaveLength(0);
+    expect((await dueAnnouncements(new Date(now.getTime() + 31 * 60_000))).filter((d) => d.serverId === serverId)).toHaveLength(1);
+  });
 });

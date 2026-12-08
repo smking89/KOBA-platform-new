@@ -41,6 +41,8 @@ model Guild {
   killfeed     KillfeedSetting?
   playerStats  PlayerStat[]
   killEvents   KillEvent[]
+  inGame       InGameSetting?
+  announcements Announcement[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -615,4 +617,36 @@ model RankChange {
 
   @@index([killerKey, victimKey, createdAt])
   @@index([victimKey, createdAt])
+}
+
+/// Messages KOBAbot shows inside the game (styled text allowed).
+model InGameSetting {
+  id               String   @id @default(cuid())
+  guildId          String   @unique
+  welcomeEnabled   Boolean  @default(false)
+  /// {PlayerName} is filled in.
+  welcomeMessage   String   @default("Welcome {PlayerName}!")
+  killfeedInGame   Boolean  @default(false)
+  /// Same placeholders as the Discord killfeed.
+  killfeedTemplate String   @default("{KillerPlayerName} killed {VictimPlayerName}")
+  updatedAt        DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// A message sent to everyone in game on a timer.
+model Announcement {
+  id           String    @id @default(cuid())
+  guildId      String
+  message      String
+  everyMinutes Int       @default(30)
+  /// Empty = every server in this Discord.
+  serverIds    String[]  @default([])
+  enabled      Boolean   @default(true)
+  lastSentAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, lastSentAt])
 }

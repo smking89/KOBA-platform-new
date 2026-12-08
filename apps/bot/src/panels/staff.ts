@@ -26,6 +26,7 @@ import {
   moderationCommand,
   prisma,
   refundPurchase,
+  lengthCheck,
   sayCommand,
   searchItems,
   type GameItem,
@@ -406,6 +407,8 @@ async function execute(i: ModalSubmitInteraction | StringSelectMenuInteraction, 
     command = moderationCommand(job.action, job.gamertag, job.reason);
     summary = `${MODERATION_ACTIONS[job.action].label}: **${job.gamertag}** on ${server.name}.`;
   } else {
+    const len = lengthCheck(job.message);
+    if (len.over) throw new UserError("too_long", len.hint ?? "That message is too long for the game.");
     command = sayCommand(job.message);
     summary = `Sent to everyone on ${server.name}.`;
   }

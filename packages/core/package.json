@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./items": "./src/items.ts",
     "./brand": "./src/brand.ts",
-    "./killfeed-template": "./src/killfeed-template.ts"
+    "./killfeed-template": "./src/killfeed-template.ts",
+    "./rich-text": "./src/rich-text.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

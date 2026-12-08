@@ -65,6 +65,9 @@ import {
   Vault,
   Image as ImageIcon,
   ArrowCounterClockwise,
+  Copy,
+  Broadcast,
+  PaintBrush,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AmmoIcon, SkullIcon } from "./CustomIcons";
@@ -117,6 +120,9 @@ const ICONS = {
   heist: Vault,
   picture: ImageIcon,
   reset: ArrowCounterClockwise,
+  copy: Copy,
+  broadcast: Broadcast,
+  style: PaintBrush,
   channel: Hash,
   voice: SpeakerHigh,
   announce: Megaphone,
