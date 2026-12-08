@@ -39,3 +39,4 @@ export * from "./skins";
 export type { BlackjackHand, Currency, Duel, GameServer, GameSetting, GuildJob, GuildTemplate, Purchase, Shop, ShopCategory, ShopItem } from "@prisma/client";
 export * from "./plans";
 export * from "./map-image";
+export * from "./map-mark";

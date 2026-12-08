@@ -40,7 +40,7 @@ export function MapThumb({ seed, size, px = 192, onLand }: { seed: number; size:
       const ctx = ref.current.getContext("2d")!;
       ctx.putImageData(new ImageData(new Uint8ClampedArray(r.pixels), r.px, r.px), 0, 0);
       drawGrid(ctx, r.px, size, false);
-      await drawWatermark(ctx, r.height, r.px);
+      await drawWatermark(ctx, r.px);
       onLand?.(r.landShare);
       setReady(true);
     });

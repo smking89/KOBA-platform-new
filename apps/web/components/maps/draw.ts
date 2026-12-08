@@ -1,35 +1,46 @@
 "use client";
-import { gridCells, gridLabel, watermarkSpot, type Monument } from "@kobabot/core/map-render";
+import { KOBA_MARK, kobaMarkSvg, markBox, type MarkStyle } from "@kobabot/core/map-mark";
+import { gridCells, gridLabel, type Monument } from "@kobabot/core/map-render";
 
-let flame: HTMLImageElement | null = null;
-function flameImage(): Promise<HTMLImageElement> {
-  if (flame?.complete) return Promise.resolve(flame);
-  return new Promise((ok) => {
-    const img = flame ?? new Image();
-    flame = img;
-    img.onload = () => ok(img);
-    img.onerror = () => ok(img);
-    if (!img.src) img.src = "/flame.png";
-  });
+const images = new Map<string, Promise<HTMLImageElement>>();
+function loadImage(src: string): Promise<HTMLImageElement> {
+  let p = images.get(src);
+  if (!p) {
+    p = new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => ok(img);
+      img.onerror = () => ok(img);
+      img.src = src;
+    });
+    images.set(src, p);
+  }
+  return p;
 }
 
 /**
- * The KOBA mark: in the corner with the least land (open sea where there is some), and see-through,
- * so the map always shows through it.
+ * The watermark, always in the same spot: the grey, see-through KOBA mark bottom right, or an
+ * owner's own mark (Pro and Max) with their transparency, size and position.
  */
-export async function drawWatermark(ctx: CanvasRenderingContext2D, height: Float32Array, px: number) {
-  const fs = Math.max(9, Math.round(px / 34));
-  const w = Math.round(fs * 4.6);
-  const h = Math.round(fs * 1.5);
-  const spot = watermarkSpot({ px, height }, w, h);
-  const img = await flameImage();
+export async function drawWatermark(ctx: CanvasRenderingContext2D, px: number, own?: { src: string; style: MarkStyle }) {
+  const style = own?.style ?? KOBA_MARK;
+  const w = Math.max(24, Math.round(px * style.size));
   ctx.save();
-  ctx.globalAlpha = spot.overLand ? 0.45 : 0.7;
-  if (img.naturalWidth) ctx.drawImage(img, spot.x, spot.y + (h - fs * 1.2) / 2, fs * 1.2, fs * 1.2);
-  ctx.font = `800 ${fs}px system-ui, sans-serif`;
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("KOBA", spot.x + fs * 1.35, spot.y + h / 2 + 1);
+  if (own) {
+    const img = await loadImage(own.src);
+    if (img.naturalWidth) {
+      const k = Math.min(w / img.naturalWidth, w / img.naturalHeight);
+      const iw = Math.round(img.naturalWidth * k);
+      const ih = Math.round(img.naturalHeight * k);
+      const b = markBox(px, iw, ih, style.position);
+      ctx.globalAlpha = style.opacity;
+      ctx.drawImage(img, b.x, b.y, iw, ih);
+    }
+  } else {
+    const k = kobaMarkSvg(w, style.opacity);
+    const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(k.svg)}`);
+    const b = markBox(px, w, k.h, style.position);
+    if (img.naturalWidth) ctx.drawImage(img, b.x, b.y, w, k.h);
+  }
   ctx.restore();
 }
 

@@ -1,19 +1,17 @@
 import sharp from "sharp";
-import { MAP_STYLES, generateMap, gridCells, paintMap, watermarkSpot, type MapStyle } from "./map-render";
+import { KOBA_MARK, kobaMarkSvg, markBox, type MarkStyle } from "./map-mark";
+import { MAP_STYLES, generateMap, gridCells, paintMap, type MapStyle } from "./map-render";
 import { presetGen } from "./map-tools";
 
 /**
  * A KOBA Maps picture as PNG, made on the server (for the public map API and Discord posts).
- * KOBA's own generator, with the grid and the KOBA mark in the corner with the least land.
+ * KOBA's own generator, with the grid and a watermark: the grey KOBA mark bottom right, or an
+ * owner's own mark (paid plans) with their transparency, size and position.
  */
-export async function renderMapPng(opts: { seed: number; size: number; px: number; style?: MapStyle; preset?: string; grid?: boolean }) {
+export async function renderMapPng(opts: { seed: number; size: number; px: number; style?: MapStyle; preset?: string; grid?: boolean; mark?: { png: Buffer; style: MarkStyle } }) {
   const style = MAP_STYLES.some((s) => s.id === opts.style) ? opts.style! : "ingame";
   const m = generateMap({ seed: opts.seed, size: opts.size, px: opts.px, gen: presetGen(opts.preset ?? "default") });
   const px = opts.px;
-  const fs = Math.max(9, Math.round(px / 30));
-  const w = Math.round(fs * 3.4);
-  const h = Math.round(fs * 1.4);
-  const spot = watermarkSpot(m, w, h);
   let overlay = "";
   if (opts.grid !== false) {
     const cells = gridCells(opts.size);
@@ -24,11 +22,26 @@ export async function renderMapPng(opts: { seed: number; size: number; px: numbe
     }
     overlay = `<g stroke="#fff" stroke-opacity="0.14" stroke-width="1">${overlay}</g>`;
   }
-  overlay += `<text x="${spot.x + w}" y="${spot.y + h * 0.78}" text-anchor="end" font-family="sans-serif" font-weight="800" font-size="${fs}" fill="#fff" fill-opacity="${spot.overLand ? 0.45 : 0.7}">KOBA</text>`;
-  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}">${overlay}</svg>`);
+  const layers = [{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}">${overlay}</svg>`), left: 0, top: 0 }];
+  layers.push(await markLayer(px, opts.mark));
   const png = await sharp(Buffer.from(paintMap(m, style)), { raw: { width: px, height: px, channels: 4 } })
-    .composite([{ input: svg, left: 0, top: 0 }])
+    .composite(layers)
     .png({ compressionLevel: 8 })
     .toBuffer();
   return { png, landShare: m.landShare, monuments: m.monuments, gridCells: gridCells(opts.size) };
+}
+
+async function markLayer(px: number, mark?: { png: Buffer; style: MarkStyle }) {
+  const style = mark?.style ?? KOBA_MARK;
+  const w = Math.max(24, Math.round(px * style.size));
+  if (!mark) {
+    const k = kobaMarkSvg(w, style.opacity);
+    const box = markBox(px, w, k.h, style.position);
+    return { input: Buffer.from(k.svg), left: box.x, top: box.y };
+  }
+  const img = await sharp(mark.png).resize({ width: w, height: w, fit: "inside" }).ensureAlpha(1).png().toBuffer({ resolveWithObject: true });
+  // ensureAlpha only fills a missing channel, so scale existing transparency too.
+  const faded = await sharp(img.data).composite([{ input: Buffer.from([255, 255, 255, Math.round(style.opacity * 255)]), raw: { width: 1, height: 1, channels: 4 }, tile: true, blend: "dest-in" }]).png().toBuffer();
+  const box = markBox(px, img.info.width, img.info.height, style.position);
+  return { input: faded, left: box.x, top: box.y };
 }

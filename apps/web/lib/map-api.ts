@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { MAP_STYLES, renderMapPng, type MapStyle } from "@kobabot/core";
 import { MAP_PRESETS } from "@kobabot/core/map-tools";
 import { SEED_MAX, WORLD_SIZES } from "@kobabot/core/tools";
@@ -33,11 +34,11 @@ export function overLimit(ip: string) {
   return ++h.n > MAP_API_PER_MINUTE;
 }
 
-export async function cachedMap(q: Exclude<ReturnType<typeof mapQuery>, { error: string }>) {
-  const key = JSON.stringify(q);
+export async function cachedMap(q: Exclude<ReturnType<typeof mapQuery>, { error: string }>, mark?: Parameters<typeof renderMapPng>[0]["mark"]) {
+  const key = JSON.stringify([q, mark ? [mark.style, createHash("sha256").update(mark.png).digest("hex")] : null]);
   const hit = cache.get(key);
   if (hit) return hit;
-  const r = await renderMapPng(q);
+  const r = await renderMapPng({ ...q, mark });
   cache.set(key, r);
   if (cache.size > 60) cache.delete(cache.keys().next().value!);
   return r;

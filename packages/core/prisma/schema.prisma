@@ -23,6 +23,17 @@ model Guild {
   /// Server modules turned on (see core/src/modules.ts) and role colours picked in the wizard.
   modules      String[] @default([])
   roleColors   Json?
+  /// KOBAbot plan for this server: basic | pro | max. Set by billing; paid perks check planActive too.
+  plan         String   @default("basic")
+  /// active | trialing | past_due | canceled | none
+  planStatus   String   @default("none")
+  planLifetime Boolean  @default(false)
+  /// Pro/Max: the owner's own map watermark (scanned PNG) and how it's drawn.
+  mapMark        Bytes?
+  mapMarkSha     String?
+  mapMarkOpacity Float    @default(0.35)
+  mapMarkSize    Float    @default(0.18)
+  mapMarkPos     String   @default("bottom-right")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

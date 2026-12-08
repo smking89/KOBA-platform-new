@@ -70,7 +70,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
       ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
       if (grid) drawGrid(ctx, e.data.px, size);
       if (showMonuments) drawMonuments(ctx, e.data.monuments, e.data.px);
-      await drawWatermark(ctx, e.data.height, e.data.px);
+      await drawWatermark(ctx, e.data.px);
       setBusy(false);
     };
     w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || presetGen(preset) });

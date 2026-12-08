@@ -15,6 +15,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now and timed announcements" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },
+  { href: "/map-watermark", label: "Map watermark", icon: "picture", hint: "Your own mark on your maps (Pro and Max)" },
   { href: "/backup", label: "Backup", icon: "backup", hint: "Download or restore everything" },
   { href: "/settings", label: "Settings", icon: "settings", hint: "Staff roles, link role, log channel" },
 ];
