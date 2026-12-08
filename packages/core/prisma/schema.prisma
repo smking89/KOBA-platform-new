@@ -1255,3 +1255,20 @@ model ConsoleLine {
   @@index([serverId, id])
   @@index([createdAt])
 }
+
+/// Server health from RCON `serverinfo`, every 5 minutes. Kept 7 days; cleared when the server wipes.
+model ServerMetric {
+  id          Int      @id @default(autoincrement())
+  serverId    String
+  players     Int?
+  maxPlayers  Int?
+  queued      Int?
+  entities    Int?
+  fps         Float?
+  memoryMb    Int?
+  /// The save's creation time from serverinfo: when it changes, the server wiped.
+  saveCreated String?
+  createdAt   DateTime @default(now())
+
+  @@index([serverId, createdAt])
+}

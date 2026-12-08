@@ -8,6 +8,7 @@ import { handleGamesButton, handleGamesModal, handleGamesSelect, handleGamesUser
 import { startHandExpiry } from "./panels/casino";
 import { startKillfeed } from "./killfeed";
 import { startLiveEvents } from "./live-events";
+import { startServerSensor } from "./server-sensor";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
@@ -32,6 +33,7 @@ client.once(Events.ClientReady, async (c) => {
   startHandExpiry(c);
   startKillfeed(c);
   startLiveEvents();
+  startServerSensor();
 });
 
 client.on(Events.GuildCreate, (g) => void ensureGuild(g));
