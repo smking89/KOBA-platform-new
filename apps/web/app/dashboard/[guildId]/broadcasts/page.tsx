@@ -2,17 +2,17 @@ import { prisma } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { Empty, Field, PageHeader, Toggle } from "@/components/Form";
 import { Icon } from "@/components/Icon";
-import { GamePreview, StyledTextField, TextStyler } from "@/components/TextStyler";
-import { addAnnouncement, deleteAnnouncement, saveInGame, sendBroadcast, toggleAnnouncement } from "../setup-actions";
+import Link from "next/link";
+import { GamePreview, StyledTextField } from "@/components/TextStyler";
+import { addAnnouncement, deleteAnnouncement, sendBroadcast, toggleAnnouncement } from "../setup-actions";
 
-export const metadata = { title: "In-game messages" };
+export const metadata = { title: "Broadcasts" };
 
-export default async function InGame({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function Broadcasts({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { guildId } = await params;
   const q = await searchParams;
   await requireGuild(guildId);
-  const [s, servers, announcements] = await Promise.all([
-    prisma.inGameSetting.findUnique({ where: { guildId } }),
+  const [servers, announcements] = await Promise.all([
     prisma.gameServer.findMany({ where: { guildId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.announcement.findMany({ where: { guildId }, orderBy: { createdAt: "asc" } }),
   ]);
@@ -29,7 +29,7 @@ export default async function InGame({ params, searchParams }: { params: Promise
 
   return (
     <>
-      <PageHeader title="In-game messages" subtitle="What KOBAbot says inside the game. Every message can use gradient colours: tap Style text." />
+      <PageHeader title="Broadcasts" subtitle="Say something to every player now, or on a timer. Gradient colours work: tap Style text." />
       {q.saved ? (
         <p className="card mb-3 flex items-center gap-2 text-sm">
           <Icon name="check" size={18} className="text-koba-green" /> {q.saved === "sent" ? "Sent." : "Saved."}
@@ -51,20 +51,6 @@ export default async function InGame({ params, searchParams }: { params: Promise
         {serverChips("serverIds")}
         <p className="text-xs text-muted">None picked = every server.</p>
         <button className="btn-primary w-full sm:w-auto">Send to players</button>
-      </form>
-
-      <form action={saveInGame.bind(null, guildId)} className="card mt-4 space-y-4">
-        <h2 className="font-display text-lg font-bold title-shadow">Welcome message</h2>
-        <Toggle name="welcomeEnabled" label="Welcome players when they join" defaultChecked={s?.welcomeEnabled ?? false} />
-        <StyledTextField name="welcomeMessage" defaultValue={s?.welcomeMessage ?? "Welcome {PlayerName}!"} hint="{PlayerName} is the player who joined." />
-        <h2 className="pt-2 font-display text-lg font-bold title-shadow">Killfeed in game</h2>
-        <Toggle name="killfeedInGame" label="Show PvP kills in game chat" defaultChecked={s?.killfeedInGame ?? false} />
-        <StyledTextField
-          name="killfeedTemplate"
-          defaultValue={s?.killfeedTemplate ?? "{KillerPlayerName} killed {VictimPlayerName}"}
-          hint="Uses the same placeholders as the Discord killfeed, like {KillerKobaScore} or {Distance}."
-        />
-        <button className="btn-primary w-full sm:w-auto">Save</button>
       </form>
 
       <section className="card mt-4 space-y-3">
@@ -106,13 +92,10 @@ export default async function InGame({ params, searchParams }: { params: Promise
         </form>
       </section>
 
-      <section className="card mt-4 space-y-3">
-        <h2 className="flex items-center gap-2 font-display text-lg font-bold title-shadow">
-          <Icon name="style" size={22} /> Text styler
-        </h2>
-        <p className="text-sm text-soft">Make gradient text for anything in game, then copy it.</p>
-        <TextStyler />
-      </section>
+      <p className="mt-4 text-sm text-soft">
+        Messages for joins, purchases, ZORP, ORP and every other feature are under <Link href={`/dashboard/${guildId}/messages`} className="font-semibold text-koba-red underline">Messages</Link>. Make gradient text with the free{" "}
+        <Link href="/tools/gradient-text" className="font-semibold text-koba-red underline">text styler</Link>.
+      </p>
     </>
   );
 }

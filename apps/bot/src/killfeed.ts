@@ -1,5 +1,6 @@
 import { ChannelType, type Client } from "discord.js";
-import { dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, prisma, rankingDailyTick, recordKill, welcomeCommand } from "@kobabot/core";
+import { EmbedBuilder } from "discord.js";
+import { claimOutbox, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
 import { embed } from "./ui";
 
@@ -13,12 +14,10 @@ export function startKillfeed(client: Client) {
   onConsoleLine((serverId, msg) => {
     const line = msg.Message ?? "";
     const joined = parseJoinLine(line);
-    if (joined) {
-      void (async () => {
-        const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true } });
-        const command = server ? await welcomeCommand(server.guildId, joined) : null;
-        if (command) await sendCommand(serverId, command);
-      })().catch((err) => console.error("welcome:", err));
+    const left = joined ? null : parseLeaveLine(line);
+    if (joined || left) {
+      // Join, first-join and leave messages go out through the outbox like every other message.
+      void recordPresence(serverId, (joined ?? left)!, !!joined).catch((err) => console.error("presence:", err));
       return;
     }
     const kill = parseKillLine(line);
@@ -46,14 +45,19 @@ export function startKillfeed(client: Client) {
       .catch((err) => console.error("announcements:", err));
   }, 60_000).unref();
 
+  // Every event message (shop, ZORP, ORP, join, games…) is queued by core's notify(); send it here.
+  let sending = false;
+  setInterval(() => {
+    if (sending) return;
+    sending = true;
+    void sendOutbox(client)
+      .catch((err) => console.error("outbox:", err))
+      .finally(() => (sending = false));
+  }, 3_000).unref();
+
   const refresh = async () => {
-    // Listen to servers that use the killfeed (Discord or in-game) or welcome messages.
-    const [feeds, inGame] = await Promise.all([
-      prisma.killfeedSetting.findMany({ where: { enabled: true }, select: { guildId: true } }),
-      prisma.inGameSetting.findMany({ where: { OR: [{ killfeedInGame: true }, { welcomeEnabled: true }] }, select: { guildId: true } }),
-    ]);
-    const on = [...feeds, ...inGame];
-    const servers = await prisma.gameServer.findMany({ where: { enabled: true, guildId: { in: on.map((s) => s.guildId) } }, select: { id: true } });
+    // Listen to every enabled server: join and leave lines drive messages and ORP, kill lines the killfeed.
+    const servers = await prisma.gameServer.findMany({ where: { enabled: true }, select: { id: true } });
     for (const s of servers) {
       if (listening.has(s.id)) continue;
       try {
@@ -70,4 +74,25 @@ export function startKillfeed(client: Client) {
   tick();
   setInterval(tick, 24 * 3600_000).unref();
   setInterval(() => void refresh().catch((err) => console.error("killfeed refresh:", err)), 60_000).unref();
+}
+
+async function sendOutbox(client: Client) {
+  for (const m of await claimOutbox()) {
+    if (m.ingame) {
+      const servers = await prisma.gameServer.findMany({ where: { guildId: m.guildId, enabled: true, ...(m.serverIds.length ? { id: { in: m.serverIds } } : {}) }, select: { id: true } });
+      await Promise.all(servers.map((s) => sendCommand(s.id, m.ingame!).catch((err) => console.warn(`message ${m.key}:`, err))));
+    }
+    if (m.channelId && m.embed) {
+      const e = m.embed as { title: string; description: string; color: number; fields: { name: string; value: string; inline: boolean }[]; thumbnail: string | null; image: string | null; footer: string };
+      const channel = await client.channels.fetch(m.channelId).catch(() => null);
+      if (!channel || channel.type !== ChannelType.GuildText || channel.guildId !== m.guildId) continue;
+      const b = new EmbedBuilder().setColor(e.color).setFooter({ text: e.footer });
+      if (e.title) b.setTitle(e.title);
+      if (e.description) b.setDescription(e.description);
+      if (e.fields.length) b.addFields(e.fields);
+      if (e.thumbnail) b.setThumbnail(e.thumbnail);
+      if (e.image) b.setImage(e.image);
+      await channel.send({ embeds: [b], allowedMentions: { parse: [] } }).catch((err) => console.warn(`message ${m.key}:`, err));
+    }
+  }
 }

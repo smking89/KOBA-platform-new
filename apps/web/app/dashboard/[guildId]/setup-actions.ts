@@ -23,13 +23,17 @@ import {
   saveGameAsset,
   prisma,
   unknownRoles,
+  messageEvent,
+  hasEmoji,
+  resetMessage,
+  saveMessage,
 } from "@kobabot/core";
 import { getGuildRoles, getGuildStructure, getTextChannels } from "@/lib/discord";
 import { requireGuild } from "@/lib/session";
 
 
-function back(path: string, params: Record<string, string>): never {
-  redirect(`${path}?${new URLSearchParams(params)}`);
+function back(path: string, params: Record<string, string>, hash?: string): never {
+  redirect(`${path}?${new URLSearchParams(params)}${hash ? `#${hash}` : ""}`);
 }
 
 /** Every uploaded file goes through the shared checks (type, virus scan, limits, audit log). */
@@ -247,6 +251,17 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
     rewardCurrencyId: cur("rewardCurrencyId"),
   };
   if (data.enabled && !data.channelId) back(path, { error: "Pick a channel for the killfeed first." });
+  const inGame = { killfeedInGame: fd.get("killfeedInGame") === "on", killfeedTemplate: String(fd.get("killfeedTemplate") ?? "").trim().slice(0, 2000) };
+  if (inGame.killfeedInGame) {
+    try {
+      checkInGame(inGame.killfeedTemplate, "in-game killfeed line");
+      const problem = checkTemplate(inGame.killfeedTemplate) ?? (hasEmoji(inGame.killfeedTemplate) ? "Rust Console chat can't show emojis. Remove them from the in-game line." : null);
+      if (problem) throw new UserError("template", problem);
+    } catch (e) {
+      back(path, { error: errorText(e) });
+    }
+  }
+  await prisma.inGameSetting.upsert({ where: { guildId }, create: { guildId, ...inGame }, update: inGame });
   await prisma.killfeedSetting.upsert({ where: { guildId }, create: { guildId, ...data }, update: data });
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "killfeed.update", details: data } });
   revalidatePath(path);
@@ -297,32 +312,9 @@ function checkInGame(message: string, label: string) {
   if (len.over) throw new UserError("too_long", len.hint ?? "That message is too long for the game.");
 }
 
-export async function saveInGame(guildId: string, fd: FormData) {
-  const { session } = await requireGuild(guildId);
-  const path = `/dashboard/${guildId}/ingame`;
-  const data = {
-    welcomeEnabled: fd.get("welcomeEnabled") === "on",
-    welcomeMessage: String(fd.get("welcomeMessage") ?? "").trim().slice(0, 2000),
-    killfeedInGame: fd.get("killfeedInGame") === "on",
-    killfeedTemplate: String(fd.get("killfeedTemplate") ?? "").trim().slice(0, 2000),
-  };
-  try {
-    checkInGame(data.welcomeMessage, "welcome message");
-    checkInGame(data.killfeedTemplate, "killfeed line");
-    const problem = checkTemplate(data.killfeedTemplate);
-    if (problem) throw new UserError("template", problem);
-  } catch (e) {
-    back(path, { error: errorText(e) });
-  }
-  await prisma.inGameSetting.upsert({ where: { guildId }, create: { guildId, ...data }, update: data });
-  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.update", details: data } });
-  revalidatePath(path);
-  back(path, { saved: "1" });
-}
-
 export async function sendBroadcast(guildId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
-  const path = `/dashboard/${guildId}/ingame`;
+  const path = `/dashboard/${guildId}/broadcasts`;
   const message = String(fd.get("message") ?? "").trim();
   const ids = fd.getAll("serverIds").map(String);
   const failed: string[] = [];
@@ -350,7 +342,7 @@ export async function sendBroadcast(guildId: string, fd: FormData) {
 
 export async function addAnnouncement(guildId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
-  const path = `/dashboard/${guildId}/ingame`;
+  const path = `/dashboard/${guildId}/broadcasts`;
   const message = String(fd.get("message") ?? "").trim().slice(0, 2000);
   const servers = await prisma.gameServer.findMany({ where: { guildId }, select: { id: true } });
   const serverIds = fd.getAll("serverIds").map(String).filter((id) => servers.some((s) => s.id === id));
@@ -371,12 +363,51 @@ export async function toggleAnnouncement(guildId: string, id: string) {
   await requireGuild(guildId);
   const a = await prisma.announcement.findFirst({ where: { id, guildId } });
   if (a) await prisma.announcement.update({ where: { id }, data: { enabled: !a.enabled } });
-  revalidatePath(`/dashboard/${guildId}/ingame`);
+  revalidatePath(`/dashboard/${guildId}/broadcasts`);
 }
 
 export async function deleteAnnouncement(guildId: string, id: string) {
   const { session } = await requireGuild(guildId);
   await prisma.announcement.deleteMany({ where: { id, guildId } });
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.announcement_delete", target: id } });
-  revalidatePath(`/dashboard/${guildId}/ingame`);
+  revalidatePath(`/dashboard/${guildId}/broadcasts`);
+}
+
+// ---------- messages ----------
+
+export async function saveMessageAction(guildId: string, key: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const event = messageEvent(key);
+  if (!event) return;
+  const path = `/dashboard/${guildId}/messages/${event.feature}`;
+  let embed: unknown = null;
+  try {
+    embed = JSON.parse(String(fd.get("embed") ?? "null"));
+  } catch {
+    embed = null;
+  }
+  const channelId = String(fd.get("channelId") ?? "") || null;
+  if (channelId && !(await getTextChannels(guildId)).some((c) => c.id === channelId)) back(path, { key, error: "Pick a channel from this Discord." });
+  const problem = await saveMessage(guildId, key, {
+    ingameEnabled: fd.get("ingameEnabled") === "on",
+    ingameTemplate: String(fd.get("ingameTemplate") ?? ""),
+    discordEnabled: fd.get("discordEnabled") === "on",
+    channelId,
+    embed,
+  });
+  if (problem) back(path, { key, error: problem });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "message.update", target: key } });
+  revalidatePath(path);
+  back(path, { key, saved: "1" }, key);
+}
+
+export async function resetMessageAction(guildId: string, key: string) {
+  const { session } = await requireGuild(guildId);
+  const event = messageEvent(key);
+  if (!event) return;
+  await resetMessage(guildId, key);
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "message.reset", target: key } });
+  const path = `/dashboard/${guildId}/messages/${event.feature}`;
+  revalidatePath(path);
+  back(path, { key, saved: "reset" }, key);
 }

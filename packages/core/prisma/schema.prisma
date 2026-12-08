@@ -23,26 +23,28 @@ model Guild {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  servers     GameServer[]
-  currencies  Currency[]
-  shops       Shop[]
-  links       PlayerLink[]
-  purchases   Purchase[]
-  customItems CustomItem[]
-  auditLogs   AuditLog[]
-  templates   GuildTemplate[]
-  jobs        GuildJob[]
-  gameSettings GameSetting[]
-  gameRounds   GameRound[]
-  duels        Duel[]
+  servers        GameServer[]
+  currencies     Currency[]
+  shops          Shop[]
+  links          PlayerLink[]
+  purchases      Purchase[]
+  customItems    CustomItem[]
+  auditLogs      AuditLog[]
+  templates      GuildTemplate[]
+  jobs           GuildJob[]
+  gameSettings   GameSetting[]
+  gameRounds     GameRound[]
+  duels          Duel[]
   blackjackHands BlackjackHand[]
-  uploads      UploadLog[]
-  gameAssets   GameAsset[]
-  killfeed     KillfeedSetting?
-  playerStats  PlayerStat[]
-  killEvents   KillEvent[]
-  inGame       InGameSetting?
-  announcements Announcement[]
+  uploads        UploadLog[]
+  gameAssets     GameAsset[]
+  killfeed       KillfeedSetting?
+  playerStats    PlayerStat[]
+  killEvents     KillEvent[]
+  inGame         InGameSetting?
+  announcements  Announcement[]
+  messages       MessageSetting[]
+  outbox         MessageOutbox[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -68,10 +70,14 @@ model GameServer {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  guild      Guild      @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild      Guild            @relation(fields: [guildId], references: [id], onDelete: Cascade)
   currencies Currency[]
   shops      Shop[]
   purchases  Purchase[]
+  zorp       ZorpSetting?
+  orp        OrpSetting?
+  orpZones   OrpZone[]
+  presence   PlayerPresence[]
 
   @@index([guildId])
 }
@@ -201,29 +207,29 @@ model ShopCategory {
 
 /// Something for sale: game items, console commands, a Discord role, or a mix.
 model ShopItem {
-  id               String   @id @default(cuid())
-  shopId           String
-  categoryId       String?
-  name             String
-  description      String   @default("")
-  imageUrl         String?
+  id              String   @id @default(cuid())
+  shopId          String
+  categoryId      String?
+  name            String
+  description     String   @default("")
+  imageUrl        String?
   /// Optional Discord role granted on purchase.
-  grantRoleId      String?
+  grantRoleId     String?
   /// Optional Discord role required to buy.
-  requiredRoleId   String?
+  requiredRoleId  String?
   /// null = unlimited.
-  stock            Int?
+  stock           Int?
   /// Max purchases per member. null = unlimited.
-  perPlayerLimit   Int?
+  perPlayerLimit  Int?
   /// Minutes between purchases for one member. 0 = none.
-  cooldownMinutes  Int      @default(0)
-  enabled          Boolean  @default(true)
-  sortOrder        Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  cooldownMinutes Int      @default(0)
+  enabled         Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  category  ShopCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  shop      Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category  ShopCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   prices    ItemPrice[]
   gameItems ShopItemGameItem[]
   commands  ShopItemCommand[]
@@ -371,22 +377,22 @@ model GuildJob {
 
 /// Per-server settings for one game (coinflip, duel, ...). Missing row = defaults.
 model GameSetting {
-  id             String   @id @default(cuid())
-  guildId        String
-  game           String
-  enabled        Boolean  @default(true)
+  id              String   @id @default(cuid())
+  guildId         String
+  game            String
+  enabled         Boolean  @default(true)
   /// Currencies players can bet. Empty = all active currencies.
-  currencyIds    String[] @default([])
-  minBet         Int      @default(10)
-  maxBet         Int      @default(10000)
+  currencyIds     String[] @default([])
+  minBet          Int      @default(10)
+  maxBet          Int      @default(10000)
   /// Percent taken from winnings (0–20). Virtual currency only.
-  houseEdgePct   Int      @default(0)
-  cooldownSeconds Int     @default(5)
+  houseEdgePct    Int      @default(0)
+  cooldownSeconds Int      @default(5)
   /// Channels where the game can be played. Empty = anywhere.
-  channelIds     String[] @default([])
+  channelIds      String[] @default([])
   /// Most a player can lose in this game per currency in 24 hours. null = no limit.
-  dailyLossLimit Int?
-  updatedAt      DateTime @updatedAt
+  dailyLossLimit  Int?
+  updatedAt       DateTime @updatedAt
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
@@ -623,9 +629,6 @@ model RankChange {
 model InGameSetting {
   id               String   @id @default(cuid())
   guildId          String   @unique
-  welcomeEnabled   Boolean  @default(false)
-  /// {PlayerName} is filled in.
-  welcomeMessage   String   @default("Welcome {PlayerName}!")
   killfeedInGame   Boolean  @default(false)
   /// Same placeholders as the Discord killfeed.
   killfeedTemplate String   @default("{KillerPlayerName} killed {VictimPlayerName}")
@@ -649,4 +652,264 @@ model Announcement {
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([enabled, lastSentAt])
+}
+
+/// One message setting per event (see core/src/message-catalog.ts). Missing row = KOBA default.
+model MessageSetting {
+  id             String   @id @default(cuid())
+  guildId        String
+  key            String
+  ingameEnabled  Boolean
+  /// Rich text for RCE chat. No emojis.
+  ingameTemplate String
+  discordEnabled Boolean
+  channelId      String?
+  /// EmbedConfig: title, description, color, fields, thumbnail, image, footer.
+  embed          Json
+  updatedAt      DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, key])
+}
+
+/// Who is online on each server, from join and leave lines. Drives ORP.
+model PlayerPresence {
+  id        String   @id @default(cuid())
+  serverId  String
+  key       String /// lower-case gamertag
+  gamertag  String
+  online    Boolean  @default(false)
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, key])
+}
+
+/// ZORP: one map-wide zone with building damage off, with optional raid windows.
+model ZorpSetting {
+  id        String    @id @default(cuid())
+  serverId  String    @unique
+  enabled   Boolean   @default(false)
+  /// [{ day: 0-6 (Sun=0), start: "18:00", end: "22:00" }] in timeZone. Building damage is on inside a window.
+  windows   Json      @default("[]")
+  timeZone  String    @default("UTC")
+  /// What the zone currently is on the server: "protected" | "open" | "off".
+  state     String    @default("off")
+  stateAt   DateTime?
+  updatedAt DateTime  @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// ORP rules for a server, set by the owner.
+model OrpSetting {
+  id               String   @id @default(cuid())
+  serverId         String   @unique
+  enabled          Boolean  @default(false)
+  /// Zone radius in meters.
+  size             Int      @default(40)
+  maxPerTeam       Int      @default(1)
+  maxMembers       Int      @default(4)
+  /// Minutes before a new ORP starts protecting (stops switching it on mid-raid).
+  delayMinutes     Int      @default(10)
+  /// Minutes everyone must be offline before the zone is protected.
+  offlineMinutes   Int      @default(15)
+  blockMonuments   Boolean  @default(true)
+  requiredLevel    Int      @default(0)
+  playersCanDelete Boolean  @default(true)
+  /// Protected (all offline) state.
+  pPvp             Boolean  @default(false)
+  pNpc             Boolean  @default(false)
+  pBuildingDamage  Boolean  @default(false)
+  pBuilding        Boolean  @default(true)
+  pRadiation       Boolean  @default(false)
+  pColor           String   @default("0,255,0")
+  /// Unprotected (someone online) state.
+  uPvp             Boolean  @default(true)
+  uNpc             Boolean  @default(true)
+  uBuildingDamage  Boolean  @default(true)
+  uBuilding        Boolean  @default(true)
+  uRadiation       Boolean  @default(false)
+  uColor           String   @default("255,0,0")
+  updatedAt        DateTime @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// A player's ORP zone around their base.
+model OrpZone {
+  id             String   @id @default(cuid())
+  serverId       String
+  /// Name of the zone in game, e.g. "ORP-k3j9x2". Unique per server.
+  zoneName       String
+  ownerKey       String
+  ownerTag       String
+  ownerDiscordId String?
+  /// Lower-case gamertags (owner included).
+  members        String[]
+  x              Float
+  y              Float    @default(0)
+  z              Float
+  state          String   @default("pending") /// pending | protected | unprotected | removed
+  activeAt       DateTime
+  stateAt        DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, zoneName])
+  @@index([serverId, state])
+}
+
+/// A Rust Console server proved to be controlled by a KOBA user (RCON code check). Needed to sell kits.
+model ServerClaim {
+  id              String    @id @default(cuid())
+  ownerId         String /// Discord user id
+  host            String
+  rconPort        Int
+  /// AES-256-GCM, only after the claim is verified.
+  rconPasswordEnc String?
+  hostname        String    @default("")
+  /// One-time code shown in game chat; hashed.
+  codeHash        String?
+  codeExpires     DateTime?
+  attempts        Int       @default(0)
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  listings MarketListing[]
+
+  @@unique([host, rconPort, ownerId])
+  @@index([ownerId])
+}
+
+/// A seller on the public marketplace (one per Discord user). Paid out through Stripe Connect.
+model MarketSeller {
+  id              String   @id /// Discord user id
+  handle          String   @unique /// shop handle for @tags, lower-case
+  name            String
+  stripeAccountId String?  @unique
+  payoutsEnabled  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  listings MarketListing[]
+}
+
+/// A kit for sale on the public marketplace.
+model MarketListing {
+  id          String   @id @default(cuid())
+  sellerId    String
+  claimId     String
+  title       String
+  description String   @default("")
+  kitName     String
+  /// [{ shortname, amount, condition, container }]
+  items       Json
+  priceCents  Int
+  currency    String   @default("usd")
+  hashtags    String[] @default([])
+  status      String   @default("live") /// live | hidden | removed
+  sales       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  seller MarketSeller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  claim  ServerClaim   @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  tags   MarketTag[]
+  orders MarketOrder[]
+
+  @@index([status])
+  @@index([hashtags], type: Gin)
+}
+
+/// @user, @shop or @clan tagged on a listing.
+model MarketTag {
+  id        String  @id @default(cuid())
+  listingId String
+  kind      String /// user | shop | clan
+  handle    String
+  /// The tagged person removed it.
+  removed   Boolean @default(false)
+
+  listing MarketListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, kind, handle])
+  @@index([kind, handle])
+}
+
+/// A real-money order paid through Stripe Checkout.
+model MarketOrder {
+  id                  String    @id @default(cuid())
+  listingId           String
+  gamertag            String
+  amountCents         Int
+  feeCents            Int
+  currency            String
+  stripeSessionId     String?   @unique
+  stripePaymentIntent String?
+  status              String    @default("pending") /// pending | paid | delivered | failed | refunded
+  attempts            Int       @default(0)
+  lastError           String?
+  createdAt           DateTime  @default(now())
+  deliveredAt         DateTime?
+
+  listing MarketListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+/// One engagement signal for the ranking engine. Unique per actor, thing, kind and day.
+model RankSignal {
+  id         String   @id @default(cuid())
+  entityType String /// listing | server | rivals | lfg | clan
+  entityId   String
+  actorKey   String /// hashed user id, or hashed network for visitors
+  netKey     String /// hashed /24 or /64 network
+  kind       String /// view | click | save | purchase | join | rating | report | refund
+  value      Float    @default(1)
+  weight     Float    @default(1)
+  day        String /// YYYY-MM-DD
+  createdAt  DateTime @default(now())
+
+  @@unique([entityType, entityId, actorKey, kind, day])
+  @@index([entityType, entityId, createdAt])
+  @@index([actorKey, createdAt])
+}
+
+/// The stored rank score, recomputed every few minutes.
+model RankScore {
+  entityType String
+  entityId   String
+  score      Float
+  quality    Float    @default(0)
+  engagement Float    @default(0)
+  held       Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  @@id([entityType, entityId])
+  @@index([entityType, held, score])
+}
+
+/// Rendered messages waiting for the bot to send (in game over RCON, and to Discord).
+model MessageOutbox {
+  id        String    @id @default(cuid())
+  guildId   String
+  key       String
+  /// Empty = every enabled server in the guild.
+  serverIds String[]  @default([])
+  /// Full console command (global.say …) or null.
+  ingame    String?
+  channelId String?
+  /// RenderedEmbed or null.
+  embed     Json?
+  attempts  Int       @default(0)
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([sentAt, createdAt])
 }

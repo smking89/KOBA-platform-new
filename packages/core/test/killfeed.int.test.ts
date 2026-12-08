@@ -46,14 +46,25 @@ run("killfeed", async () => {
     expect((await recordKill({ guildId, serverId, kill: kill("Bob", "Alice") })).message).toBeNull();
   });
 
-  it("sends a styled in-game line, a welcome and timed announcements", async () => {
-    const { welcomeCommand, dueAnnouncements, parseJoinLine } = await import("../src/ingame");
-    await prisma.inGameSetting.create({ data: { guildId, killfeedInGame: true, killfeedTemplate: "<#FF0000>{KillerPlayerName}</color> > {VictimPlayerName}", welcomeEnabled: true, welcomeMessage: "<b>Hi {PlayerName}</b>" } });
+  it("sends a styled in-game line, join messages and timed announcements", async () => {
+    const { recordPresence, dueAnnouncements, parseJoinLine, parseLeaveLine } = await import("../src/ingame");
+    const { saveMessage, claimOutbox } = await import("../src/messages");
+    await prisma.inGameSetting.create({ data: { guildId, killfeedInGame: true, killfeedTemplate: "<#FF0000>{KillerPlayerName}</color> > {VictimPlayerName}"} });
     const r = await recordKill({ guildId, serverId, kill: kill("<b>Bob", "Alice") });
     expect(r.inGame).toBe("<#FF0000>Bob</color> > Alice");
     expect(r.message).toBeNull();
     expect(parseJoinLine("Kova_US[76561198000000000] joined the server")).toBe("Kova_US");
-    expect(await welcomeCommand(guildId, "Kova<size=90>")).toBe('global.say "<b>Hi Kova</b>"');
+    expect(parseLeaveLine("Kova_US left the server")).toBe("Kova_US");
+    const embed = { title: "Hi", description: "**{PlayerName}** 🔥", color: "#22C55E", fields: [], thumbnail: "none", image: "", footer: "" };
+    expect(await saveMessage(guildId, "player.join", { ingameEnabled: true, ingameTemplate: "<b>Hi {PlayerName}</b> 🔥", discordEnabled: false, channelId: null, embed })).toMatch(/emojis/);
+    expect(await saveMessage(guildId, "player.join", { ingameEnabled: true, ingameTemplate: "<b>Hi {PlayerName}</b>", discordEnabled: true, channelId: "123456789012345678", embed })).toBeNull();
+    await claimOutbox(100);
+    expect(await recordPresence(serverId, "Kova<size=90>😀", true)).toBe(true);
+    const sent = (await claimOutbox(100)).filter((m) => m.guildId === guildId);
+    const join = sent.find((m) => m.key === "player.join");
+    expect(join?.ingame).toBe('global.say "<b>Hi Kova</b>"');
+    expect((join?.embed as { description: string }).description).toBe("**Kova<size=90\\>😀** 🔥");
+    expect(await recordPresence(serverId, "Kova<size=90>😀", false)).toBe(false);
     await prisma.announcement.create({ data: { guildId, message: "Raid night at 8", everyMinutes: 30 } });
     const now = new Date();
     expect((await dueAnnouncements(now)).filter((d) => d.serverId === serverId)).toHaveLength(1);

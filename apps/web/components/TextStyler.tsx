@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Ref } from "react";
 import { GRADIENT_PRESETS, INGAME_MAX_CHARS, lengthCheck, previewRuns, styleText, visibleText, type TextStyle } from "@kobabot/core/rich-text";
 import { Icon } from "./Icon";
 
@@ -141,12 +141,32 @@ export function TextStyler({ initial = "Welcome To KOBA", onUse }: { initial?: s
  * A message box for anything the bot says in game: type plain or styled text, see it as players
  * will, and open the styler with "Style text".
  */
-export function StyledTextField({ name, defaultValue, placeholder, hint }: { name: string; defaultValue: string; placeholder?: string; hint?: string }) {
-  const [value, setValue] = useState(defaultValue);
+export function StyledTextField({
+  name,
+  defaultValue = "",
+  placeholder,
+  hint,
+  value: controlled,
+  onChange,
+  onFocus,
+  textareaRef,
+}: {
+  name?: string;
+  defaultValue?: string;
+  placeholder?: string;
+  hint?: string;
+  value?: string;
+  onChange?: (v: string) => void;
+  onFocus?: () => void;
+  textareaRef?: Ref<HTMLTextAreaElement>;
+}) {
+  const [own, setOwn] = useState(defaultValue);
+  const value = controlled ?? own;
+  const setValue = (v: string) => (onChange ? onChange(v) : setOwn(v));
   const [open, setOpen] = useState(false);
   return (
     <div className="space-y-2">
-      <textarea name={name} value={value} onChange={(e) => setValue(e.target.value)} rows={2} maxLength={2000} placeholder={placeholder} className="field font-mono text-sm" />
+      <textarea ref={textareaRef} name={name} value={value} onChange={(e) => setValue(e.target.value)} onFocus={onFocus} rows={2} maxLength={2000} placeholder={placeholder} className="field font-mono text-sm" />
       {hint ? <p className="text-xs text-muted">{hint}</p> : null}
       <GamePreview styled={value} />
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -4,6 +4,7 @@ import { requireGuild } from "@/lib/session";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { KillfeedEditor } from "@/components/KillfeedEditor";
+import { StyledTextField } from "@/components/TextStyler";
 import { saveKillfeed } from "../setup-actions";
 
 export const metadata = { title: "Killfeed" };
@@ -12,8 +13,9 @@ export default async function Killfeed({ params, searchParams }: { params: Promi
   const { guildId } = await params;
   const { saved, error } = await searchParams;
   await requireGuild(guildId);
-  const [s, channels, currencies, recent] = await Promise.all([
+  const [s, inGame, channels, currencies, recent] = await Promise.all([
     prisma.killfeedSetting.findUnique({ where: { guildId } }),
+    prisma.inGameSetting.findUnique({ where: { guildId } }),
     getTextChannels(guildId),
     prisma.currency.findMany({ where: { guildId, archived: false }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     prisma.killEvent.findMany({ where: { guildId }, orderBy: { createdAt: "desc" }, take: 5 }),
@@ -57,6 +59,13 @@ export default async function Killfeed({ params, searchParams }: { params: Promi
           <h2 className="font-display text-lg font-bold title-shadow">PvE message</h2>
           <p className="text-sm text-soft">Used instead of the PvP messages when an NPC or animal is involved.</p>
           <KillfeedEditor name="pveTemplate" label="PvE message" max={1} initial={[s?.pveTemplate || DEFAULT_PVE_TEMPLATE]} />
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="font-display text-lg font-bold title-shadow">In-game killfeed</h2>
+          <p className="text-sm text-soft">A line in Rust Console chat for every PvP kill. Colours and gradients work, emojis don&apos;t.</p>
+          <Toggle name="killfeedInGame" label="Show PvP kills in game chat" defaultChecked={inGame?.killfeedInGame ?? false} />
+          <StyledTextField name="killfeedTemplate" defaultValue={inGame?.killfeedTemplate ?? "{KillerPlayerName} killed {VictimPlayerName}"} hint="Same placeholders as the Discord messages, like {KillerKobaScore} or {Distance}." />
         </section>
 
         <section className="card space-y-4">
