@@ -28,6 +28,7 @@ export * from "./zones";
 export * from "./kits";
 export * from "./tools";
 export * from "./modules";
+export * from "./map-render";
 export * from "./kit-rcon";
 export * from "./stripe";
 export * from "./market";
