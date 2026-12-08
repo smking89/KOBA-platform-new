@@ -61,8 +61,8 @@ export function GuildTabBar({ guildId }: { guildId: string }) {
               aria-current={on ? "page" : undefined}
               className={`relative flex flex-col items-center font-display text-[11.5px] font-bold ${on ? "text-koba-red" : "text-koba-gold"}`}
             >
-              <span className={`-mt-7 grid size-[52px] place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
-                <TabIcon name={l.icon as TabIconName} active={on} edge={on ? 20 : 17} />
+              <span className={`-mt-[30px] grid size-14 place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
+                <TabIcon name={l.icon as TabIconName} active={on} edge={on ? 22 : 19} />
               </span>
               {l.label}
             </Link>
