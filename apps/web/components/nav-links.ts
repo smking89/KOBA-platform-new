@@ -6,6 +6,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/shops", label: "Shops", icon: "shops", tab: true },
   { href: "/currencies", label: "Money", icon: "money", tab: true },
   { href: "/purchases", label: "Sales", icon: "sales", tab: true },
+  { href: "/public-page", label: "Public page", icon: "picture", hint: "Avatar, banner, about and social links" },
   { href: "/servers", label: "Servers", icon: "servers", hint: "Connect your RCE servers" },
   { href: "/items", label: "Items", icon: "items", hint: "Hide, rename or add items" },
   { href: "/games", label: "Games", icon: "games", hint: "Bets, limits, channels and your own art" },

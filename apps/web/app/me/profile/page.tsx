@@ -1,0 +1,19 @@
+import { ensureProfile } from "@kobabot/core";
+import { PublicShell } from "@/components/PublicShell";
+import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { requireSession } from "@/lib/session";
+
+export const metadata = { title: "My public page" };
+
+/** A player's own public page: avatar, banner, about and social links. */
+export default async function MyProfile({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const q = await searchParams;
+  const s = await requireSession("/me/profile");
+  const p = await ensureProfile("player", s.userId, s.username);
+  return (
+    <PublicShell>
+      <h1 className="mb-4 font-display text-2xl font-bold uppercase">My public page</h1>
+      <ProfileEditor p={p} kind="player" ownerKey={s.userId} saved={q.saved} error={q.error} fallbackAvatar={s.avatar?.replace("size=64", "size=256")} />
+    </PublicShell>
+  );
+}

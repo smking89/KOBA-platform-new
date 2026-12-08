@@ -67,6 +67,27 @@ In Discord run \`/panel player\` and \`/panel shop\` in the channels you want. P
 
 A gamertag can be linked to one Discord member per server. Staff can fix a wrong link from the staff panel.`,
       },
+      {
+        slug: "public-pages",
+        title: "Public pages",
+        summary: "Pages for players, servers and clans with your own avatar, banner and social links.",
+        keywords: "profile page avatar banner gif socials links twitch kick youtube tiktok",
+        body: `Every player, server and clan can have a public page with an avatar, a banner, an about text and social links.
+
+## Where to edit
+- Players: [My public page](/me/profile). Your page is at koba.games/p/your-name.
+- Servers: dashboard, **Public page**. Your page is at koba.games/s/your-server and shows your game servers with their live maps.
+- Clans: from the clan page when clans arrive.
+
+## Pictures
+- Avatars: JPEG, PNG or GIF, at least 128 x 128 pixels, at most 4096 x 4096 and 4 MB. Shown square.
+- Banners: JPEG, PNG or GIF, at least 960 x 240 pixels, at most 6000 x 6000 and 8 MB. Shown 3:1, so wide pictures fit best.
+- Animated GIFs stay animated (up to 200 frames). WebP works too.
+- Every picture is virus-scanned and redrawn by KOBA before it shows.
+
+## Social links
+X, Kick, Twitch, TikTok, YouTube, Instagram, Snapchat, Facebook, Discord and a website. Paste a full link or just your name. Each one shows its real logo on your page.`,
+      },
     ],
   },
   {

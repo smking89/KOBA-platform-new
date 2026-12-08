@@ -1177,3 +1177,27 @@ model DevAudit {
 
   @@index([appId, createdAt])
 }
+
+/// A public page for a player, a server (Discord guild) or a clan: avatar, banner, about and social links.
+model PublicProfile {
+  id         String   @id @default(cuid())
+  /// "player", "server" or "clan"
+  kind       String
+  /// Player: Discord user id. Server: guild id. Clan: clan id.
+  ownerKey   String
+  slug       String   @unique
+  name       String
+  about      String   @default("")
+  /// Redrawn WebP (animated if the upload was an animated GIF).
+  avatar     Bytes?
+  avatarSha  String?
+  banner     Bytes?
+  bannerSha  String?
+  /// { x, kick, twitch, tiktok, youtube, instagram, snapchat, facebook, discord, website }: full https links.
+  socials    Json     @default("{}")
+  published  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([kind, ownerKey])
+}

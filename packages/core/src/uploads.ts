@@ -37,8 +37,18 @@ export const UPLOAD_LIMITS = {
   perUserPerHour: 30,
 } as const;
 
-export type FileType = "png" | "jpeg" | "webp" | "svg" | "zip" | "json";
-export type UploadKind = "json" | "image" | "image-zip" | "map";
+export type FileType = "png" | "jpeg" | "webp" | "gif" | "svg" | "zip" | "json";
+export type UploadKind = "json" | "image" | "image-zip" | "map" | "avatar" | "banner";
+
+/**
+ * Public page pictures (players, servers, clans). JPEG, PNG and GIF (animated GIFs stay animated), plus WebP.
+ * Each is redrawn to a fixed size: avatars square, banners 3:1. Animated ones become animated WebP.
+ */
+export const PROFILE_MEDIA = {
+  avatar: { label: "Avatar", maxBytes: 4 * 1024 * 1024, minW: 128, minH: 128, maxSide: 4096, outW: 512, outH: 512 },
+  banner: { label: "Banner", maxBytes: 8 * 1024 * 1024, minW: 960, minH: 240, maxSide: 6000, outW: 1500, outH: 500 },
+  maxFrames: 200,
+} as const;
 
 export interface UploadContext {
   /** null for uploads not tied to a Discord server (marketplace covers). */
@@ -54,7 +64,8 @@ export type CheckedUpload =
   | { kind: "json"; value: unknown; sha256: string }
   | { kind: "image"; png: Buffer; width: number; height: number; sha256: string }
   | { kind: "map"; webp: Buffer; width: number; height: number; sha256: string }
-  | { kind: "image-zip"; images: { name: string; png: Buffer; width: number; height: number }[]; sha256: string };
+  | { kind: "image-zip"; images: { name: string; png: Buffer; width: number; height: number }[]; sha256: string }
+  | { kind: "avatar" | "banner"; webp: Buffer; width: number; height: number; animated: boolean; sha256: string };
 
 class Rejected extends Error {}
 
@@ -65,6 +76,7 @@ export function sniffType(b: Uint8Array): FileType | null {
   if (startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
   if (startsWith(b, [0xff, 0xd8, 0xff])) return "jpeg";
   if (startsWith(b, [0x52, 0x49, 0x46, 0x46]) && startsWith(b, [0x57, 0x45, 0x42, 0x50], 8)) return "webp";
+  if (startsWith(b, [0x47, 0x49, 0x46, 0x38])) return "gif";
   if (startsWith(b, [0x50, 0x4b, 0x03, 0x04]) || startsWith(b, [0x50, 0x4b, 0x05, 0x06])) return "zip";
   // Text types: look at the start, skipping a byte-order mark and white space.
   const head = Buffer.from(b.subarray(0, 1024)).toString("utf8").replace(/^﻿/, "").trimStart();
@@ -78,6 +90,8 @@ const ALLOWED: Record<UploadKind, FileType[]> = {
   image: ["png", "jpeg", "webp", "svg"],
   "image-zip": ["zip"],
   map: ["png", "jpeg", "webp"],
+  avatar: ["png", "jpeg", "gif", "webp"],
+  banner: ["png", "jpeg", "gif", "webp"],
 };
 
 async function scan(bytes: Uint8Array, what: string) {
@@ -136,6 +150,34 @@ async function redrawMap(bytes: Uint8Array): Promise<{ webp: Buffer; width: numb
     return { webp: data, width: info.width, height: info.height };
   } catch {
     throw new Rejected("That map picture is damaged or too large to open.");
+  }
+}
+
+/** Checks a public page picture's size, then redraws it at its fixed size. Animated GIFs stay animated (as WebP). */
+async function redrawProfile(bytes: Uint8Array, kind: "avatar" | "banner"): Promise<{ webp: Buffer; width: number; height: number; animated: boolean }> {
+  const rule = PROFILE_MEDIA[kind];
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>;
+  try {
+    meta = await sharp(Buffer.from(bytes), { limitInputPixels: rule.maxSide * rule.maxSide, failOn: "error", animated: true }).metadata();
+  } catch {
+    throw new Rejected(`That ${rule.label.toLowerCase()} is damaged or too large to open.`);
+  }
+  const frames = meta.pages ?? 1;
+  const w = meta.width ?? 0;
+  const h = meta.pageHeight ?? meta.height ?? 0;
+  if (w < rule.minW || h < rule.minH) throw new Rejected(`${rule.label}s must be at least ${rule.minW} x ${rule.minH} pixels. This one is ${w} x ${h}.`);
+  if (w > rule.maxSide || h > rule.maxSide) throw new Rejected(`${rule.label}s can be at most ${rule.maxSide} pixels on a side.`);
+  if (frames > PROFILE_MEDIA.maxFrames) throw new Rejected(`Animated ${rule.label.toLowerCase()}s can have at most ${PROFILE_MEDIA.maxFrames} frames.`);
+  const animated = frames > 1;
+  try {
+    const { data, info } = await sharp(Buffer.from(bytes), { limitInputPixels: rule.maxSide * rule.maxSide * Math.min(frames, PROFILE_MEDIA.maxFrames), failOn: "error", animated })
+      .rotate()
+      .resize({ width: rule.outW, height: rule.outH, fit: "cover", position: "attention" })
+      .webp({ quality: 82, effort: 4 })
+      .toBuffer({ resolveWithObject: true });
+    return { webp: data, width: info.width, height: info.pageHeight ?? info.height, animated };
+  } catch {
+    throw new Rejected(`That ${rule.label.toLowerCase()} couldn't be redrawn.`);
   }
 }
 
@@ -236,11 +278,12 @@ export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: U
   if (recent >= UPLOAD_LIMITS.perUserPerHour) throw new UserError("upload_rate", "You've uploaded a lot of files this hour. Try again later.");
 
   try {
-    const cap = kind === "json" ? (ctx.purpose === "backup" ? UPLOAD_LIMITS.backupBytes : UPLOAD_LIMITS.jsonBytes) : kind === "image" ? UPLOAD_LIMITS.imageBytes : kind === "map" ? UPLOAD_LIMITS.mapBytes : UPLOAD_LIMITS.zipBytes;
+    const cap =
+      kind === "json" ? (ctx.purpose === "backup" ? UPLOAD_LIMITS.backupBytes : UPLOAD_LIMITS.jsonBytes) : kind === "image" ? UPLOAD_LIMITS.imageBytes : kind === "map" ? UPLOAD_LIMITS.mapBytes : kind === "avatar" || kind === "banner" ? PROFILE_MEDIA[kind].maxBytes : UPLOAD_LIMITS.zipBytes;
     if (bytes.length === 0) throw new Rejected("The file is empty.");
     if (bytes.length > cap) throw new Rejected(`The file is too big (${Math.round(cap / 1024)} KB max).`);
     const type = sniffType(bytes);
-    if (!type || !ALLOWED[kind].includes(type)) throw new Rejected(kind === "json" ? "That isn't a KOBAbot file." : kind === "image" ? "Only PNG, JPEG, WebP or SVG pictures are allowed." : kind === "map" ? "Only PNG, JPEG or WebP maps are allowed." : "Only a .zip of pictures is allowed.");
+    if (!type || !ALLOWED[kind].includes(type)) throw new Rejected(kind === "json" ? "That isn't a KOBAbot file." : kind === "image" ? "Only PNG, JPEG, WebP or SVG pictures are allowed." : kind === "map" ? "Only PNG, JPEG or WebP maps are allowed." : kind === "avatar" || kind === "banner" ? "Only JPEG, PNG, GIF or WebP pictures are allowed." : "Only a .zip of pictures is allowed.");
     await scan(bytes, "The file");
 
     let result: CheckedUpload;
@@ -256,6 +299,8 @@ export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: U
       result = { kind, ...(await redraw(bytes, type)), sha256 };
     } else if (kind === "map") {
       result = { kind, ...(await redrawMap(bytes)), sha256 };
+    } else if (kind === "avatar" || kind === "banner") {
+      result = { kind, ...(await redrawProfile(bytes, kind)), sha256 };
     } else {
       const images = [];
       for (const entry of unpackZip(bytes)) {
