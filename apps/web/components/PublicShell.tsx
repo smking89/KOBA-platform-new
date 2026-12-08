@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
 import { Icon, type IconName } from "./Icon";
+import { TabIcon, type TabIconName } from "./TabIcon";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/market", label: "Market", icon: "market" },
-  { href: "/kits", label: "Kit builder", icon: "kit" },
-  { href: "/maps", label: "Maps", icon: "map" },
-  { href: "/tools", label: "Tools", icon: "toolbox" },
+const NAV: { href: string; label: string; short: string; icon: IconName; tab: TabIconName }[] = [
+  { href: "/market", label: "Market", short: "Market", icon: "market", tab: "market" },
+  { href: "/kits", label: "Kit builder", short: "Kits", icon: "kit", tab: "kit" },
+  { href: "/maps", label: "Maps", short: "Maps", icon: "map", tab: "map" },
+  { href: "/tools", label: "Tools", short: "Tools", icon: "toolbox", tab: "tools" },
 ];
 
 /** Header and footer for the public KOBA pages (no login needed). */
@@ -20,7 +21,7 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
           <Link href="/" aria-label="KOBA home" className="shrink-0">
             <Image src="/flame.png" alt="" width={32} height={32} />
           </Link>
-          <nav className="flex flex-1 items-center gap-1 overflow-x-auto" aria-label="KOBA">
+          <nav className="hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="KOBA">
             {NAV.map((n) => {
               const on = active === n.href;
               return (
@@ -34,7 +35,23 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-4 pt-4 pb-10 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>{children}</main>
-      <Footer />
+      <div className="pb-24 md:pb-0">
+        <Footer />
+      </div>
+      {/* Phones: the Rivals-style tab bar with shiny icon shapes lifted above the bar. */}
+      <nav aria-label="KOBA" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+        {NAV.map((n) => {
+          const on = active === n.href;
+          return (
+            <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center font-display text-[11.5px] font-bold ${on ? "text-koba-red" : "text-koba-gold"}`}>
+              <span className={`-mt-7 grid size-[52px] place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
+                <TabIcon name={n.tab} active={on} edge={on ? 20 : 17} />
+              </span>
+              {n.short}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

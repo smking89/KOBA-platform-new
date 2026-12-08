@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 import { LINKS } from "./nav-links";
+import { TabIcon, type TabIconName } from "./TabIcon";
 
 const TABS = [...LINKS.filter((l) => l.tab), { href: "/more", label: "More", icon: "more" as IconName }];
 const MORE = LINKS.filter((l) => !l.tab).map((l) => l.href);
@@ -33,20 +34,24 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           ))}
         </nav>
       </aside>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-tabbar pt-1 pb-[env(safe-area-inset-bottom)] md:hidden">
-        {TABS.map((l) => (
-          <Link
-            key={l.href}
-            href={base + l.href}
-            aria-current={active(l.href) ? "page" : undefined}
-            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 font-display text-[11.5px] font-bold ${
-              active(l.href) ? "text-koba-red" : "text-koba-gold"
-            }`}
-          >
-            <Icon name={l.icon} active={active(l.href)} size={26} className={active(l.href) ? undefined : "text-white"} />
-            {l.label}
-          </Link>
-        ))}
+      {/* Phones: the Rivals-style tab bar. Each tab is its shiny icon shape, lifted above the bar. */}
+      <nav aria-label="Server" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+        {TABS.map((l) => {
+          const on = active(l.href);
+          return (
+            <Link
+              key={l.href}
+              href={base + l.href}
+              aria-current={on ? "page" : undefined}
+              className={`relative flex flex-col items-center font-display text-[11.5px] font-bold ${on ? "text-koba-red" : "text-koba-gold"}`}
+            >
+              <span className={`-mt-7 grid size-[52px] place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
+                <TabIcon name={l.icon as TabIconName} active={on} edge={on ? 20 : 17} />
+              </span>
+              {l.label}
+            </Link>
+          );
+        })}
       </nav>
     </>
   );

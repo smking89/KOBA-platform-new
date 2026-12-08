@@ -1,0 +1,92 @@
+/**
+ * Bottom tab bar icons in the KOBA Rivals style: each icon is a solid, shiny shape (gold, or red for the open tab)
+ * with a dark edge, a shine across the top and its details cut in. It sits lifted above the bar, and the bar's top
+ * line rises to trace around it. KOBA's own shapes, drawn on a 24-unit grid.
+ */
+
+export type TabIconName = "home" | "shops" | "money" | "sales" | "more" | "market" | "kit" | "map" | "tools";
+
+const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number, number, number][] }> = {
+  home: {
+    body: "M12 2.4 22.2 10.5c.5.4.3 1.2-.4 1.2H20V21a1 1 0 0 1-1 1h-4.5v-6.2h-5V22H5a1 1 0 0 1-1-1v-9.3H2.2c-.7 0-.9-.8-.4-1.2Z",
+  },
+  shops: {
+    body: "M4 2.5h16l2.4 5.8c.6 1.6-.5 3.3-2.3 3.4V21a1 1 0 0 1-1 1H4.9a1 1 0 0 1-1-1v-9.3c-1.8-.1-2.9-1.8-2.3-3.4Z",
+    lines: "M2 8.6h20M8 8.6 9 2.8M16 8.6 15 2.8M10 22v-5.5h4V22",
+  },
+  money: {
+    body: "M12 2c5 0 9 1.7 9 4v3.2c0 2.3-4 4-9 4s-9-1.7-9-4V6c0-2.3 4-4 9-4Zm-9 11.2c2 1.5 5.4 2.3 9 2.3s7-.8 9-2.3V18c0 2.3-4 4-9 4s-9-1.7-9-4Z",
+    lines: "M3.8 6.6c1.8 1.4 4.9 2.1 8.2 2.1s6.4-.7 8.2-2.1",
+  },
+  sales: {
+    body: "M5.2 2h13.6c.7 0 1.2.5 1.2 1.2V22l-2.7-1.8-2.6 1.8-2.7-1.8-2.7 1.8-2.6-1.8L4 22V3.2C4 2.5 4.5 2 5.2 2Z",
+    lines: "M8 7.2h8M8 11h8M8 14.8h4.6",
+  },
+  more: {
+    body: "M3 4.2C3 3.5 3.5 3 4.2 3h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H4.2C3.5 11 3 10.5 3 9.8Zm10 0c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2h-5.6c-.7 0-1.2-.5-1.2-1.2Zm-10 10c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H4.2C3.5 21 3 20.5 3 19.8Zm10 0c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2h-5.6c-.7 0-1.2-.5-1.2-1.2Z",
+  },
+  market: {
+    body: "M8 7.2V6.4a4 4 0 0 1 8 0v.8h3a1.2 1.2 0 0 1 1.2 1.1l1.1 12.4c.1.7-.5 1.3-1.2 1.3H3.9c-.7 0-1.3-.6-1.2-1.3L3.8 8.3A1.2 1.2 0 0 1 5 7.2Zm2.2 0h3.6v-.8a1.8 1.8 0 0 0-3.6 0Z",
+    dots: [[8.6, 11, 1], [15.4, 11, 1]],
+  },
+  kit: {
+    body: "M9.2 2.4h5.6c.5 0 .9.4.9.9v1.8A6 6 0 0 1 20 11v8.8a2.2 2.2 0 0 1-2.2 2.2H6.2A2.2 2.2 0 0 1 4 19.8V11a6 6 0 0 1 4.3-5.9V3.3c0-.5.4-.9.9-.9Zm1.2 1.8v.6h3.2v-.6Z",
+    lines: "M8 14.2h8v4.6H8ZM10.5 14.2v-1.4h3v1.4",
+  },
+  map: {
+    body: "M2 5.2c0-.5.3-.9.7-1L8.6 2l6.8 2.4L20.6 2.4c.7-.3 1.4.2 1.4 1v15.4c0 .5-.3.9-.7 1L15.4 22l-6.8-2.4-5.2 2c-.7.3-1.4-.2-1.4-1Z",
+    lines: "M8.6 2.4v17M15.4 4.6V21.6",
+  },
+  tools: {
+    body: "M9 3h6c.6 0 1 .4 1 1v2h4.2c1 0 1.8.8 1.8 1.8v11.4c0 1-.8 1.8-1.8 1.8H3.8c-1 0-1.8-.8-1.8-1.8V7.8C2 6.8 2.8 6 3.8 6H8V4c0-.6.4-1 1-1Zm1 1.8V6h4V4.8Z",
+    lines: "M2.4 12.6h19.2M10 12.6v2.6h4v-2.6",
+  },
+};
+
+const FILL = {
+  idle: { stops: ["#ffe68f", "#ffc531", "#e98b00"], cut: "#5a2a00" },
+  active: { stops: ["#ff8a7e", "#f80801", "#a30400"], cut: "#4a0000" },
+};
+const BAR = { fill: "#0a0f26", line: "#25336b" };
+const PAD = 4.5;
+const VIEW = 24 + PAD * 2;
+const GAP = 2.8;
+
+/** `edge`: pixels from the icon's top where the bar starts; above it, the bar's line traces the icon. */
+export function TabIcon({ name, active, size = 52, edge }: { name: TabIconName; active: boolean; size?: number; edge?: number }) {
+  const icon = SHAPES[name];
+  const look = active ? FILL.active : FILL.idle;
+  const id = `tab-${name}-${active ? "on" : "off"}`;
+  const unit = VIEW / size;
+  const cut = edge === undefined ? 0 : Math.min(1, Math.max(0, (edge * unit) / VIEW));
+  return (
+    <svg viewBox={`${-PAD} ${-PAD} ${VIEW} ${VIEW}`} width={size} height={size} aria-hidden overflow="visible">
+      <defs>
+        <linearGradient id={`f-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={look.stops[0]} />
+          <stop offset="0.5" stopColor={look.stops[1]} />
+          <stop offset="1" stopColor={look.stops[2]} />
+        </linearGradient>
+        <linearGradient id={`r-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1={-PAD} x2="0" y2={24 + PAD}>
+          <stop offset="0" stopColor={BAR.line} />
+          <stop offset={cut} stopColor={BAR.line} />
+          <stop offset={cut} stopColor={BAR.line} stopOpacity={0} />
+          <stop offset="1" stopColor={BAR.line} stopOpacity={0} />
+        </linearGradient>
+        <clipPath id={`c-${id}`}>
+          <path d={icon.body} clipRule="evenodd" />
+        </clipPath>
+      </defs>
+      {edge !== undefined ? (
+        <>
+          <path d={icon.body} fill={`url(#r-${id})`} stroke={`url(#r-${id})`} strokeWidth={GAP * 2 + 2.2 * unit} strokeLinejoin="round" />
+          <path d={icon.body} fill={BAR.fill} stroke={BAR.fill} strokeWidth={GAP * 2} strokeLinejoin="round" />
+        </>
+      ) : null}
+      <path d={icon.body} fillRule="evenodd" fill={`url(#f-${id})`} stroke="#160a24" strokeWidth={1.5} strokeLinejoin="round" />
+      <rect x="-1" y="-1" width="26" height="9.5" fill="rgba(255,255,255,0.3)" clipPath={`url(#c-${id})`} />
+      {icon.lines ? <path d={icon.lines} fill="none" stroke={look.cut} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" clipPath={`url(#c-${id})`} /> : null}
+      {icon.dots?.map(([cx, cy, r]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} fill={look.cut} />)}
+    </svg>
+  );
+}
