@@ -3,7 +3,8 @@ import { prisma } from "@kobabot/core";
 import { MapsShell } from "@/components/maps/MapsShell";
 
 export const metadata = { title: "Servers · KOBA Maps" };
-export const revalidate = 300;
+// Reads the database, so it renders on request (the Docker build has no database).
+export const dynamic = "force-dynamic";
 
 /** KOBA servers that shared their current map. */
 export default async function Servers() {
