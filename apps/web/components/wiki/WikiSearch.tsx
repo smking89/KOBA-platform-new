@@ -27,7 +27,7 @@ export function WikiSearch({ index }: { index: WikiHit[] }) {
   }, [q, index]);
   return (
     <div className="space-y-2">
-      <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-[#0d1433] px-4">
+      <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-[#0d1433] px-4 focus-within:border-white/70">
         <Icon name="search" size={20} className="text-white" />
         <input
           type="search"
@@ -35,7 +35,7 @@ export function WikiSearch({ index }: { index: WikiHit[] }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search the wiki: shops, killfeed, seeds…"
           aria-label="Search the wiki"
-          className="w-full bg-transparent py-3 text-base text-white outline-none placeholder:text-muted"
+          className="w-full appearance-none bg-transparent py-3 text-base text-white outline-none focus-visible:outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />
       </label>
       {q.trim() && (
