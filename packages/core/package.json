@@ -17,7 +17,8 @@
     "./modules": "./src/modules.ts",
     "./map-render": "./src/map-render.ts",
     "./map-tools": "./src/map-tools.ts",
-    "./map-mark": "./src/map-mark.ts"
+    "./map-mark": "./src/map-mark.ts",
+    "./developer-catalog": "./src/developer-catalog.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

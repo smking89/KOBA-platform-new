@@ -1,0 +1,157 @@
+/**
+ * What the public KOBA API offers: scopes, webhook events, rate limits and every endpoint.
+ * Browser-safe: the developer portal's docs and "Try it" panels read this, and so do the route checks.
+ */
+
+export const API_VERSION = "v1";
+
+export type ApiScope =
+  | "maps:read"
+  | "catalog:read"
+  | "rankings:read"
+  | "market:read"
+  | "servers:read"
+  | "servers:write"
+  | "events";
+
+export const API_SCOPES: { id: ApiScope; label: string; hint: string; needsOwner: boolean; ownerHint?: string }[] = [
+  { id: "maps:read", label: "Maps", hint: "Render seed maps and read map info.", needsOwner: false },
+  { id: "catalog:read", label: "Item and skin catalog", hint: "Console items, skins and killfeed placeholders.", needsOwner: false },
+  { id: "rankings:read", label: "Rankings", hint: "KOBA Score leaderboards and player rank cards.", needsOwner: false },
+  { id: "market:read", label: "Marketplace", hint: "Live kit listings and hashtags.", needsOwner: false },
+  { id: "servers:read", label: "Servers", hint: "Public server info for servers running KOBAbot.", needsOwner: false },
+  { id: "servers:write", label: "Change a server", hint: "Post in-game announcements. The server owner must approve your app first.", needsOwner: true, ownerHint: "Add in-game announcements to your servers." },
+  { id: "events", label: "Server events", hint: "Webhooks for a server's kills, purchases and more. The server owner must approve your app first.", needsOwner: true, ownerHint: "Get your server's kills and shop purchases as they happen." },
+];
+
+export const OWNER_SCOPES: ApiScope[] = API_SCOPES.filter((s) => s.needsOwner).map((s) => s.id);
+
+/** "Login with KOBA" scopes. */
+export const OAUTH_SCOPES = [
+  { id: "identify", hint: "Your Discord name and picture." },
+  { id: "rank", hint: "Your linked gamertag and KOBA Score." },
+] as const;
+
+export type WebhookEvent = "kill" | "purchase" | "market.order" | "rank.change" | "stream.live" | "server.wipe" | "giveaway.end" | "ping";
+
+export const WEBHOOK_EVENTS: { id: WebhookEvent; label: string; live: boolean; sample: Record<string, unknown> }[] = [
+  { id: "kill", label: "A player killed another player or an NPC", live: true, sample: { serverId: "srv_1", killer: "Kova_US", victim: "Bandit", weapon: "Assault Rifle", distance: 87, pvp: true } },
+  { id: "purchase", label: "Someone bought from a shop", live: true, sample: { purchaseId: "pur_1", gamertag: "Kova_US", item: "Starter kit", price: 500, currency: "Scrap Coins" } },
+  { id: "market.order", label: "One of your marketplace kits was paid for (goes to the seller's own apps)", live: true, sample: { orderId: "ord_1", listingId: "lst_1", gamertag: "Kova_US", amountCents: 499, currency: "usd" } },
+  { id: "rank.change", label: "A player's KOBA Score changed", live: false, sample: { gamertag: "Kova_US", points: 18, score: 1218, tier: "Gold II" } },
+  { id: "stream.live", label: "A linked streamer went live", live: false, sample: { platform: "twitch", channel: "kova_tv", title: "Wipe day!" } },
+  { id: "server.wipe", label: "A server wiped", live: false, sample: { serverId: "srv_1", seed: 1203214132, size: 4000 } },
+  { id: "giveaway.end", label: "A giveaway ended", live: false, sample: { giveawayId: "gw_1", winners: ["Kova_US"] } },
+  { id: "ping", label: "Test event from the portal", live: true, sample: { hello: "from KOBA" } },
+];
+
+export const RATE_LIMITS = {
+  /** Requests a minute per app. */
+  free: 60,
+  pro: 300,
+  max: 1200,
+  /** Calls without a key (the site's own pages) per address. */
+  anonymous: 20,
+} as const;
+
+export type ApiParam = { name: string; in: "path" | "query" | "body"; type: "string" | "number" | "boolean"; required?: boolean; hint: string; example?: string };
+
+export interface ApiEndpoint {
+  id: string;
+  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account";
+  method: "GET" | "POST";
+  path: string;
+  scope: ApiScope | "oauth";
+  summary: string;
+  params: ApiParam[];
+  /** image/png for map renders. */
+  returns?: "json" | "png";
+}
+
+export const API_ENDPOINTS: ApiEndpoint[] = [
+  {
+    id: "maps-render", group: "Maps", method: "GET", path: "/v1/maps/render", scope: "maps:read", returns: "png",
+    summary: "A PNG of a seed drawn by KOBA's own generator. An approximate preview, not the game's exact map.",
+    params: [
+      { name: "seed", in: "query", type: "number", required: true, hint: "1 to 2147483647", example: "1203214132" },
+      { name: "size", in: "query", type: "number", hint: "1000 to 4500, in steps of 500", example: "4000" },
+      { name: "px", in: "query", type: "number", hint: "256 or 512", example: "512" },
+      { name: "style", in: "query", type: "string", hint: "ingame, height, biomes or topo", example: "ingame" },
+      { name: "preset", in: "query", type: "string", hint: "A terrain preset id", example: "default" },
+      { name: "grid", in: "query", type: "boolean", hint: "0 hides the grid", example: "1" },
+    ],
+  },
+  {
+    id: "maps-info", group: "Maps", method: "GET", path: "/v1/maps/info", scope: "maps:read",
+    summary: "Land share, biome mix and example monument spots for a seed.",
+    params: [
+      { name: "seed", in: "query", type: "number", required: true, hint: "1 to 2147483647", example: "1203214132" },
+      { name: "size", in: "query", type: "number", hint: "1000 to 4500", example: "4000" },
+    ],
+  },
+  {
+    id: "items", group: "Catalog", method: "GET", path: "/v1/items", scope: "catalog:read",
+    summary: "Console items with shortnames, categories and picture URLs.",
+    params: [
+      { name: "q", in: "query", type: "string", hint: "Search by name or shortname", example: "rifle" },
+      { name: "category", in: "query", type: "string", hint: "weapons, ammo, tools…", example: "" },
+      { name: "limit", in: "query", type: "number", hint: "1 to 500", example: "20" },
+    ],
+  },
+  {
+    id: "skins", group: "Catalog", method: "GET", path: "/v1/skins", scope: "catalog:read",
+    summary: "Console store skins by item.",
+    params: [
+      { name: "shortname", in: "query", type: "string", hint: "Only skins for this item", example: "rifle.ak" },
+      { name: "limit", in: "query", type: "number", hint: "1 to 500", example: "20" },
+    ],
+  },
+  {
+    id: "killfeed-placeholders", group: "Catalog", method: "GET", path: "/v1/killfeed/placeholders", scope: "catalog:read",
+    summary: "Every killfeed placeholder and condition with a sample value.",
+    params: [],
+  },
+  {
+    id: "rankings", group: "Rankings", method: "GET", path: "/v1/rankings", scope: "rankings:read",
+    summary: "The global KOBA Score leaderboard.",
+    params: [{ name: "limit", in: "query", type: "number", hint: "1 to 100", example: "10" }],
+  },
+  {
+    id: "ranking-player", group: "Rankings", method: "GET", path: "/v1/rankings/{gamertag}", scope: "rankings:read",
+    summary: "One player's rank card: score, tier, level and fights.",
+    params: [{ name: "gamertag", in: "path", type: "string", required: true, hint: "Console gamertag", example: "Kova_US" }],
+  },
+  {
+    id: "market", group: "Marketplace", method: "GET", path: "/v1/market/listings", scope: "market:read",
+    summary: "Live marketplace kits, newest or most sold first.",
+    params: [
+      { name: "q", in: "query", type: "string", hint: "Search text", example: "" },
+      { name: "hashtag", in: "query", type: "string", hint: "Without the #", example: "pvp" },
+      { name: "sort", in: "query", type: "string", hint: "new, top or price", example: "new" },
+      { name: "limit", in: "query", type: "number", hint: "1 to 50", example: "10" },
+    ],
+  },
+  {
+    id: "servers", group: "Servers", method: "GET", path: "/v1/servers/{guildId}", scope: "servers:read",
+    summary: "Public info for a Discord server running KOBAbot and its game servers.",
+    params: [{ name: "guildId", in: "path", type: "string", required: true, hint: "Discord server id", example: "999" }],
+  },
+  {
+    id: "servers-announce", group: "Servers", method: "POST", path: "/v1/servers/{guildId}/announcements", scope: "servers:write",
+    summary: "Add a repeating in-game announcement. The owner must have approved your app.",
+    params: [
+      { name: "guildId", in: "path", type: "string", required: true, hint: "Discord server id", example: "999" },
+      { name: "message", in: "body", type: "string", required: true, hint: "Up to 200 characters, no emojis", example: "Wipe tonight at 7 PM!" },
+      { name: "everyMinutes", in: "body", type: "number", hint: "10 to 1440", example: "60" },
+    ],
+  },
+  {
+    id: "me", group: "Account", method: "GET", path: "/v1/me", scope: "oauth",
+    summary: "The signed-in user, with a \"Login with KOBA\" access token.",
+    params: [],
+  },
+];
+
+export function endpointPath(e: ApiEndpoint, values: Record<string, string>) {
+  return e.path.replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(values[k] ?? ""));
+}

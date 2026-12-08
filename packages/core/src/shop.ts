@@ -1,3 +1,4 @@
+import { emitEvent } from "./developer";
 import type { Prisma, Purchase } from "@prisma/client";
 import { prisma } from "./db";
 import { applyChange, isCurrencyActive } from "./economy";
@@ -66,6 +67,12 @@ export async function purchase(opts: {
   serverId?: string | null;
   now?: Date;
 }): Promise<{ purchase: Purchase; balance: number; item: ShopItemFull }> {
+  const r = await purchaseInner(opts);
+  await emitEvent(r.purchase.guildId, "purchase", { purchaseId: r.purchase.id, discordId: r.purchase.discordId, item: r.item.name, price: r.purchase.price, currencyId: r.purchase.currencyId, serverId: r.purchase.serverId });
+  return r;
+}
+
+async function purchaseInner(opts: Parameters<typeof purchase>[0]): Promise<{ purchase: Purchase; balance: number; item: ShopItemFull }> {
   const now = opts.now ?? new Date();
   return prisma.$transaction(async (tx) => {
     const item = await tx.shopItem.findUnique({

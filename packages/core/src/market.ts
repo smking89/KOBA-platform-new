@@ -1,3 +1,4 @@
+import { emitSellerEvent } from "./developer";
 import { checkUpload } from "./uploads";
 import { createHash, randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -272,7 +273,9 @@ export async function markCheckoutPaid(sessionId: string, paymentIntent: string 
   const c = await prisma.marketCheckout.findUnique({ where: { stripeSessionId: sessionId } });
   if (!c) return [];
   await prisma.marketOrder.updateMany({ where: { checkoutId: c.id, status: "pending" }, data: { status: "paid", stripePaymentIntent: paymentIntent } });
-  return prisma.marketOrder.findMany({ where: { checkoutId: c.id, status: "paid" }, select: { id: true } });
+  const paid = await prisma.marketOrder.findMany({ where: { checkoutId: c.id, status: "paid" }, include: { listing: { select: { sellerId: true } } } });
+  for (const o of paid) await emitSellerEvent(o.listing.sellerId, "market.order", { orderId: o.id, listingId: o.listingId, gamertag: o.gamertag, amountCents: o.amountCents, currency: o.currency });
+  return paid.map((o) => ({ id: o.id }));
 }
 
 /** Pays the seller of a delivered cart order. Retried by the bot until it works. */

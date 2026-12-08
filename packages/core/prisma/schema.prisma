@@ -976,3 +976,173 @@ model Skin {
 
   @@index([shortname])
 }
+
+// ---------------------------------------------------------------------------
+// Developer portal (developer.koba.games): apps, API keys, server grants,
+// webhooks, "Login with KOBA" and usage. See src/developer.ts.
+// ---------------------------------------------------------------------------
+
+/// An app a developer made in the portal. Its id is also its OAuth client id.
+model DevApp {
+  id               String    @id @default(cuid())
+  /// Discord user id of the developer.
+  ownerId          String
+  name             String
+  description      String    @default("")
+  website          String?
+  /// Allowed "Login with KOBA" redirect URLs (exact match).
+  redirectUris     String[]  @default([])
+  /// sha256 of the OAuth client secret. Shown once.
+  clientSecretHash String?
+  /// A Pro or Max server the owner manages; lifts the app's rate limit.
+  boostGuildId     String?
+  status           String    @default("active") /// active | suspended
+  suspendedReason  String?
+  suspendedBy      String?
+  suspendedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  keys     ApiKey[]
+  grants   AppGrant[]
+  webhooks Webhook[]
+  usage    ApiUsage[]
+  codes    OAuthCode[]
+  tokens   OAuthToken[]
+
+  @@index([ownerId])
+}
+
+/// An API key. Only its sha256 is stored; the full key is shown once.
+model ApiKey {
+  id         String    @id @default(cuid())
+  appId      String
+  name       String
+  /// First characters of the key (kb_live_xxxxxxxx), shown so owners can tell keys apart.
+  prefix     String
+  hash       String    @unique
+  scopes     String[]
+  /// Sandbox keys get test data and can't change real servers.
+  sandbox    Boolean   @default(false)
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+}
+
+/// A server owner's answer to an app that wants to change their server or get its events.
+model AppGrant {
+  id          String    @id @default(cuid())
+  appId       String
+  guildId     String
+  scopes      String[]
+  status      String    @default("pending") /// pending | approved | denied | revoked
+  requestedBy String
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@unique([appId, guildId])
+  @@index([guildId, status])
+}
+
+/// Requests per app, day and endpoint, for the usage dashboard.
+model ApiUsage {
+  appId String
+  day   DateTime @db.Date
+  route String
+  count Int      @default(0)
+  /// Requests turned away by the rate limit.
+  limited Int    @default(0)
+
+  app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@id([appId, day, route])
+}
+
+model Webhook {
+  id        String   @id @default(cuid())
+  appId     String
+  url       String
+  events    String[]
+  /// Signing secret, encrypted with ENCRYPTION_KEY. Shown once.
+  secretEnc String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  app        DevApp            @relation(fields: [appId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([appId])
+}
+
+/// One event sent (or still to send) to one webhook. Retried with backoff.
+model WebhookDelivery {
+  id            String    @id @default(cuid())
+  webhookId     String
+  event         String
+  guildId       String?
+  payload       Json
+  status        String    @default("pending") /// pending | ok | failed
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lastCode      Int?
+  lastError     String?
+  deliveredAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([webhookId, createdAt])
+}
+
+/// "Login with KOBA" authorization codes (PKCE), single use, 5 minutes.
+model OAuthCode {
+  hash          String   @id
+  appId         String
+  userId        String
+  username      String
+  avatar        String?
+  scopes        String[]
+  redirectUri   String
+  codeChallenge String
+  expiresAt     DateTime
+  usedAt        DateTime?
+
+  app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+}
+
+model OAuthToken {
+  id        String    @id @default(cuid())
+  hash      String    @unique
+  appId     String
+  userId    String
+  username  String
+  avatar    String?
+  scopes    String[]
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId, userId])
+}
+
+/// Everything developers, owners and staff do in the portal.
+model DevAudit {
+  id        String   @id @default(cuid())
+  appId     String?
+  actorId   String
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([appId, createdAt])
+}

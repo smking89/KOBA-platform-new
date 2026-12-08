@@ -34,6 +34,8 @@ export async function createSession(session: Session) {
     sameSite: "lax",
     path: "/",
     maxAge: MAX_AGE,
+    // COOKIE_DOMAIN=.koba.games shares the sign-in with developer.koba.games.
+    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
   });
 }
 
@@ -49,7 +51,7 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export async function clearSession() {
-  (await cookies()).delete(COOKIE);
+  (await cookies()).delete({ name: COOKIE, path: "/", ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) });
 }
 
 export async function requireSession(next?: string): Promise<Session> {

@@ -3,7 +3,7 @@ import { guildMapMark } from "@kobabot/core";
 import { clientIp } from "@/lib/kit-rcon";
 import { MAP_API_PER_MINUTE, cachedMap, mapQuery, overLimit } from "@/lib/map-api";
 
-/** Public map API: a PNG of a seed from KOBA's own generator. */
+/** KOBA's own pages draw map previews with this (and owners' watermark previews). Developers use /v1/maps/render with a key. */
 export async function GET(req: NextRequest) {
   const q = mapQuery(req.nextUrl.searchParams);
   if ("error" in q) return NextResponse.json({ error: q.error }, { status: 400 });

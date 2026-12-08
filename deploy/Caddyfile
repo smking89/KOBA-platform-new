@@ -4,6 +4,12 @@ koba.games, www.koba.games {
 	reverse_proxy web:3000
 }
 
+# Developer portal and public API: served by the same web app (proxy.ts routes by host).
+developer.koba.games {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
 # Staff backend (admin.koba.games) and Rivals (rivals.koba.games) are separate apps.
 # Uncomment each once its container is added to compose.yml.
 # admin.koba.games {

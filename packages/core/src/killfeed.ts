@@ -1,3 +1,4 @@
+import { emitEvent } from "./developer";
 import type { Currency } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 import { applyChange, getOrCreateWallet, isCurrencyActive } from "./economy";
@@ -50,6 +51,13 @@ export interface RecordedKill {
  * after this kill. Money only moves between linked players, and never more than the victim has.
  */
 export async function recordKill(opts: { guildId: string; serverId: string; kill: KillLine; now?: Date; pick?: (n: number) => number }): Promise<RecordedKill> {
+  const r = await recordKillInner(opts);
+  const { kill } = opts;
+  await emitEvent(opts.guildId, "kill", { serverId: opts.serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon ?? null, distance: kill.distance ?? null, pvp: !r.event.pve, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null });
+  return r;
+}
+
+async function recordKillInner(opts: { guildId: string; serverId: string; kill: KillLine; now?: Date; pick?: (n: number) => number }): Promise<RecordedKill> {
   const { guildId, serverId, kill } = opts;
   const now = opts.now ?? new Date();
   const [settings, server] = await Promise.all([

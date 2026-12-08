@@ -11,7 +11,7 @@ export const MAP_TOOLS: { href: string; label: string; icon: IconName; about: st
   { href: "/maps/wiki", label: "Wiki", icon: "trivia", about: "World settings, sizes and the grid explained." },
   { href: "/maps/discover", label: "Discover", icon: "eye", about: "A new random map every minute." },
   { href: "/maps/servers", label: "Servers", icon: "servers", about: "KOBA servers and their current maps." },
-  { href: "/maps/api", label: "API", icon: "code", about: "Map pictures and data for your bot or site." },
+  { href: "/maps/api", label: "API", icon: "code", about: "Map pictures and data for your bot or site, on KOBA Developers." },
 ];
 
 /** KOBA Maps: side menu on wide screens, scrolling tabs on phones. */

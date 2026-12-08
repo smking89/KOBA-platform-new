@@ -100,6 +100,11 @@ import {
   PencilSimple,
   Trash,
   BookmarkSimple,
+  Key,
+  WebhooksLogo,
+  BookOpen,
+  TerminalWindow,
+  Pulse,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AmmoIcon, SkullIcon } from "./CustomIcons";
@@ -215,6 +220,11 @@ const ICONS = {
   skull: SkullIcon,
   raid: Hammer,
   target: Target,
+  key: Key,
+  webhook: WebhooksLogo,
+  book: BookOpen,
+  terminal: TerminalWindow,
+  pulse: Pulse,
 } satisfies Record<string, PhosphorIcon | typeof SkullIcon>;
 
 export type IconName = keyof typeof ICONS;

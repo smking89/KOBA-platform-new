@@ -11,6 +11,8 @@ import {
   ordersToDeliver,
   ordersToPayOut,
   purgeKitImages,
+  deliverWebhooks,
+  purgeWebhookLog,
   payOutOrder,
   parseLayout,
   prisma,
@@ -57,6 +59,9 @@ function startMarketLoops() {
     }
   }, 120_000).unref();
   setInterval(() => void rankTick().catch((e) => console.error("Rank tick error", e)), 300_000).unref();
+  // Developer webhooks: send due events every 30 s (retries back off), and drop logs older than 30 days.
+  setInterval(() => void deliverWebhooks().catch((e) => console.error("Webhook delivery error", e)), 30_000).unref();
+  setInterval(() => void purgeWebhookLog().catch((e) => console.error("Webhook log purge error", e)), 86_400_000).unref();
   // Made kit pictures hold Rust item art: delete any older than an hour (made again when next viewed).
   setInterval(() => void purgeKitImages().catch((e) => console.error("Kit picture purge error", e)), 600_000).unref();
 }
