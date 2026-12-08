@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BUILDER_EXAMPLES, LAND_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
+import { BUILDER_EXAMPLES, LAND_MONUMENTS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
 import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
 import { type MapReply, drawGrid, drawWatermark } from "../maps/draw";
 import { Icon } from "../Icon";
@@ -61,6 +61,55 @@ export function MapBuilder() {
     window.location.href = "/tools/terrain";
   };
 
+  const monuments = (
+    <section className="card space-y-3">
+      <h2 className="font-display text-lg font-bold">Monuments</h2>
+      <p className="text-sm text-soft">
+        Tap the land monuments you want, then tick only those in your host&apos;s panel under Map settings, Land Monuments. Higher chance, not guaranteed: the game still decides from the seed and size.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {LAND_MONUMENTS.map((m) => {
+          const on = wanted.includes(m);
+          return (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setWanted(on ? wanted.filter((x) => x !== m) : [...wanted, m])}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
+            >
+              {on && <Icon name="check" size={16} />}
+              {m}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex gap-2 text-xs">
+        <button type="button" onClick={() => setWanted([...LAND_MONUMENTS])} className="min-h-10 underline text-soft">
+          Select all
+        </button>
+        <button type="button" onClick={() => setWanted([])} className="min-h-10 underline text-soft">
+          Clear
+        </button>
+      </div>
+      <h3 className="text-sm font-semibold">Offshore, always spawn</h3>
+      <div className="flex flex-wrap gap-2">
+        {OFFSHORE_MONUMENTS.map((m) => (
+          <span key={m} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-white/40 px-3 text-sm font-bold text-white">
+            <Icon name="lock" size={16} /> {m}
+          </span>
+        ))}
+      </div>
+      <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in your panel.</p>
+      {built && (
+        <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
+          <Icon name="reset" size={18} /> Refresh map
+        </button>
+      )}
+      <p className="text-xs text-muted">Your server&apos;s Live map on KOBA shows which monuments landed after the restart.</p>
+    </section>
+  );
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-4">
@@ -82,26 +131,6 @@ export function MapBuilder() {
               </button>
             ))}
           </div>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold">Monuments you want</legend>
-            <p className="text-xs text-soft">Higher chance, not guaranteed. If one doesn&apos;t show in game, refresh the map here and use the new seed.</p>
-            <div className="flex flex-wrap gap-2">
-              {LAND_MONUMENTS.map((m) => {
-                const on = wanted.includes(m);
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setWanted(on ? wanted.filter((x) => x !== m) : [...wanted, m])}
-                    className={`min-h-10 rounded-full border px-3 text-xs ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border-line text-soft hover:text-white"}`}
-                  >
-                    {m}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm">
               World size
@@ -152,25 +181,7 @@ export function MapBuilder() {
                 ))}
               </ul>
             </section>
-            {wanted.length > 0 && (
-              <section className="card space-y-2">
-                <h2 className="font-display text-lg font-bold">Land monuments</h2>
-                <p className="text-sm text-soft">In your host&apos;s panel under Map settings, Land Monuments, tick only these. Higher chance, not guaranteed: the game still decides from the seed and size. Oil rigs and cargo always spawn.</p>
-                <ul className="flex flex-wrap gap-2 text-sm">
-                  {wanted.map((m) => (
-                    <li key={m} className="rounded-full border-2 border-white px-3 py-1 font-bold">
-                      {m}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-xs text-muted">Untick: {LAND_MONUMENTS.filter((m) => !wanted.includes(m)).join(", ")}.</p>
-                <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in your panel.</p>
-                <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
-                  <Icon name="reset" size={18} /> Refresh map
-                </button>
-                <p className="text-xs text-muted">Your server&apos;s Live map on KOBA shows which monuments landed after the restart.</p>
-              </section>
-            )}
+            {monuments}
             <section className="card space-y-3">
               <h2 className="font-display text-lg font-bold">Boot commands</h2>
               <p className="text-sm text-soft">
@@ -195,6 +206,7 @@ export function MapBuilder() {
             <p>KOBA turns it into the official world generation boot commands and shows an approximate preview. Pick the monuments you want too. You tick them in your host&apos;s panel: they get a higher chance to spawn, but it isn&apos;t guaranteed.</p>
           </section>
         )}
+        {!built && monuments}
       </aside>
     </div>
   );

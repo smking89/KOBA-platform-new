@@ -26,6 +26,9 @@ export const LAND_MONUMENTS = [
   "Sewer Branch", "Bandit Camp", "Outpost", "Ranch", "Fishing Village", "Large Barn",
 ] as const;
 
+/** Offshore monuments always spawn (up to 2 oil rigs and 2 cargo ships, per the RCE docs). */
+export const OFFSHORE_MONUMENTS = ["Large Oil Rig", "Small Oil Rig", "Cargo Ship"] as const;
+
 export const BUILDER_EXAMPLES = [
   "Big snowy island with lots of rivers and mountains",
   "Flat desert for PvP, no roads",
