@@ -8,7 +8,7 @@ export const MAP_TOOLS: { href: string; label: string; icon: IconName; about: st
   { href: "/maps/presets", label: "Presets", icon: "templates", about: "Ready-made terrain settings." },
   { href: "/maps/shape", label: "Shape", icon: "style", about: "Draw a shape, find seeds that look like it." },
   { href: "/maps/saved", label: "Your maps", icon: "star", about: "Maps you saved on this device." },
-  { href: "/maps/wiki", label: "Wiki", icon: "trivia", about: "World settings, sizes and the grid explained." },
+  { href: "/wiki/maps", label: "Wiki", icon: "book", about: "World settings, sizes and the grid explained." },
   { href: "/maps/discover", label: "Discover", icon: "eye", about: "A new random map every minute." },
   { href: "/maps/servers", label: "Servers", icon: "servers", about: "KOBA servers and their current maps." },
   { href: "/maps/api", label: "API", icon: "code", about: "Map pictures and data for your bot or site, on KOBA Developers." },

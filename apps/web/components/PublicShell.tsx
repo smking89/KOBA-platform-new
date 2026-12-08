@@ -10,6 +10,7 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
   { href: "/kits", label: "Kit builder", short: "Kits", icon: "kit", tab: "kit" },
   { href: "/maps", label: "Maps", short: "Maps", icon: "map", tab: "map" },
   { href: "/tools", label: "Tools", short: "Tools", icon: "toolbox", tab: "tools" },
+  { href: "/wiki", label: "Wiki", short: "Wiki", icon: "book", tab: "wiki" },
 ];
 
 /** Header and footer for the public KOBA pages (no login needed). */
@@ -39,7 +40,7 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
         <Footer />
       </div>
       {/* Phones: the Rivals-style tab bar with shiny icon shapes lifted above the bar. */}
-      <nav aria-label="KOBA" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+      <nav aria-label="KOBA" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
         {NAV.map((n) => {
           const on = active === n.href;
           return (

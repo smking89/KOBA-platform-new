@@ -4,7 +4,7 @@
  * line rises to trace around it. KOBA's own shapes, drawn on a 24-unit grid.
  */
 
-export type TabIconName = "home" | "shops" | "money" | "sales" | "more" | "market" | "kit" | "map" | "tools";
+export type TabIconName = "home" | "shops" | "money" | "sales" | "more" | "market" | "kit" | "map" | "tools" | "wiki";
 
 const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number, number, number][] }> = {
   home: {
@@ -40,6 +40,10 @@ const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number
   tools: {
     body: "M9 3h6c.6 0 1 .4 1 1v2h4.2c1 0 1.8.8 1.8 1.8v11.4c0 1-.8 1.8-1.8 1.8H3.8c-1 0-1.8-.8-1.8-1.8V7.8C2 6.8 2.8 6 3.8 6H8V4c0-.6.4-1 1-1Zm1 1.8V6h4V4.8Z",
     lines: "M2.4 12.6h19.2M10 12.6v2.6h4v-2.6",
+  },
+  wiki: {
+    body: "M2 4.6c0-.6.5-1.1 1.1-1.1 3.3 0 6.1.8 8.9 2.6 2.8-1.8 5.6-2.6 8.9-2.6.6 0 1.1.5 1.1 1.1V18c0 .6-.5 1.1-1.1 1.1-3 0-5.7.8-8.3 2.5-.4.3-.8.3-1.2 0-2.6-1.7-5.3-2.5-8.3-2.5-.6 0-1.1-.5-1.1-1.1Z",
+    lines: "M12 6.4v14.6M5 8.6c1.7.1 3.2.5 4.6 1.2M5 12.2c1.7.1 3.2.5 4.6 1.2M19 8.6c-1.7.1-3.2.5-4.6 1.2M19 12.2c-1.7.1-3.2.5-4.6 1.2",
   },
 };
 

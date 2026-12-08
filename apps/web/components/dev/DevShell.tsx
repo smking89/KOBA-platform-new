@@ -50,7 +50,7 @@ export async function DevShell({ active, title, intro, children, action }: { act
               );
             })}
             <a href={`${process.env.WEB_URL ?? ""}/wiki`} className="flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold text-soft hover:text-white lg:rounded-xl">
-              <Icon name="trivia" size={18} className="text-white" /> KOBA wiki
+              <Icon name="book" size={18} className="text-white" /> KOBA wiki
             </a>
           </nav>
           <div className="min-w-0">
