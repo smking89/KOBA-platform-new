@@ -41,7 +41,8 @@ async function readJsonFile(fd: FormData, key: string, ctx: { guildId: string; u
   const file = fd.get(key);
   if (!(file instanceof File) || file.size === 0) throw new UserError("no_file", "Choose a file first.");
   // Refuse obviously huge files before reading them into memory.
-  if (file.size > 2 * 1024 * 1024) throw new UserError("too_big", "That file is too big (2 MB max).");
+  const max = ctx.purpose === "backup" ? 16 : 2;
+  if (file.size > max * 1024 * 1024) throw new UserError("too_big", `That file is too big (${max} MB max).`);
   const checked = await checkUpload({ ...ctx, source: "web", filename: file.name }, new Uint8Array(await file.arrayBuffer()), "json");
   if (checked.kind !== "json") throw new UserError("bad_json", "That file isn't a KOBAbot file.");
   return checked.value;
@@ -157,7 +158,8 @@ export async function restoreBackup(guildId: string, fd: FormData) {
     const backup = parseBackup(await readJsonFile(fd, "file", { guildId, userId: session.userId, purpose: "backup" }));
     const options = { layout: fd.get("layout") === "on", config: fd.get("config") === "on", serverName: fd.get("serverName") === "on" };
     if (!options.layout && !options.config && !options.serverName) throw new UserError("nothing", "Pick at least one thing to restore.");
-    await enqueueJob(guildId, "RESTORE", { backup, ...options }, session.userId);
+    // Kit pictures stay in the file only; KOBA makes them again, so the job doesn't carry them.
+    await enqueueJob(guildId, "RESTORE", { backup: { ...backup, kitImages: [] }, ...options }, session.userId);
   } catch (e) {
     back(path, { error: errorText(e) });
   }

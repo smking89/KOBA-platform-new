@@ -10,6 +10,7 @@ import {
   deliverOrder,
   ordersToDeliver,
   ordersToPayOut,
+  purgeKitImages,
   payOutOrder,
   parseLayout,
   prisma,
@@ -56,6 +57,8 @@ function startMarketLoops() {
     }
   }, 120_000).unref();
   setInterval(() => void rankTick().catch((e) => console.error("Rank tick error", e)), 300_000).unref();
+  // Made kit pictures hold Rust item art: delete any older than an hour (made again when next viewed).
+  setInterval(() => void purgeKitImages().catch((e) => console.error("Kit picture purge error", e)), 600_000).unref();
 }
 
 async function runJob(client: Client<true>, job: GuildJob) {

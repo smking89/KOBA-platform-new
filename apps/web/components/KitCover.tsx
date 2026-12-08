@@ -10,7 +10,7 @@ export function KitCover({ id, coverSha, items, title, className = "" }: { id: s
       height={630}
       loading="lazy"
       decoding="async"
-      className={`aspect-[1200/630] w-full rounded-xl bg-[#101a45] object-cover ${className}`}
+      className={`aspect-[3/4] w-full rounded-xl bg-[#101a45] object-cover ${className}`}
     />
   );
 }

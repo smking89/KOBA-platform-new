@@ -91,7 +91,7 @@ export function SwipeStack({ kits }: { kits: SwipeKit[] }) {
       <div className="relative w-full select-none">
         {next ? (
           <div className="card absolute inset-0 scale-[0.95] opacity-60" aria-hidden>
-            <img src={next.image} alt="" className="aspect-[1200/630] w-full rounded-xl bg-[#101a45] object-cover" />
+            <img src={next.image} alt="" className="aspect-[3/4] w-full rounded-xl bg-[#101a45] object-cover" />
           </div>
         ) : null}
         <article
@@ -128,7 +128,7 @@ export function SwipeStack({ kits }: { kits: SwipeKit[] }) {
               {hint}
             </span>
           ) : null}
-          <img src={kit.image} alt={`${kit.title} kit`} width={1200} height={630} draggable={false} className="aspect-[1200/630] w-full rounded-xl bg-[#101a45] object-cover" />
+          <img src={kit.image} alt={`${kit.title} kit`} width={900} height={1200} draggable={false} className="aspect-[3/4] w-full rounded-xl bg-[#101a45] object-cover" />
           <div className="min-w-0">
             <Link href={`/market/${kit.id}`} className="font-display text-xl font-bold leading-tight hover:underline">
               {kit.title}

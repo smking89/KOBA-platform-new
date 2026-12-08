@@ -827,6 +827,8 @@ model MarketListing {
   /// Kit picture made by KOBA from the item pictures, and the kit contents it was made for.
   autoImage    Bytes?
   autoImageKey String?
+  /// When the made picture was stored. It holds Rust item art, so it is kept at most an hour (koba, 2026-12-08).
+  autoImageAt  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

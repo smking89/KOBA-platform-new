@@ -23,3 +23,19 @@ describe("kit picture", () => {
     expect(kitImageKey("A", items)).not.toBe(kitImageKey("A", [{ shortname: "rifle.ak", amount: 2 }]));
   });
 });
+
+describe("kit slots", () => {
+  it("keeps items in their slots and fills free inventory slots with the rest", async () => {
+    const { placeItems } = await import("../src/kit-image");
+    const m = placeItems([
+      { shortname: "metal.facemask", container: "Wear", slot: 0 },
+      { shortname: "rifle.ak", container: "Belt", slot: 0 },
+      { shortname: "ammo.rifle", amount: 128 },
+      { shortname: "syringe.medical", container: "Belt", slot: 0 },
+    ]);
+    expect(m.get("Wear:0")?.shortname).toBe("metal.facemask");
+    expect(m.get("Belt:0")?.shortname).toBe("rifle.ak");
+    expect(m.get("Main:0")?.shortname).toBe("ammo.rifle");
+    expect(m.get("Main:1")?.shortname).toBe("syringe.medical");
+  });
+});

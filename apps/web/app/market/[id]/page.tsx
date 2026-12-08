@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: `${l.title} · KOBA marketplace`,
     description,
-    openGraph: { title: l.title, description, images: [{ url: image, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title: l.title, description, images: [image] },
+    openGraph: { title: l.title, description, images: [{ url: image, width: 900, height: 1200 }] },
+    twitter: { card: "summary", title: l.title, description, images: [image] },
   };
 }
 
@@ -41,7 +41,7 @@ export default async function Listing({ params, searchParams }: { params: Promis
       </Link>
       <div className="grid gap-4 md:grid-cols-[1fr_320px]">
         <section className="card space-y-4">
-          <KitCover id={l.id} coverSha={l.coverSha} items={items} title={l.title} />
+          <KitCover id={l.id} coverSha={l.coverSha} items={items} title={l.title} className="mx-auto max-w-sm" />
           <div>
             <h1 className="font-display text-2xl font-bold title-shadow">{l.title}</h1>
             <p className="text-sm text-muted">

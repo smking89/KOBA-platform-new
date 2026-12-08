@@ -68,6 +68,11 @@ export const backupSchema = z.object({
   exportedAt: z.string(),
   guild: z.object({ name: str(100) }),
   layout: layoutSchema.nullable().default(null),
+  /** Pictures of the owner's marketplace kits, kept with the backup (not restored: KOBA makes them again). */
+  kitImages: z
+    .array(z.object({ listingId: str(40), title: str(120), kitName: str(120), uploaded: z.boolean().default(false), webp: z.string().max(400_000).regex(/^[A-Za-z0-9+/=]*$/) }))
+    .max(25)
+    .default([]),
   config: z.object({
     /** Server modules turned on, and role colours the owner picked. */
     modules: z.array(str(20)).max(20).default([]),
@@ -122,7 +127,7 @@ export interface NameMaps {
   channelName(id: string): string | null;
 }
 
-export async function exportBackup(guildId: string, maps: NameMaps, layout: Layout | null): Promise<Backup> {
+export async function exportBackup(guildId: string, maps: NameMaps, layout: Layout | null, kitImages: Backup["kitImages"] = []): Promise<Backup> {
   const guild = await prisma.guild.findUniqueOrThrow({
     where: { id: guildId },
     include: {
@@ -153,6 +158,7 @@ export async function exportBackup(guildId: string, maps: NameMaps, layout: Layo
     exportedAt: new Date().toISOString(),
     guild: { name: guild.name },
     layout,
+    kitImages,
     config: {
       modules: guild.modules,
       roleColors: (guild.roleColors ?? {}) as Record<string, string>,

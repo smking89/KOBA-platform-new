@@ -162,6 +162,7 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
                       <Icon name="upload" size={16} /> Cover
                     </button>
                   </form>
+                  <p className="w-full text-xs text-muted">Tall pictures fit best (3 wide by 4 high), like the in-game inventory.</p>
                 </li>
               ))}
             </ul>

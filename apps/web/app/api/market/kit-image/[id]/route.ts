@@ -8,8 +8,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new Response(new Uint8Array(img.png), {
     headers: {
       "content-type": "image/png",
-      // A made picture missing some item pictures is retried soon; a complete one never changes for this ?v=.
-      "cache-control": img.etag ? "public, max-age=31536000, immutable" : "public, max-age=300",
+      // The owner's own picture never changes for this ?v=. A made one holds Rust item art, so nobody
+      // (us, browsers, CDNs) keeps it longer than an hour; one missing item pictures is retried soon.
+      "cache-control": !img.made ? "public, max-age=31536000, immutable" : img.etag ? "public, max-age=3600" : "public, max-age=300",
       ...(img.etag ? { etag: `"${img.etag}"` } : {}),
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'",

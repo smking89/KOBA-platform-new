@@ -78,7 +78,7 @@ export function CartView({ only, error }: { only?: string; error?: string }) {
         <ul className="grid gap-2">
           {buying.map((c) => (
             <li key={c.id} className="flex items-center gap-3">
-              <img src={c.image} alt="" className="aspect-[1200/630] w-24 shrink-0 rounded-lg bg-[#101a45] object-cover" />
+              <img src={c.image} alt="" className="aspect-[3/4] w-24 shrink-0 rounded-lg bg-[#101a45] object-cover" />
               <div className="min-w-0 flex-1">
                 <Link href={`/market/${c.id}`} className="block truncate font-bold">
                   {c.title}
@@ -127,7 +127,7 @@ export function CartView({ only, error }: { only?: string; error?: string }) {
         <ul className="grid gap-2">
           {savedCards.map((c) => (
             <li key={c.id} className="flex items-center gap-3">
-              <img src={c.image} alt="" className="aspect-[1200/630] w-20 shrink-0 rounded-lg bg-[#101a45] object-cover" />
+              <img src={c.image} alt="" className="aspect-[3/4] w-20 shrink-0 rounded-lg bg-[#101a45] object-cover" />
               <div className="min-w-0 flex-1">
                 <Link href={`/market/${c.id}`} className="block truncate font-bold">
                   {c.title}

@@ -31,6 +31,22 @@ Discord bot and web dashboard for **Rust Console Edition** servers, by KOBA.
 5. Start the bot: `pnpm dev:bot`. Start the dashboard: `pnpm dev:web`, then open <http://localhost:3000>.
 6. Invite the bot from the dashboard (**Add KOBAbot**), then in Discord run `/panel player` and `/panel shop` where you want the panels.
 
+## Plans for server owners
+
+Sold per Discord server on koba.games. Price IDs are in `.env.example`; the catalog is `packages/core/src/plans.ts`.
+
+| | Basic | Pro | Max |
+| --- | --- | --- | --- |
+| Monthly | Free | $9.99 | $17.99 |
+| Every 3 months | | $26.99 | $47.99 |
+| Every 6 months | | $49.99 | $89.99 |
+| Yearly | | $99 | $179 |
+| Founder, for life (limited) | | $179.99 | $299.99 |
+| Discord + game servers | 1 + 1 | 1 + 1 | 2 + 3 |
+| Extra game server | | $4.99/mo or $49.90/yr | $4.99/mo or $49.90/yr |
+
+Extra game servers go on monthly or yearly plans only (Stripe keeps one billing period per subscription).
+
 ## Keys for deploy
 
 Every key lives only in the server's `.env`, never in git or chat. `.env.example` lists them all.

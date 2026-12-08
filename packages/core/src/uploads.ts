@@ -21,6 +21,8 @@ import { UserError } from "./errors";
  */
 export const UPLOAD_LIMITS = {
   jsonBytes: 2 * 1024 * 1024,
+  /** Backups can carry kit pictures. */
+  backupBytes: 16 * 1024 * 1024,
   imageBytes: 512 * 1024,
   zipBytes: 10 * 1024 * 1024,
   zipEntries: 50,
@@ -234,7 +236,7 @@ export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: U
   if (recent >= UPLOAD_LIMITS.perUserPerHour) throw new UserError("upload_rate", "You've uploaded a lot of files this hour. Try again later.");
 
   try {
-    const cap = kind === "json" ? UPLOAD_LIMITS.jsonBytes : kind === "image" ? UPLOAD_LIMITS.imageBytes : kind === "map" ? UPLOAD_LIMITS.mapBytes : UPLOAD_LIMITS.zipBytes;
+    const cap = kind === "json" ? (ctx.purpose === "backup" ? UPLOAD_LIMITS.backupBytes : UPLOAD_LIMITS.jsonBytes) : kind === "image" ? UPLOAD_LIMITS.imageBytes : kind === "map" ? UPLOAD_LIMITS.mapBytes : UPLOAD_LIMITS.zipBytes;
     if (bytes.length === 0) throw new Rejected("The file is empty.");
     if (bytes.length > cap) throw new Rejected(`The file is too big (${Math.round(cap / 1024)} KB max).`);
     const type = sniffType(bytes);
