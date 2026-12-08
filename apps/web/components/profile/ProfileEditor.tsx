@@ -97,8 +97,8 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar 
           <div className="space-y-1.5">
             {SOCIALS.map((s) => (
               <label key={s.key} className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2 text-sm">
-                <span className={`grid size-11 place-items-center rounded-xl border bg-koba-black ${socials[s.key] ? "border-line" : "border-line/60 opacity-60"}`}>
-                  <SocialIcon name={s.key} on={Boolean(socials[s.key])} />
+                <span className="grid size-11 place-items-center">
+                  <SocialIcon name={s.key} size={28} on={Boolean(socials[s.key])} />
                 </span>
                 <span className="sr-only">{s.label}</span>
                 <input name={`social_${s.key}`} defaultValue={socials[s.key] ?? ""} placeholder={s.placeholder} maxLength={200} className="field min-w-0" />

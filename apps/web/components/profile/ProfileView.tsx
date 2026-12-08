@@ -91,16 +91,16 @@ export function ProfileView({
             <ul className="mt-4 flex flex-wrap gap-2" aria-label="Social links">
               {SOCIALS.map((s) => {
                 const url = p.socials[s.key];
-                const tile = "grid size-11 place-items-center rounded-xl border bg-koba-black";
+                const tile = "grid size-11 place-items-center";
                 return (
                   <li key={s.key}>
                     {url && !preview ? (
-                      <Link href={url} target="_blank" rel="noopener noreferrer nofollow ugc" aria-label={s.label} title={s.label} className={`${tile} border-line transition hover:-translate-y-px hover:border-white/40`}>
-                        <SocialIcon name={s.key} />
+                      <Link href={url} target="_blank" rel="noopener noreferrer nofollow ugc" aria-label={s.label} title={s.label} className={`${tile} transition hover:-translate-y-px hover:opacity-80`}>
+                        <SocialIcon name={s.key} size={28} />
                       </Link>
                     ) : (
-                      <span title={url ? s.label : `${s.label} not set`} className={`${tile} ${url ? "border-line" : "border-line/60 opacity-60"}`}>
-                        <SocialIcon name={s.key} on={Boolean(url)} />
+                      <span title={url ? s.label : `${s.label} not set`} className={tile}>
+                        <SocialIcon name={s.key} size={28} on={Boolean(url)} />
                         <span className="sr-only">{url ? s.label : `${s.label} not set`}</span>
                       </span>
                     )}
