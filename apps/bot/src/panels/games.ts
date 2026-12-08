@@ -35,6 +35,7 @@ import {
 } from "@kobabot/core";
 import { iconText, type IconName } from "../icons";
 import { CASINO_STEPS, handleCasinoButton, handleCasinoModal, handleCasinoSelect } from "./casino";
+import { ARCADE_GAMES, ARCADE_NAMES, arcadeMenu } from "./arcade";
 import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
 
 /**
@@ -53,8 +54,7 @@ const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? 
 const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards", wheel: "wheel", roulette: "roulette", plinko: "plinko" };
 
 export function buildGamesPanel() {
-  const ready = GAMES.filter((g) => g.ready);
-  const soon = GAMES.filter((g) => !g.ready);
+  const ready = GAMES.filter((g) => g.ready && !(ARCADE_GAMES as readonly string[]).includes(g.id));
   return {
     embeds: [
       embed()
@@ -65,7 +65,8 @@ export function buildGamesPanel() {
             "",
             ...ready.map((g) => `${iconText(GAME_ICON[g.id] ?? "games")}**${g.name}** ${g.blurb}`),
             "",
-            `Coming soon: ${soon.map((g) => g.name).join(", ")}.`,
+            `**More games** in the list below: ${ARCADE_GAMES.map((g) => ARCADE_NAMES[g]).join(", ")}.`,
+            "Jackpot, raffle, heist and trivia are posted in the channel for everyone to join.",
           ].join("\n"),
         ),
     ],
@@ -82,6 +83,7 @@ export function buildGamesPanel() {
         button(cid("g", "go", "plinko"), "Peg Drop", "plinko", ButtonStyle.Danger),
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger)),
+      arcadeMenu(),
     ],
   };
 }

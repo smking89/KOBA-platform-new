@@ -118,12 +118,19 @@ When a player buys, KOBA sends the items in game over RCON. If auto-delivery is 
       {
         slug: "games",
         title: "Games",
-        summary: "Coin flip, duels, dice, slots, blackjack, wheel, roulette and plinko with virtual coins.",
-        keywords: "casino coinflip duel dice slots blackjack wheel roulette plinko bet",
-        body: `Players play with the server's virtual currency only. Owners turn each game on or off and set limits on **Games**.
+        summary: "23 games with virtual coins: casino classics, crash, mines, loot boxes, item spin, and group games like jackpot and trivia.",
+        keywords: "casino coinflip duel dice slots blackjack wheel roulette peg drop plinko crash mines scratch tower minefield defuse range loot box item spin lucky ticket last card jackpot raffle heist trivia bet",
+        body: `Players play with the server's virtual currency only. Owners turn each game on or off and set bets, limits and channels on **Games**.
 
-- \`/coinflip\`, \`/duel\` (player against player), \`/dice\`, \`/slots\`, \`/blackjack\`, \`/wheel\`, \`/roulette\`, \`/plinko\`
-- Odds are checked: every game returns slightly under what is bet over time, so coins don't flood the economy.
+**Solo games** (only the player sees them): coin flip, dice, slots, blackjack, wheel, roulette, Peg Drop, crash, mines, scratch card, tower, minefield, defuse, range, loot box, lucky ticket and Last Card (KOBA's own card game against the dealer).
+
+**Item spin** costs the game's min bet and always wins a real Rust item. It goes to the player's bag (\`/bag\`) to claim on a server. Explosives and tier 3 guns only drop if the owner turns them on.
+
+**Group games** are posted in the channel for everyone: duel (one on one), jackpot (bigger share, better odds), raffle (buy tickets, one wins), heist (bigger crews have better odds) and trivia (first right answer wins). A round with fewer than two players gives everyone their coins back.
+
+- Open the Games panel, or use \`/play game\` and pick one.
+- Odds are checked for every game: each one gives back about 97% to 98% of what is bet over time, before your house edge, so coins don't flood the economy.
+- Games with moves (mines, tower, crash...) finish on their own if left: cash-out games pay what you had, so no bet is ever stuck.
 - Owners can upload their own game art. Every upload is virus-scanned.`,
       },
       {

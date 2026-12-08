@@ -1,4 +1,4 @@
-import { GAMES, GAME_ASSET_SLOTS, GAME_DEFAULTS, listGameAssets, prisma, type GameId } from "@kobabot/core";
+import { GAMES, GAME_ASSET_SLOTS, GAME_DEFAULTS, itemSpinOptions, listGameAssets, prisma, type GameId } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { getTextChannels } from "@/lib/discord";
 import { formatAmount } from "@/lib/format";
@@ -75,7 +75,13 @@ export default async function Games({ params, searchParams }: { params: Promise<
                 </Field>
                 <Chips label="Currencies" hint="None picked = every active currency." name="currencyIds" picked={s.currencyIds} options={currencies.map((c) => ({ id: c.id, label: c.name, color: c.color }))} />
                 <Chips label="Channels" hint="None picked = any channel." name="channelIds" picked={s.channelIds} options={channels.map((c) => ({ id: c.id, label: `#${c.name}` }))} />
-                {g.ready ? null : <p className="text-xs text-muted">{g.name} is still being built. These settings apply as soon as it goes live.</p>}
+                {g.id === "itemspin" ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted">Each spin costs the min bet and always wins a real Rust item, which goes to the player's bag to claim on a server.</p>
+                    <Toggle name="explosives" label="Explosives can drop (satchels, C4, rockets, grenades)" defaultChecked={itemSpinOptions(s.options).explosives} />
+                    <Toggle name="tier3" label="Tier 3 guns can drop (AK, LR-300, L96, M249, MP5, M39)" defaultChecked={itemSpinOptions(s.options).tier3} />
+                  </div>
+                ) : null}
                 <button className="btn-primary w-full sm:w-auto">Save {g.name}</button>
               </form>
               <GameArt guildId={guildId} game={g.id} art={art} />

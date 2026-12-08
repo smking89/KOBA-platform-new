@@ -11,6 +11,7 @@ import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
 import { playCasinoCommand, type CasinoGame } from "./panels/casino";
+import { ARCADE_GAMES, ARCADE_NAMES, playArcadeCommand } from "./panels/arcade";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -98,6 +99,12 @@ export const commandData = [
     )
     .addSubcommand((s) =>
       s
+        .setName("game")
+        .setDescription("Open any other game: crash, mines, tower, loot box, jackpot, trivia and more")
+        .addStringOption((o) => o.setName("name").setDescription("Which game").setRequired(true).addChoices(...ARCADE_GAMES.map((g) => ({ name: ARCADE_NAMES[g], value: g })))),
+    )
+    .addSubcommand((s) =>
+      s
         .setName("blackjack")
         .setDescription("Beat the dealer to 21")
         .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
@@ -170,6 +177,7 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         const sub = i.options.getSubcommand();
         if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
         else if (sub === "coinflip") await playCoinflipCommand(i);
+        else if (sub === "game") await playArcadeCommand(i);
         else if (["dice", "slots", "blackjack", "wheel", "roulette", "plinko"].includes(sub)) await playCasinoCommand(i, sub as CasinoGame);
         else await playDuelCommand(i);
         return;

@@ -25,6 +25,9 @@ const ICONS = {
   electrical: "lightning", traps: "custom:skull", misc: "package", player: "user-circle", clock: "clock",
   games: "game-controller", duel: "sword", dice: "dice-five", slots: "cherries", cards: "cards", hit: "plus", stand: "hand-palm",
   double: "coins", wheel: "chart-pie-slice", roulette: "poker-chip", plinko: "dots-nine",
+  crash: "rocket-launch", mines: "bomb", gem: "diamond", scratch: "hand-pointing", tower: "buildings", minefield: "flag",
+  defuse: "scissors", range: "target", lootbox: "treasure-chest", itemspin: "arrows-clockwise", ticket: "ticket",
+  jackpot: "crown", raffle: "confetti", trivia: "question", heist: "vault", lastcard: "cards-three", cashout: "hand-coins",
 };
 
 await mkdir(out, { recursive: true });

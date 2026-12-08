@@ -176,3 +176,64 @@ export function renderPlinko(path: number[], mults: readonly number[], bucket: n
     <circle cx="${last[0]}" cy="${last[1]}" r="11" fill="${RED}" stroke="#FFFFFF" stroke-width="3"/>${buckets}</svg>`;
   return toPng(svg, Math.min(width, 700));
 }
+
+// ---------- arcade ----------
+
+const RANKS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../assets/ranks/free");
+
+/** A rank badge from the vector ranks pack (CC0), e.g. "gold-6", as a PNG for an embed thumbnail. */
+export async function renderBadge(name: string, size = 160): Promise<Buffer> {
+  const { readFile } = await import("node:fs/promises");
+  const svg = await readFile(path.join(RANKS_DIR, `${name}.svg`), "utf8");
+  return new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
+}
+
+/** An item picture on a tile with a tier badge beside it (item spin). */
+export async function renderPrize(shortname: string, label: string, badge: string): Promise<Buffer> {
+  const pic = await itemPicture(shortname);
+  const b = `data:image/png;base64,${(await renderBadge(badge, 120)).toString("base64")}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="220"><rect width="100%" height="100%" rx="18" fill="#050D22"/>
+    <rect x="20" y="20" width="180" height="180" rx="16" fill="#0E1A3A" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="2"/>
+    ${pic ? `<image x="40" y="40" width="140" height="140" href="${pic}"/>` : ""}
+    <image x="230" y="30" width="80" height="80" href="${b}"/>
+    <text x="230" y="150" font-size="24" fill="#FFFFFF">${esc(label)}</text></svg>`;
+  return toPng(svg, 520);
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Last Card colours. KOBA's own look: a navy card with a coloured band, not a solid colour card. */
+export const LC_COLOURS: Record<string, string> = { scrap: "#E07B18", metal: "#7A8CA5", sulfur: "#D9B520", cloth: "#1FA59A", wild: "#FFFFFF" };
+
+function lcCardSvg(card: { c: string; v: string }, x: number, y: number, w = 96, h = 136): string {
+  const band = LC_COLOURS[card.c] ?? "#FFFFFF";
+  const value = card.v === "skip" ? "SKIP" : card.v === "any" ? "ANY" : card.v;
+  const fs = value.length > 2 ? 22 : 44;
+  const name = card.c === "wild" ? "WILD" : card.c.toUpperCase();
+  const stripes =
+    card.c === "wild"
+      ? Object.entries(LC_COLOURS)
+          .filter(([k]) => k !== "wild")
+          .map(([, col], i) => `<rect x="${8 + i * ((w - 16) / 4)}" y="8" width="${(w - 16) / 4}" height="22" fill="${col}"/>`)
+          .join("")
+      : `<rect x="8" y="8" width="${w - 16}" height="22" rx="4" fill="${band}"/>`;
+  return `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="12" fill="#0E1A3A" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2"/>${stripes}
+    <text x="${w / 2}" y="${h / 2 + 22}" text-anchor="middle" font-size="${fs}" fill="#FFFFFF">${value}</text>
+    <text x="${w / 2}" y="${h - 12}" text-anchor="middle" font-size="12" fill="${band === "#FFFFFF" ? "#C9D3EA" : band}">${name}</text></g>`;
+}
+
+/** Last Card table: the pile's top card and current colour, the dealer's card count, and your hand. */
+export function renderLastCard(opts: { top: { c: string; v: string }; colour: string; dealer: number; hand: { c: string; v: string }[] }): Buffer {
+  const per = 9;
+  const rows = Math.max(1, Math.ceil(opts.hand.length / per));
+  const width = 40 + per * 104;
+  const height = 210 + rows * 146;
+  const hand = opts.hand.map((c, i) => lcCardSvg(c, 20 + (i % per) * 104, 200 + Math.floor(i / per) * 146)).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" rx="18" fill="#050D22"/>
+    ${lcCardSvg(opts.top, 20, 20)}
+    <rect x="136" y="60" width="28" height="28" rx="6" fill="${LC_COLOURS[opts.colour] ?? "#FFFFFF"}"/>
+    <text x="176" y="82" font-size="22" fill="#FFFFFF">Colour: ${opts.colour}</text>
+    <text x="136" y="126" font-size="22" fill="#C9D3EA">Dealer has ${opts.dealer} card${opts.dealer === 1 ? "" : "s"}</text>
+    <text x="20" y="190" font-size="18" fill="#C9D3EA">Your hand</text>${hand}</svg>`;
+  return toPng(svg, Math.min(width, 900));
+}

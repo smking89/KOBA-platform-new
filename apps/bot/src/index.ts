@@ -6,6 +6,7 @@ import { startJobLoop } from "./jobs";
 import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
 import { handleGamesButton, handleGamesModal, handleGamesSelect, handleGamesUserSelect, startDuelExpiry } from "./panels/games";
 import { startHandExpiry } from "./panels/casino";
+import { handleArcadeButton, handleArcadeModal, handleArcadeSelect, startArcadeLoop } from "./panels/arcade";
 import { startKillfeed } from "./killfeed";
 import { startLiveEvents } from "./live-events";
 import { startServerSensor } from "./server-sensor";
@@ -31,6 +32,7 @@ client.once(Events.ClientReady, async (c) => {
   startJobLoop(c);
   startDuelExpiry(c);
   startHandExpiry(c);
+  startArcadeLoop(c);
   startKillfeed(c);
   startLiveEvents();
   startServerSensor();
@@ -56,6 +58,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "st") return handleStaffButton(i, parts);
     if (parts[0] === "su") return handleSetupButton(i, parts);
     if (parts[0] === "g") return handleGamesButton(i, parts);
+    if (parts[0] === "a") return handleArcadeButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
@@ -66,11 +69,13 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "st") return handleStaffSelect(i, parts);
     if (parts[0] === "su") return handleSetupSelect(i);
     if (parts[0] === "g") return handleGamesSelect(i, parts);
+    if (parts[0] === "a") return handleArcadeSelect(i, parts);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);
     if (parts[0] === "st") return handleStaffModal(i, parts);
     if (parts[0] === "g") return handleGamesModal(i, parts);
+    if (parts[0] === "a") return handleArcadeModal(i, parts);
   }
 });
 
