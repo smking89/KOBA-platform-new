@@ -96,7 +96,8 @@ export function MapBuilder() {
       <div className="flex flex-wrap gap-2">
         {OFFSHORE_MONUMENTS.map((m) => (
           <span key={m} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-2 border-white/40 px-3 text-sm font-bold text-white">
-            <Icon name="lock" size={16} /> {m}
+            <Icon name="anchor" size={16} /> {m}
+            <span className="text-xs font-normal text-muted">Always</span>
           </span>
         ))}
       </div>
