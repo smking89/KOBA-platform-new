@@ -1,6 +1,7 @@
 import { ensureProfile } from "@kobabot/core";
 import { PageHeader } from "@/components/Form";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { profileExtras } from "@/components/profile/profile-page";
 import { requireGuild } from "@/lib/session";
 
 export const metadata = { title: "Public page" };
@@ -14,7 +15,7 @@ export default async function ServerPublicPage({ params, searchParams }: { param
   return (
     <>
       <PageHeader title="Public page" subtitle="Your server's page on KOBA: avatar, banner, about, social links and your servers' live maps." />
-      <ProfileEditor p={p} kind="server" ownerKey={guild.id} saved={q.saved} error={q.error} />
+      <ProfileEditor extras={await profileExtras("server", guild.id)} p={p} kind="server" ownerKey={guild.id} saved={q.saved} error={q.error} />
     </>
   );
 }

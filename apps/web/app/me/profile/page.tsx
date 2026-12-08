@@ -1,6 +1,7 @@
 import { ensureProfile } from "@kobabot/core";
 import { PublicShell } from "@/components/PublicShell";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { profileExtras } from "@/components/profile/profile-page";
 import { requireSession } from "@/lib/session";
 
 export const metadata = { title: "My public page" };
@@ -13,7 +14,7 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
   return (
     <PublicShell>
       <h1 className="mb-4 font-display text-2xl font-bold uppercase">My public page</h1>
-      <ProfileEditor p={p} kind="player" ownerKey={s.userId} saved={q.saved} error={q.error} fallbackAvatar={s.avatar?.replace("size=64", "size=256")} />
+      <ProfileEditor extras={await profileExtras("player", s.userId)} p={p} kind="player" ownerKey={s.userId} saved={q.saved} error={q.error} fallbackAvatar={s.avatar?.replace("size=64", "size=256")} />
     </PublicShell>
   );
 }

@@ -4,7 +4,7 @@ import { prisma } from "@kobabot/core";
 import { Icon } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
 import { ProfileSection, ProfileView } from "@/components/profile/ProfileView";
-import { loadProfile, profileMeta } from "@/components/profile/profile-page";
+import { loadProfile, profileExtras, profileMeta } from "@/components/profile/profile-page";
 
 export const revalidate = 60;
 type Props = { params: Promise<{ slug: string }> };
@@ -23,18 +23,16 @@ export default async function ServerPage({ params }: Props) {
     orderBy: { name: "asc" },
     take: 20,
   });
-  const since = new Date(Date.now() - 10 * 60_000);
-  const online = servers.length ? await prisma.playerPresence.count({ where: { serverId: { in: servers.map((s) => s.id) }, online: true, lastSeen: { gte: since } } }) : 0;
-  const line = `Rust Console${servers.length ? ` · ${servers.length} server${servers.length === 1 ? "" : "s"}` : ""}`;
+  const x = await profileExtras("server", p.ownerKey!);
   return (
     <PublicShell>
-      <ProfileView p={p} line={line} live={servers.length ? { online, on: online > 0 } : null}>
+      <ProfileView p={p} {...x}>
         {servers.length ? (
-          <ProfileSection kicker="Play" title="Game servers" note="Open one for its live map">
+          <ProfileSection title="Game servers" note="Tap one for its live map">
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {servers.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/maps/servers/${s.id}`} className="block space-y-1 rounded-xl border border-line bg-koba-black/40 p-2 hover:border-white/30">
+                  <Link href={`/maps/servers/${s.id}`} className="block space-y-1 rounded-2xl bg-koba-black/50 p-2 hover:bg-koba-black/70">
                     {s.mapSha ? (
                       <img src={`/api/maps/server/${s.id}?v=${s.mapSha.slice(0, 12)}`} alt={`${s.name} map`} loading="lazy" className="block aspect-square w-full rounded-lg bg-[#24395a] object-cover" />
                     ) : (

@@ -4,6 +4,7 @@ import { removeProfileMediaAction, saveProfileAction, uploadProfileMediaAction }
 import { Icon } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
 import { ProfileView, mediaSrc } from "./ProfileView";
+import type { ProfileExtras } from "./profile-page";
 
 const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white";
 
@@ -11,7 +12,7 @@ const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg
  * Edit a public page, laid out like the old koba.games editor: the live preview first (beside the form on wide
  * screens), then the pictures with thumbnails, then words, address and social links.
  */
-export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar }: { p: PublicProfile; kind: "player" | "server"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null }) {
+export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar, extras }: { p: PublicProfile; kind: "player" | "server"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null; extras: ProfileExtras }) {
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
   const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials };
@@ -21,7 +22,7 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar 
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.92fr)]">
       <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2">
         <p className="mb-2 font-display text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Preview</p>
-        <ProfileView p={card} fallbackAvatar={fallbackAvatar} preview />
+        <ProfileView p={card} fallbackAvatar={fallbackAvatar} preview {...extras} />
       </aside>
 
       <div className="min-w-0 space-y-3.5 lg:order-1">
