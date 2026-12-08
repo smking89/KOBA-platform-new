@@ -6,8 +6,11 @@ import {
   finishJob,
   getPrebuiltTemplate,
   parseBackup,
+  deliverOrder,
+  ordersToDeliver,
   parseLayout,
   prisma,
+  rankTick,
   restoreConfig,
   type GuildJob,
   type Layout,
@@ -30,6 +33,24 @@ export function startJobLoop(client: Client<true>) {
       running = false;
     }
   }, 5_000);
+  startMarketLoops();
+}
+
+/** Retries paid marketplace orders that were not delivered yet, and refreshes rankings. */
+function startMarketLoops() {
+  let delivering = false;
+  setInterval(async () => {
+    if (delivering) return;
+    delivering = true;
+    try {
+      for (const o of await ordersToDeliver()) await deliverOrder(o.id).catch((e) => console.warn(`order ${o.id}:`, e?.message ?? e));
+    } catch (e) {
+      console.error("Order loop error", e);
+    } finally {
+      delivering = false;
+    }
+  }, 120_000).unref();
+  setInterval(() => void rankTick().catch((e) => console.error("Rank tick error", e)), 300_000).unref();
 }
 
 async function runJob(client: Client<true>, job: GuildJob) {

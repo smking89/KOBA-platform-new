@@ -914,3 +914,18 @@ model MessageOutbox {
 
   @@index([sentAt, createdAt])
 }
+
+/// The KOBA skin catalogue: Rust Console store skins, by their catalogue id. Imported by staff
+/// (scripts/import-skins.mjs). Pictures load from SKIN_IMAGE_BASE, never stored here.
+model Skin {
+  id         Int       @id /// console catalogue id
+  shortname  String /// the item it skins
+  name       String
+  category   String    @default("items") /// weapons | clothing | items | tools
+  releasedAt DateTime?
+  /// Full picture URL when it isn't at SKIN_IMAGE_BASE/<id>.webp.
+  imageUrl   String?
+  updatedAt  DateTime  @updatedAt
+
+  @@index([shortname])
+}
