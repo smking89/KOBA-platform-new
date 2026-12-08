@@ -36,11 +36,10 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-4 pt-4 pb-10 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>{children}</main>
-      <div className="pb-24 md:pb-0">
-        <Footer />
-      </div>
-      {/* Phones: the Rivals-style tab bar with shiny icon shapes lifted above the bar. */}
-      <nav aria-label="KOBA" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+      <Footer />
+      {/* Phones: the Rivals-style tab bar with shiny icon shapes lifted above the bar. It is the page's last block and
+          sticks to the bottom of the screen, so it never covers the footer and always sits at the very end of the page. */}
+      <nav aria-label="KOBA" className="sticky bottom-0 z-30 mt-8 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
         {NAV.map((n) => {
           const on = active === n.href;
           return (

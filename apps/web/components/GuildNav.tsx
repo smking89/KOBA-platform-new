@@ -8,12 +8,17 @@ import { TabIcon, type TabIconName } from "./TabIcon";
 const TABS = [...LINKS.filter((l) => l.tab), { href: "/more", label: "More", icon: "more" as IconName }];
 const MORE = LINKS.filter((l) => !l.tab).map((l) => l.href);
 
-/** Sidebar on desktop, bottom tab bar on phones. */
-export function GuildNav({ guildId, guildName }: { guildId: string; guildName: string }) {
+function useActive(guildId: string) {
   const path = usePathname();
   const base = `/dashboard/${guildId}`;
   const active = (href: string) =>
     href === "" ? path === base : href === "/more" ? path === base + "/more" || MORE.some((m) => path.startsWith(base + m)) : path.startsWith(base + href);
+  return { base, active };
+}
+
+/** Sidebar on desktop. */
+export function GuildNav({ guildId, guildName }: { guildId: string; guildName: string }) {
+  const { base, active } = useActive(guildId);
   return (
     <>
       <aside className="sticky top-[54px] hidden h-[calc(100dvh-54px)] w-56 shrink-0 p-3 md:block">
@@ -34,8 +39,19 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           ))}
         </nav>
       </aside>
-      {/* Phones: the Rivals-style tab bar. Each tab is its shiny icon shape, lifted above the bar. */}
-      <nav aria-label="Server" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+    </>
+  );
+}
+
+/**
+ * Phones: the Rivals-style tab bar. Each tab is its shiny icon shape, lifted above the bar. It is the last block of the
+ * page column and sticks to the bottom of the screen.
+ */
+export function GuildTabBar({ guildId }: { guildId: string }) {
+  const { base, active } = useActive(guildId);
+  return (
+    <>
+      <nav aria-label="Server" className="sticky bottom-0 z-30 mt-6 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
         {TABS.map((l) => {
           const on = active(l.href);
           return (
