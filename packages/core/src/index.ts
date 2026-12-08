@@ -29,6 +29,7 @@ export * from "./kits";
 export * from "./tools";
 export * from "./modules";
 export * from "./map-render";
+export * from "./streaming";
 export * from "./kit-rcon";
 export * from "./stripe";
 export * from "./market";
