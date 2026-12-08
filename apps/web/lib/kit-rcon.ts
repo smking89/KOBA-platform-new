@@ -5,7 +5,13 @@ import { createKitRcon } from "@kobabot/core";
 const g = globalThis as unknown as { kobaKitRcon?: ReturnType<typeof createKitRcon> };
 export const kitRcon = (g.kobaKitRcon ??= createKitRcon({ allowPrivate: process.env.KIT_RCON_ALLOW_PRIVATE === "true" }));
 
-/** The visitor's address. Behind the KOBA proxy the first X-Forwarded-For entry is the real one. */
+/**
+ * The visitor's address. Each proxy in front of the app (Caddy: 1) appends the address it saw to
+ * X-Forwarded-For, so the real one is counted from the right; entries further left came from the
+ * visitor and can be faked, which would dodge rate limits.
+ */
 export function clientIp(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "0.0.0.0";
+  const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS ?? 1) || 1);
+  const list = (headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return list[list.length - hops] ?? list[0] ?? headers.get("x-real-ip") ?? "0.0.0.0";
 }

@@ -13,7 +13,8 @@ export interface Session {
 }
 
 const COOKIE = "kobabot_session";
-const MAX_AGE = 60 * 60 * 24 * 7;
+// One day: Discord server permissions are read at sign-in, so a removed admin loses access within a day.
+const MAX_AGE = 60 * 60 * 24;
 
 function secret() {
   const s = process.env.SESSION_SECRET;
