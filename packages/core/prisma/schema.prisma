@@ -488,7 +488,7 @@ model BlackjackHand {
 /// can see refused uploads. The file itself is never stored here.
 model UploadLog {
   id        String   @id @default(cuid())
-  guildId   String
+  guildId   String?
   userId    String
   source    String
   purpose   String
@@ -499,9 +499,10 @@ model UploadLog {
   reason    String?
   createdAt DateTime @default(now())
 
-  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  guild Guild? @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([guildId, userId, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// An owner's own picture for one part of a game (coin faces, slot symbols, card back).
@@ -807,21 +808,27 @@ model MarketSeller {
 
 /// A kit for sale on the public marketplace.
 model MarketListing {
-  id          String   @id @default(cuid())
-  sellerId    String
-  claimId     String
-  title       String
-  description String   @default("")
-  kitName     String
+  id           String   @id @default(cuid())
+  sellerId     String
+  claimId      String
+  title        String
+  description  String   @default("")
+  kitName      String
   /// [{ shortname, amount, condition, container }]
-  items       Json
-  priceCents  Int
-  currency    String   @default("usd")
-  hashtags    String[] @default([])
-  status      String   @default("live") /// live | hidden | removed
-  sales       Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  items        Json
+  priceCents   Int
+  currency     String   @default("usd")
+  hashtags     String[] @default([])
+  status       String   @default("live") /// live | hidden | removed
+  sales        Int      @default(0)
+  /// Seller-uploaded cover picture, scanned and re-encoded to PNG.
+  cover        Bytes?
+  coverSha     String?
+  /// Kit picture made by KOBA from the item pictures, and the kit contents it was made for.
+  autoImage    Bytes?
+  autoImageKey String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   seller MarketSeller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   claim  ServerClaim   @relation(fields: [claimId], references: [id], onDelete: Cascade)
@@ -857,15 +864,36 @@ model MarketOrder {
   currency            String
   stripeSessionId     String?   @unique
   stripePaymentIntent String?
+  /// Set for cart purchases: the seller is paid by a transfer after the kit is delivered.
+  checkoutId          String?
+  transferId          String?
   status              String    @default("pending") /// pending | paid | delivered | failed | refunded
   attempts            Int       @default(0)
   lastError           String?
   createdAt           DateTime  @default(now())
   deliveredAt         DateTime?
 
-  listing MarketListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing  MarketListing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  checkout MarketCheckout? @relation(fields: [checkoutId], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([checkoutId])
+}
+
+/// One Stripe Checkout for a cart of kits, possibly from several sellers (separate charges and transfers).
+model MarketCheckout {
+  id                  String   @id @default(cuid())
+  gamertag            String
+  currency            String
+  amountCents         Int
+  stripeSessionId     String?  @unique
+  stripePaymentIntent String?
+  /// The charge each seller transfer is funded from.
+  stripeCharge        String?
+  status              String   @default("pending") /// pending | paid
+  createdAt           DateTime @default(now())
+
+  orders MarketOrder[]
 }
 
 /// One engagement signal for the ranking engine. Unique per actor, thing, kind and day.

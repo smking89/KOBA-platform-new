@@ -50,7 +50,7 @@ export async function listGameAssets(guildId: string) {
   return prisma.gameAsset.findMany({ where: { guildId }, select: { game: true, slot: true, sha256: true, updatedAt: true } });
 }
 
-export async function saveGameAsset(ctx: Omit<UploadContext, "purpose">, game: string, slot: string, bytes: Uint8Array) {
+export async function saveGameAsset(ctx: Omit<UploadContext, "purpose"> & { guildId: string }, game: string, slot: string, bytes: Uint8Array) {
   const g = GAMES.find((x) => x.id === game);
   if (!g || !assetSlot(g.id, slot)) throw new UserError("asset_slot", "That game has no picture with that name.");
   const checked = await checkUpload({ ...ctx, purpose: `game-asset:${game}:${slot}` }, bytes, "image");

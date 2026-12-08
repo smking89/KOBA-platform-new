@@ -9,6 +9,8 @@ import {
   parseBackup,
   deliverOrder,
   ordersToDeliver,
+  ordersToPayOut,
+  payOutOrder,
   parseLayout,
   prisma,
   rankTick,
@@ -45,6 +47,8 @@ function startMarketLoops() {
     delivering = true;
     try {
       for (const o of await ordersToDeliver()) await deliverOrder(o.id).catch((e) => console.warn(`order ${o.id}:`, e?.message ?? e));
+      // Cart orders: sellers are paid by transfer after delivery. Retry any that failed.
+      for (const o of await ordersToPayOut()) await payOutOrder(o.id).catch((e) => console.warn(`payout ${o.id}:`, e?.message ?? e));
     } catch (e) {
       console.error("Order loop error", e);
     } finally {

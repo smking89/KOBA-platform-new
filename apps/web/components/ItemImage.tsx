@@ -3,7 +3,7 @@ import { useState } from "react";
 import { itemImageUrl } from "@kobabot/core/items";
 import { Icon, type IconName } from "./Icon";
 
-const SIZES = { sm: "size-8", md: "size-10", lg: "size-12" } as const;
+const SIZES = { sm: "size-8", md: "size-10", lg: "size-12", xl: "size-20", hero: "size-28" } as const;
 
 /**
  * The real Rust picture for an item, looked up by shortname. If the picture can't load
@@ -31,7 +31,7 @@ export function ItemImage({
   }
   return (
     <span className={`${box} grid place-items-center text-white`} aria-hidden>
-      <Icon name={(category ?? "misc") as IconName} size={size === "sm" ? 18 : 22} />
+      <Icon name={(category ?? "misc") as IconName} size={size === "sm" ? 18 : size === "xl" ? 40 : size === "hero" ? 56 : 22} />
     </span>
   );
 }

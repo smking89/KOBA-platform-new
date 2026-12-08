@@ -39,7 +39,8 @@ export type FileType = "png" | "jpeg" | "webp" | "svg" | "zip" | "json";
 export type UploadKind = "json" | "image" | "image-zip" | "map";
 
 export interface UploadContext {
-  guildId: string;
+  /** null for uploads not tied to a Discord server (marketplace covers). */
+  guildId: string | null;
   userId: string;
   source: "web" | "discord";
   /** What the upload is for, e.g. "template", "backup", "clan-badge". */
@@ -218,7 +219,7 @@ async function log(ctx: UploadContext, size: number, sha256: string, accepted: b
   await prisma.uploadLog.create({
     data: { guildId: ctx.guildId, userId: ctx.userId, source: ctx.source, purpose: ctx.purpose, filename: ctx.filename.slice(0, 200), size, sha256, accepted, reason },
   });
-  if (!accepted) {
+  if (!accepted && ctx.guildId) {
     await prisma.auditLog.create({
       data: { guildId: ctx.guildId, actorId: ctx.userId, action: "upload_rejected", target: ctx.filename.slice(0, 200), details: { purpose: ctx.purpose, source: ctx.source, size, sha256, reason } },
     });
@@ -229,7 +230,7 @@ async function log(ctx: UploadContext, size: number, sha256: string, accepted: b
 export async function checkUpload(ctx: UploadContext, bytes: Uint8Array, kind: UploadKind, now = new Date()): Promise<CheckedUpload> {
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const since = new Date(now.getTime() - 3600_000);
-  const recent = await prisma.uploadLog.count({ where: { guildId: ctx.guildId, userId: ctx.userId, createdAt: { gte: since } } });
+  const recent = await prisma.uploadLog.count({ where: { ...(ctx.guildId ? { guildId: ctx.guildId } : {}), userId: ctx.userId, createdAt: { gte: since } } });
   if (recent >= UPLOAD_LIMITS.perUserPerHour) throw new UserError("upload_rate", "You've uploaded a lot of files this hour. Try again later.");
 
   try {

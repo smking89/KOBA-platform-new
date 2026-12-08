@@ -48,7 +48,7 @@ export function clampCalibration(worldSize: number, border: number): MapCalibrat
   };
 }
 
-export async function saveServerMap(ctx: Omit<UploadContext, "purpose">, serverId: string, bytes: Uint8Array) {
+export async function saveServerMap(ctx: Omit<UploadContext, "purpose"> & { guildId: string }, serverId: string, bytes: Uint8Array) {
   const server = await prisma.gameServer.findFirst({ where: { id: serverId, guildId: ctx.guildId }, select: { id: true } });
   if (!server) throw new UserError("no_server", "That server isn't in this Discord.");
   const checked = await checkUpload({ ...ctx, purpose: "server-map" }, bytes, "map");

@@ -5,7 +5,8 @@ import { Icon } from "@/components/Icon";
 import { price } from "@/components/ListingCard";
 import { PublicShell } from "@/components/PublicShell";
 import { TagPicker } from "@/components/TagPicker";
-import { claimAction, connectStripeAction, listAction, verifyAction } from "./actions";
+import { KitCover } from "@/components/KitCover";
+import { claimAction, connectStripeAction, coverAction, listAction, verifyAction } from "./actions";
 
 export const metadata = { title: "Sell kits · KOBA marketplace" };
 
@@ -15,7 +16,7 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
   const [seller, claims, listings] = await Promise.all([
     prisma.marketSeller.findUnique({ where: { id: session.userId } }),
     prisma.serverClaim.findMany({ where: { ownerId: session.userId }, orderBy: { createdAt: "desc" } }),
-    prisma.marketListing.findMany({ where: { sellerId: session.userId }, orderBy: { createdAt: "desc" } }),
+    prisma.marketListing.findMany({ where: { sellerId: session.userId }, omit: { cover: true, autoImage: true }, orderBy: { createdAt: "desc" } }),
   ]);
   const kit = q.kit ? decodeKit(q.kit) : null;
   const verified = claims.filter((c) => c.verifiedAt);
@@ -143,7 +144,10 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
           {listings.length ? (
             <ul className="space-y-2 border-t border-line pt-3">
               {listings.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 text-sm">
+                <li key={l.id} className="flex flex-wrap items-center gap-3 text-sm">
+                  <span className="w-24 shrink-0">
+                    <KitCover id={l.id} coverSha={l.coverSha} items={(Array.isArray(l.items) ? l.items : []) as { shortname: string }[]} title={l.title} />
+                  </span>
                   <span className="flex-1">
                     <Link href={`/market/${l.id}`} className="font-semibold">
                       {l.title}
@@ -152,6 +156,12 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
                       {price(l.priceCents, l.currency)} · {l.sales} sold · {l.status === "live" ? "Live" : "Hidden until payouts are on"}
                     </span>
                   </span>
+                  <form action={coverAction.bind(null, l.id)} className="flex w-full items-center gap-2">
+                    <input name="cover" type="file" accept="image/png,image/jpeg,image/webp" required aria-label={`Cover picture for ${l.title}`} className="field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" />
+                    <button className="btn-ghost shrink-0 inline-flex items-center gap-1.5">
+                      <Icon name="upload" size={16} /> Cover
+                    </button>
+                  </form>
                 </li>
               ))}
             </ul>

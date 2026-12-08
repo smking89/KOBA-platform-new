@@ -4,16 +4,32 @@ import { headers } from "next/headers";
 import { KIT_SLOTS, getItem, prisma, recordSignal, stripeConfigured } from "@kobabot/core";
 import { Icon } from "@/components/Icon";
 import { ItemImage } from "@/components/ItemImage";
+import { KitCover } from "@/components/KitCover";
 import { price } from "@/components/ListingCard";
 import { PublicShell } from "@/components/PublicShell";
 import { clientIp } from "@/lib/kit-rcon";
 import { getSession } from "@/lib/session";
-import { buyAction } from "../actions";
+import { BuyButtons } from "@/components/market/BuyButtons";
+import { kitImageSrc } from "@/lib/kit-image-src";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const l = await prisma.marketListing.findFirst({ where: { id, status: "live" }, select: { id: true, title: true, description: true, coverSha: true, items: true, priceCents: true, currency: true } });
+  if (!l) return { title: "Kit not found · KOBA marketplace" };
+  const image = `${process.env.WEB_URL ?? ""}${kitImageSrc(l)}`;
+  const description = `${price(l.priceCents, l.currency)} · ${l.description?.slice(0, 140) || "A Rust Console kit on the KOBA marketplace."}`;
+  return {
+    title: `${l.title} · KOBA marketplace`,
+    description,
+    openGraph: { title: l.title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title: l.title, description, images: [image] },
+  };
+}
 
 export default async function Listing({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const l = await prisma.marketListing.findFirst({ where: { id, status: "live" }, include: { seller: true, claim: { select: { hostname: true } }, tags: { where: { removed: false } } } });
+  const l = await prisma.marketListing.findFirst({ where: { id, status: "live" }, omit: { cover: true, autoImage: true }, include: { seller: true, claim: { select: { hostname: true } }, tags: { where: { removed: false } } } });
   if (!l) notFound();
   const session = await getSession();
   await recordSignal({ type: "listing", id: l.id, kind: "view", actor: { userId: session?.userId, ip: clientIp(await headers()) }, ownerIds: [l.sellerId] }).catch(() => false);
@@ -25,6 +41,7 @@ export default async function Listing({ params, searchParams }: { params: Promis
       </Link>
       <div className="grid gap-4 md:grid-cols-[1fr_320px]">
         <section className="card space-y-4">
+          <KitCover id={l.id} coverSha={l.coverSha} items={items} title={l.title} />
           <div>
             <h1 className="font-display text-2xl font-bold title-shadow">{l.title}</h1>
             <p className="text-sm text-muted">
@@ -81,14 +98,7 @@ export default async function Listing({ params, searchParams }: { params: Promis
             </p>
           ) : null}
           {stripeConfigured() ? (
-            <form action={buyAction.bind(null, l.id)} className="space-y-3">
-              <label className="block text-sm font-semibold">
-                Your gamertag
-                <input name="gamertag" required maxLength={32} autoComplete="off" placeholder="Exactly as in game" className="field mt-1.5" />
-              </label>
-              <p className="text-xs text-muted">The kit is given to this gamertag on the seller&apos;s server. Be in game when you pay. If it can&apos;t be delivered, you are refunded.</p>
-              <button className="btn-primary w-full">Buy with card</button>
-            </form>
+            <BuyButtons id={l.id} />
           ) : (
             <p className="text-sm text-muted">Payments are not set up yet.</p>
           )}

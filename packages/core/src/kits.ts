@@ -198,3 +198,12 @@ export function isKitCommand(command: unknown): boolean {
   const text = String(command ?? "");
   return text.length <= 300 && KIT_COMMANDS.some((p) => p.test(text));
 }
+
+/** The items to feature on a kit's cover: weapons first, then armour, then the rest. */
+export function featuredItems<T extends { shortname: string; amount?: number }>(items: T[], category: (s: string) => string | undefined): T[] {
+  const rank = (s: string) => {
+    const c = category(s) ?? "";
+    return c === "weapons" ? 0 : c === "attire" ? 1 : c === "tools" ? 2 : c === "medical" ? 3 : c === "ammo" ? 5 : 4;
+  };
+  return [...items].sort((a, b) => rank(a.shortname) - rank(b.shortname));
+}

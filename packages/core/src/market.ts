@@ -1,3 +1,4 @@
+import { checkUpload } from "./uploads";
 import { createHash, randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "./crypto";
@@ -205,10 +206,10 @@ export async function searchListings(opts: { q?: string; hashtag?: string; tag?:
   const take = Math.min(60, opts.take ?? 24);
   const include = { seller: { select: { handle: true, name: true } }, claim: { select: { hostname: true } }, tags: { where: { removed: false } } } as const;
   if (opts.sort === "new" || opts.sort === "price") {
-    return prisma.marketListing.findMany({ where, include, orderBy: opts.sort === "new" ? { createdAt: "desc" } : { priceCents: "asc" }, take, skip: opts.skip });
+    return prisma.marketListing.findMany({ where, include, omit: { cover: true, autoImage: true }, orderBy: opts.sort === "new" ? { createdAt: "desc" } : { priceCents: "asc" }, take, skip: opts.skip });
   }
   // Top: by the ranking engine's stored score (new listings without one yet come after, newest first).
-  const listings = await prisma.marketListing.findMany({ where, include, orderBy: { createdAt: "desc" }, take: 500 });
+  const listings = await prisma.marketListing.findMany({ where, include, omit: { cover: true, autoImage: true }, orderBy: { createdAt: "desc" }, take: 500 });
   const scores = await prisma.rankScore.findMany({ where: { entityType: "listing", entityId: { in: listings.map((l) => l.id) } } });
   const by = new Map(scores.map((s) => [s.entityId, s]));
   return listings
@@ -221,28 +222,72 @@ export async function searchListings(opts: { q?: string; hashtag?: string; tag?:
 
 export const GAMERTAG = /^[\p{L}\p{N} _.\-]{2,32}$/u;
 
-/** A buyer starts checkout. Returns the Stripe Checkout address. */
+/** Buy now: a cart of one kit. */
 export async function startOrder(listingId: string, gamertag: string, urls: { success: string; cancel: string }, stripe = createStripe()) {
+  return startCheckout([listingId], gamertag, urls, stripe);
+}
+
+export const MAX_CART = 10;
+
+/**
+ * Starts a Stripe Checkout for a cart of kits, from one or more sellers, delivered to one gamertag.
+ * KOBA takes the payment; each seller gets their share by transfer once their kit is delivered.
+ */
+export async function startCheckout(listingIds: string[], gamertag: string, urls: { success: string; cancel: string }, stripe = createStripe()) {
   const tag = gamertag.trim();
   if (!GAMERTAG.test(tag)) throw new UserError("gamertag", "Enter your gamertag exactly as it shows in game.");
-  const listing = await prisma.marketListing.findFirst({ where: { id: listingId, status: "live" }, include: { seller: true } });
-  if (!listing) throw new UserError("gone", "That kit isn't for sale any more.");
-  if (!listing.seller.stripeAccountId || !listing.seller.payoutsEnabled) throw new UserError("seller", "This seller can't take payments right now.");
-  const fee = platformFeeCents(listing.priceCents);
-  const order = await prisma.marketOrder.create({ data: { listingId, gamertag: tag, amountCents: listing.priceCents, feeCents: fee, currency: listing.currency } });
-  const session = await stripe.checkout({
-    name: listing.title,
-    description: `Kit "${listing.kitName}" delivered to ${tag}`,
-    amountCents: listing.priceCents,
-    currency: listing.currency,
-    feeCents: fee,
-    destination: listing.seller.stripeAccountId,
-    orderId: order.id,
-    successUrl: urls.success.replace("{ORDER}", order.id),
+  const ids = [...new Set(listingIds)].slice(0, MAX_CART);
+  if (!ids.length) throw new UserError("empty", "Your cart is empty.");
+  const listings = await prisma.marketListing.findMany({ where: { id: { in: ids }, status: "live" }, include: { seller: true }, omit: { cover: true, autoImage: true } });
+  if (listings.length !== ids.length) throw new UserError("gone", "Some kits in your cart aren't for sale any more. Remove them and try again.");
+  const bad = listings.find((l) => !l.seller.stripeAccountId || !l.seller.payoutsEnabled);
+  if (bad) throw new UserError("seller", `${bad.title} can't be bought right now.`);
+  const currency = listings[0]!.currency;
+  if (listings.some((l) => l.currency !== currency)) throw new UserError("currency", "Kits in one checkout must use the same currency.");
+  const amount = listings.reduce((n, l) => n + l.priceCents, 0);
+  const checkout = await prisma.marketCheckout.create({
+    data: {
+      gamertag: tag,
+      currency,
+      amountCents: amount,
+      orders: { create: listings.map((l) => ({ listingId: l.id, gamertag: tag, amountCents: l.priceCents, feeCents: platformFeeCents(l.priceCents), currency })) },
+    },
+  });
+  const session = await stripe.cartCheckout({
+    lines: listings.map((l) => ({ name: l.title, description: `Kit "${l.kitName}" delivered to ${tag}`, amountCents: l.priceCents })),
+    currency,
+    checkoutId: checkout.id,
+    successUrl: urls.success.replace("{CHECKOUT}", checkout.id),
     cancelUrl: urls.cancel,
   });
-  await prisma.marketOrder.update({ where: { id: order.id }, data: { stripeSessionId: session.id } });
-  return { order, url: session.url };
+  await prisma.marketCheckout.update({ where: { id: checkout.id }, data: { stripeSessionId: session.id } });
+  return { checkout, url: session.url };
+}
+
+/** Stripe said a cart is paid. Safe to call twice. Returns the orders to deliver. */
+export async function markCheckoutPaid(sessionId: string, paymentIntent: string | null, stripe = createStripe()) {
+  const charge = paymentIntent ? await stripe.chargeOf(paymentIntent).catch(() => null) : null;
+  const r = await prisma.marketCheckout.updateMany({ where: { stripeSessionId: sessionId, status: "pending" }, data: { status: "paid", stripePaymentIntent: paymentIntent, stripeCharge: charge } });
+  if (!r.count) return [];
+  const c = await prisma.marketCheckout.findUnique({ where: { stripeSessionId: sessionId } });
+  if (!c) return [];
+  await prisma.marketOrder.updateMany({ where: { checkoutId: c.id, status: "pending" }, data: { status: "paid", stripePaymentIntent: paymentIntent } });
+  return prisma.marketOrder.findMany({ where: { checkoutId: c.id, status: "paid" }, select: { id: true } });
+}
+
+/** Pays the seller of a delivered cart order. Retried by the bot until it works. */
+export async function payOutOrder(orderId: string, stripe = createStripe()) {
+  const o = await prisma.marketOrder.findUnique({ where: { id: orderId }, include: { checkout: true, listing: { include: { seller: true } } } });
+  if (!o || o.status !== "delivered" || !o.checkout || o.transferId) return o;
+  const charge = o.checkout.stripeCharge ?? (o.checkout.stripePaymentIntent ? await stripe.chargeOf(o.checkout.stripePaymentIntent) : null);
+  if (!charge || !o.listing.seller.stripeAccountId) throw new Error("No charge or seller account yet.");
+  const t = await stripe.transfer({ amountCents: o.amountCents - o.feeCents, currency: o.currency, destination: o.listing.seller.stripeAccountId, sourceCharge: charge, group: o.checkout.id, orderId: o.id });
+  return prisma.marketOrder.update({ where: { id: o.id }, data: { transferId: t.id } });
+}
+
+/** Delivered cart orders whose seller hasn't been paid yet. */
+export function ordersToPayOut(limit = 20) {
+  return prisma.marketOrder.findMany({ where: { status: "delivered", checkoutId: { not: null }, transferId: null }, take: limit, select: { id: true } });
 }
 
 /** Stripe said the checkout is paid. Safe to call twice: only the first call moves the order on. */
@@ -274,6 +319,7 @@ export async function deliverOrder(orderId: string, opts: { connect?: Connect; s
       rcon.close();
     }
     const done = await prisma.marketOrder.update({ where: { id: order.id }, data: { status: "delivered", deliveredAt: new Date(), lastError: null } });
+    if (order.checkoutId) await payOutOrder(order.id, opts.stripe).catch(() => null); // retried by the bot if it fails
     await prisma.marketListing.update({ where: { id: order.listingId }, data: { sales: { increment: 1 } } });
     // Tell the Discord that runs this server, if it uses KOBAbot.
     const servers = await prisma.gameServer.findMany({ where: { host: claim.host, rconPort: claim.rconPort }, select: { id: true, guildId: true } });
@@ -284,7 +330,9 @@ export async function deliverOrder(orderId: string, opts: { connect?: Connect; s
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     if (order.attempts + 1 >= MAX_DELIVERY_TRIES && order.stripePaymentIntent) {
-      await (opts.stripe ?? createStripe()).refund(order.stripePaymentIntent);
+      const stripe = opts.stripe ?? createStripe();
+      if (order.checkoutId) await stripe.partialRefund(order.stripePaymentIntent, order.amountCents, order.id);
+      else await stripe.refund(order.stripePaymentIntent);
       return prisma.marketOrder.update({ where: { id: order.id }, data: { status: "refunded", lastError: message } });
     }
     return prisma.marketOrder.update({ where: { id: order.id }, data: { lastError: message } });
@@ -302,4 +350,22 @@ export function money(cents: number, currency: string): string {
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
   }
+}
+
+/** A seller's cover picture for a listing: scanned, re-encoded to PNG, shown on cards. */
+export async function setListingCover(sellerId: string, listingId: string, bytes: Uint8Array, filename: string) {
+  const listing = await prisma.marketListing.findFirst({ where: { id: listingId, sellerId }, select: { id: true } });
+  if (!listing) throw new UserError("no_listing", "That listing isn't yours.");
+  const checked = await checkUpload({ guildId: null, userId: sellerId, source: "web", purpose: "market-cover", filename }, bytes, "image");
+  if (checked.kind !== "image") throw new UserError("cover_type", "Only pictures can be used.");
+  await prisma.marketListing.update({ where: { id: listing.id }, data: { cover: new Uint8Array(checked.png), coverSha: checked.sha256 } });
+}
+
+export async function clearListingCover(sellerId: string, listingId: string) {
+  await prisma.marketListing.updateMany({ where: { id: listingId, sellerId }, data: { cover: null, coverSha: null } });
+}
+
+export async function getListingCover(listingId: string) {
+  const l = await prisma.marketListing.findUnique({ where: { id: listingId }, select: { cover: true, coverSha: true, status: true } });
+  return l?.cover && l.status !== "removed" ? { png: l.cover, sha: l.coverSha ?? "" } : null;
 }

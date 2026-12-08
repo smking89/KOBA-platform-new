@@ -47,7 +47,7 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
   const f = opts.fetchImpl ?? fetch;
   const v2Version = opts.v2Version ?? process.env.STRIPE_V2_API_VERSION ?? "2025-10-29.preview";
 
-  async function call<T>(method: string, path: string, body?: Record<string, unknown>, v2 = path.startsWith("/v2/")): Promise<T> {
+  async function call<T>(method: string, path: string, body?: Record<string, unknown>, v2 = path.startsWith("/v2/"), idempotencyKey?: string): Promise<T> {
     if (!key) throw new StripeError("Payments are not set up yet.", 503);
     const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
     let payload: string | undefined;
@@ -61,6 +61,7 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
       }
     }
     if (v2) headers["Stripe-Version"] = v2Version;
+    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
     const res = await f(`https://api.stripe.com${path}`, { method, headers, body: payload });
     const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } } & T;
     if (!res.ok) throw new StripeError(json.error?.message ?? `Stripe answered ${res.status}`, res.status);
@@ -110,6 +111,41 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
         ],
         payment_intent_data: { application_fee_amount: input.feeCents, transfer_data: { destination: input.destination }, metadata: { orderId: input.orderId } },
       }),
+
+    /** A cart: one payment to KOBA, sellers are paid later by transfers from it. */
+    cartCheckout: (input: { lines: { name: string; description?: string; amountCents: number }[]; currency: string; checkoutId: string; successUrl: string; cancelUrl: string }) =>
+      call<{ id: string; url: string }>("POST", "/v1/checkout/sessions", {
+        mode: "payment",
+        client_reference_id: input.checkoutId,
+        success_url: input.successUrl,
+        cancel_url: input.cancelUrl,
+        metadata: { checkoutId: input.checkoutId },
+        line_items: input.lines.map((l) => ({
+          quantity: 1,
+          price_data: { currency: input.currency, unit_amount: l.amountCents, product_data: { name: l.name.slice(0, 120), ...(l.description ? { description: l.description.slice(0, 300) } : {}) } },
+        })),
+        payment_intent_data: { transfer_group: input.checkoutId, metadata: { checkoutId: input.checkoutId } },
+      }),
+
+    /** The charge behind a payment, to fund seller transfers from. */
+    async chargeOf(paymentIntent: string): Promise<string | null> {
+      const pi = await call<{ latest_charge?: string | null }>("GET", `/v1/payment_intents/${encodeURIComponent(paymentIntent)}`);
+      return pi.latest_charge ?? null;
+    },
+
+    /** Pays a seller their share once their kit is delivered. Safe to retry: keyed by order. */
+    transfer: (input: { amountCents: number; currency: string; destination: string; sourceCharge: string; group: string; orderId: string }) =>
+      call<{ id: string }>(
+        "POST",
+        "/v1/transfers",
+        { amount: input.amountCents, currency: input.currency, destination: input.destination, source_transaction: input.sourceCharge, transfer_group: input.group, metadata: { orderId: input.orderId } },
+        false,
+        `koba-transfer-${input.orderId}`,
+      ),
+
+    /** Refunds part of a cart payment (one kit that couldn't be delivered). */
+    partialRefund: (paymentIntent: string, amountCents: number, orderId: string) =>
+      call<{ id: string }>("POST", "/v1/refunds", { payment_intent: paymentIntent, amount: amountCents, metadata: { orderId } }, false, `koba-refund-${orderId}`),
 
     /** Full refund, taking the seller's share and KOBA's fee back too. */
     refund: (paymentIntent: string) => call<{ id: string }>("POST", "/v1/refunds", { payment_intent: paymentIntent, reverse_transfer: true, refund_application_fee: true }),

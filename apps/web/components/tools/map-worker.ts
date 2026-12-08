@@ -7,5 +7,5 @@ self.onmessage = (e: MessageEvent<Job>) => {
   const { id, seed, size, px, style, gen } = e.data;
   const map = generateMap({ seed, size, px, gen });
   const pixels = paintMap(map, style);
-  (self as unknown as Worker).postMessage({ id, px, pixels, height: map.height, landShare: map.landShare }, [pixels.buffer, map.height.buffer]);
+  (self as unknown as Worker).postMessage({ id, px, pixels, height: map.height, landShare: map.landShare, monuments: map.monuments }, [pixels.buffer, map.height.buffer]);
 };

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { UserError, createListing, createStripe, decodeKit, ensureSeller, prisma, startClaim, verifyClaim } from "@kobabot/core";
+import { UserError, createListing, setListingCover, createStripe, decodeKit, ensureSeller, prisma, startClaim, verifyClaim } from "@kobabot/core";
 import { requireSession } from "@/lib/session";
 
 function back(p: Record<string, string>): never {
@@ -71,4 +71,17 @@ export async function listAction(kitCode: string, fd: FormData) {
     back({ error: err(e), kit: kitCode });
   }
   redirect(id ? `/market/sell?saved=listing` : "/market/sell");
+}
+
+export async function coverAction(listingId: string, fd: FormData) {
+  const session = await requireSession("/market/sell");
+  const file = fd.get("cover");
+  if (!(file instanceof File) || file.size === 0) back({ error: "Pick a picture first." });
+  if (file.size > 8 * 1024 * 1024) back({ error: "Pictures can be up to 8 MB." });
+  try {
+    await setListingCover(session.userId, listingId, new Uint8Array(await file.arrayBuffer()), file.name);
+  } catch (e) {
+    back({ error: err(e) });
+  }
+  back({ saved: "cover" });
 }

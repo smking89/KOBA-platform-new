@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MAP_STYLES, gridCells, gridLabel, type MapStyle } from "@kobabot/core/map-render";
+import { MAP_STYLES, gridCells, gridLabel, type MapStyle, type Monument } from "@kobabot/core/map-render";
 import { WORLD_SIZES, defaultGen, genCommands, isSeed, randomSeed, type GenValues } from "@kobabot/core/tools";
 import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
@@ -29,6 +29,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
   const [size, setSize] = useState(WORLD_SIZES.includes(Number(initial.size)) ? Number(initial.size) : 3500);
   const [style, setStyle] = useState<MapStyle>((MAP_STYLES.find((s) => s.id === initial.style)?.id ?? "ingame") as MapStyle);
   const [grid, setGrid] = useState(true);
+  const [showMonuments, setShowMonuments] = useState(true);
   const [useTerrain, setUseTerrain] = useState(false);
   const [hasTerrain, setHasTerrain] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,7 +57,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     if (!w || !seed) return;
     const id = ++job.current;
     setBusy(true);
-    w.onmessage = (e: MessageEvent<{ id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number }>) => {
+    w.onmessage = (e: MessageEvent<{ id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[] }>) => {
       if (e.data.id !== job.current) return;
       heights.current = e.data.height;
       setLand(e.data.landShare);
@@ -64,6 +65,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
       const ctx = c.getContext("2d")!;
       ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
       if (grid) drawGrid(ctx, e.data.px, size);
+      if (showMonuments) drawMonuments(ctx, e.data.monuments, e.data.px);
       setBusy(false);
     };
     w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || defaultGen() });
@@ -73,7 +75,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     url.searchParams.set("style", style);
     window.history.replaceState(null, "", url);
     setShareUrl(url.toString());
-  }, [seed, size, style, grid, useTerrain]);
+  }, [seed, size, style, grid, useTerrain, showMonuments]);
 
   const roll = () => {
     const s = randomSeed(secureRandom);
@@ -109,7 +111,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
         </div>
         <p className="flex gap-2 px-1 text-xs text-muted">
           <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
-          Drawn by KOBA&apos;s own generator. It shows the style of a seed and what each setting does. It won&apos;t match the exact map the game makes.
+          Drawn by KOBA&apos;s own generator. It shows the style of a seed and what each setting does. It won&apos;t match the exact map the game makes, and monument spots are examples.
         </p>
       </section>
       <aside className="space-y-3">
@@ -154,6 +156,9 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} className="size-4 accent-koba-red" /> Grid
           </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={showMonuments} onChange={(e) => setShowMonuments(e.target.checked)} className="size-4 accent-koba-red" /> Monuments (example spots)
+          </label>
           <label className={`flex items-center gap-2 text-sm ${hasTerrain ? "" : "text-muted"}`}>
             <input type="checkbox" disabled={!hasTerrain} checked={useTerrain} onChange={(e) => setUseTerrain(e.target.checked)} className="size-4 accent-koba-red" /> Use my terrain settings
           </label>
@@ -195,5 +200,27 @@ function drawGrid(ctx: CanvasRenderingContext2D, px: number, size: number) {
     ctx.stroke();
   }
   for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) ctx.fillText(`${gridLabel(c)}${r}`, c * step + 2, r * step + step * 0.3);
+  ctx.restore();
+}
+
+function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number) {
+  const r = Math.max(4, px / 110);
+  ctx.save();
+  ctx.font = `600 ${Math.max(9, Math.round(px / 48))}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  for (const m of list) {
+    ctx.fillStyle = "rgba(20,24,28,0.85)";
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    ctx.lineWidth = 3;
+    ctx.strokeText(m.name, m.x, m.y - r - 3);
+    ctx.fillText(m.name, m.x, m.y - r - 3);
+  }
   ctx.restore();
 }

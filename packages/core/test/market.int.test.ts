@@ -48,12 +48,25 @@ run("marketplace", async () => {
     await m.removeTag(l.id, "clan", "wolves");
     expect((await m.searchListings({ tag: { kind: "clan", handle: "wolves" } })).map((x) => x.id)).not.toContain(l.id);
 
-    const fakeStripe = { checkout: async () => ({ id: `cs_${l.id}`, url: "https://checkout.stripe.com/x" }), refund: async () => ({ id: "re_1" }) } as never;
+    const transfers: unknown[] = [];
+    const refunds: unknown[] = [];
+    const fakeStripe = {
+      cartCheckout: async (i: { checkoutId: string }) => ({ id: `cs_${i.checkoutId}`, url: "https://checkout.stripe.com/x" }),
+      chargeOf: async () => "ch_1",
+      transfer: async (t: unknown) => (transfers.push(t), { id: `tr_${transfers.length}` }),
+      partialRefund: async (...a: unknown[]) => (refunds.push(a), { id: "re_1" }),
+      refund: async () => ({ id: "re_1" }),
+    } as never;
     await expect(m.startOrder(l.id, "<bad>", { success: "s", cancel: "c" }, fakeStripe)).rejects.toThrow(/gamertag/);
-    const { order } = await m.startOrder(l.id, "Buyer One", { success: "https://k/{ORDER}", cancel: "https://k" }, fakeStripe);
+    await expect(m.startCheckout([], "Buyer One", { success: "s", cancel: "c" }, fakeStripe)).rejects.toThrow(/empty/);
+    await expect(m.startCheckout([l.id, "nope"], "Buyer One", { success: "s", cancel: "c" }, fakeStripe)).rejects.toThrow(/aren't for sale/);
+    const { checkout } = await m.startOrder(l.id, "Buyer One", { success: "https://k/{CHECKOUT}", cancel: "https://k" }, fakeStripe);
+    expect(checkout.amountCents).toBe(499);
+    const paid = await m.markCheckoutPaid(`cs_${checkout.id}`, "pi_1", fakeStripe);
+    expect(paid).toHaveLength(1);
+    expect(await m.markCheckoutPaid(`cs_${checkout.id}`, "pi_1", fakeStripe)).toHaveLength(0);
+    const order = await prisma.marketOrder.findUniqueOrThrow({ where: { id: paid[0]!.id } });
     expect(order.feeCents).toBe(50);
-    expect(await m.markOrderPaid(`cs_${l.id}`, "pi_1")).not.toBeNull();
-    expect(await m.markOrderPaid(`cs_${l.id}`, "pi_1")).toBeNull();
     // The buyer is offline: kept for a retry.
     const offline = await m.deliverOrder(order.id, { connect: () => ({ send: async () => "Player not found", close: () => undefined }), stripe: fakeStripe });
     expect(offline).toMatchObject({ status: "paid", attempts: 1 });
@@ -62,5 +75,10 @@ run("marketplace", async () => {
     expect(done?.status).toBe("delivered");
     expect(sent).toEqual(['kit givetoplayer "Raider" "Buyer One"']);
     expect((await prisma.marketListing.findUniqueOrThrow({ where: { id: l.id } })).sales).toBe(1);
+    // The seller is paid their share (price minus KOBA's fee) from the buyer's charge, once.
+    expect(transfers).toEqual([{ amountCents: 449, currency: order.currency, destination: `acct_${owner}`, sourceCharge: "ch_1", group: checkout.id, orderId: order.id }]);
+    expect((await prisma.marketOrder.findUniqueOrThrow({ where: { id: order.id } })).transferId).toBe("tr_1");
+    expect(await m.ordersToPayOut()).toHaveLength(0);
+    expect(refunds).toHaveLength(0);
   });
 });
