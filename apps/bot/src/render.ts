@@ -28,7 +28,14 @@ const SUIT_PATHS: Record<string, string> = {
 const W = 112;
 const H = 156;
 
-function cardSvg(card: string | null, x: number, y: number): string {
+/** A PNG as an SVG image source. */
+export const pngData = (png: Buffer) => `data:image/png;base64,${png.toString("base64")}`;
+
+function cardSvg(card: string | null, x: number, y: number, back?: string): string {
+  if (!card && back) {
+    // The server owner's own card back.
+    return `<g transform="translate(${x} ${y})"><clipPath id="cb${x}${y}"><rect width="${W}" height="${H}" rx="12"/></clipPath><image width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" href="${back}" clip-path="url(#cb${x}${y})"/></g>`;
+  }
   if (!card) {
     // Face down: KOBA red back with a thin inner border.
     return `<g transform="translate(${x} ${y})"><rect width="${W}" height="${H}" rx="12" fill="${RED}"/><rect x="8" y="8" width="${W - 16}" height="${H - 16}" rx="8" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="3"/><text x="${W / 2}" y="${H / 2 + 16}" text-anchor="middle" font-size="44" fill="#FFFFFF">K</text></g>`;
@@ -46,12 +53,12 @@ function cardSvg(card: string | null, x: number, y: number): string {
 }
 
 /** The blackjack table: dealer on top, player below, each with their total. */
-export function renderBlackjack(opts: { dealer: string[]; dealerHidden: number; dealerTotal: number; player: string[]; playerTotal: number }): Buffer {
+export function renderBlackjack(opts: { dealer: string[]; dealerHidden: number; dealerTotal: number; player: string[]; playerTotal: number }, cardBack?: string): Buffer {
   const dealer: (string | null)[] = [...opts.dealer, ...Array.from({ length: opts.dealerHidden }, () => null)];
   const cols = Math.max(dealer.length, opts.player.length, 4);
   const gap = 14;
   const width = 40 + cols * W + (cols - 1) * gap + 150;
-  const row = (cards: (string | null)[], y: number) => cards.map((c, n) => cardSvg(c, 40 + n * (W + gap), y)).join("");
+  const row = (cards: (string | null)[], y: number) => cards.map((c, n) => cardSvg(c, 40 + n * (W + gap), y, cardBack)).join("");
   const label = (text: string, total: string, y: number) =>
     `<text x="${width - 130}" y="${y + 60}" font-size="20" fill="#9A9A9A">${text}</text><text x="${width - 130}" y="${y + 104}" font-size="44" fill="#FFFFFF">${total}</text>`;
   const height = 2 * H + 90;
@@ -80,8 +87,8 @@ async function itemPicture(shortname: string): Promise<string | null> {
   return data;
 }
 
-/** Three reels side by side. Winning reels get a white outline. */
-export async function renderSlots(reels: string[], winning: boolean[]): Promise<Buffer> {
+/** Three reels side by side. Winning reels get a white outline. `own` holds the server's own symbol pictures. */
+export async function renderSlots(reels: string[], winning: boolean[], own: Map<string, string> = new Map()): Promise<Buffer> {
   const S = 180;
   const gap = 16;
   const width = 3 * S + 2 * gap + 40;
@@ -89,7 +96,7 @@ export async function renderSlots(reels: string[], winning: boolean[]): Promise<
     reels.map(async (shortname, n) => {
       const x = 20 + n * (S + gap);
       const sym = SLOT_SYMBOLS.find((s) => s.shortname === shortname);
-      const pic = await itemPicture(shortname);
+      const pic = own.get(shortname) ?? (await itemPicture(shortname));
       const inner = pic
         ? `<image x="${x + 20}" y="40" width="${S - 40}" height="${S - 40}" href="${pic}"/>`
         : `<text x="${x + S / 2}" y="${20 + S / 2 + 8}" text-anchor="middle" font-size="18" fill="#FFFFFF">${sym?.name ?? shortname}</text>`;

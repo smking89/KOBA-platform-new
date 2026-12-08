@@ -128,4 +128,22 @@ run("upload checks", async () => {
     await prisma.uploadLog.createMany({ data: Array.from({ length: 30 }, () => ({ guildId, userId: "u1", source: "web", purpose: "t", filename: "f", size: 1, sha256: "x", accepted: true })) });
     await expect(checkUpload(ctx(), strToU8("{}"), "json")).rejects.toThrow(/a lot of files/);
   });
+
+  it("keeps an owner's game art only after the checks, and shares the coin with duels", async () => {
+    const { saveGameAsset, getGameAsset, resetGameAsset } = await import("../src/game-assets");
+    const c = { guildId, userId: "u1", source: "web" as const, filename: "heads.png" };
+    await saveGameAsset(c, "coinflip", "heads", await png(600, 600));
+    const kept = await getGameAsset(guildId, "coinflip", "heads");
+    expect(kept && sniffType(kept)).toBe("png");
+    expect((await sharp(kept!).metadata()).width).toBeLessThanOrEqual(512);
+    expect(await getGameAsset(guildId, "duel", "heads")).toEqual(kept);
+    // Infected, unknown part, unknown game: refused and nothing kept.
+    const bad = Buffer.concat([await png(), Buffer.from(EICAR)]);
+    await expect(saveGameAsset(c, "coinflip", "tails", bad)).rejects.toThrow();
+    expect(await getGameAsset(guildId, "coinflip", "tails")).toBeNull();
+    await expect(saveGameAsset(c, "coinflip", "rim", await png())).rejects.toThrow();
+    await expect(saveGameAsset(c, "nope", "heads", await png())).rejects.toThrow();
+    await resetGameAsset(guildId, "coinflip", "heads");
+    expect(await getGameAsset(guildId, "coinflip", "heads")).toBeNull();
+  });
 });

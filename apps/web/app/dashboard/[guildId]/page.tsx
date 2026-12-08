@@ -32,14 +32,28 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
   return (
     <>
       <PageHeader title="Overview" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="card">
-            <p className="text-xs uppercase tracking-wider text-muted">{s.label}</p>
-            <p className="mt-1 font-display text-3xl font-black">{s.value}</p>
+      {/* Score card, like the player card in the koba.games app: two big numbers, then a strip of smaller ones. */}
+      <section className="card p-0 md:p-0">
+        <div className="grid grid-cols-[1fr_1px_1fr] items-center px-4 pt-5 pb-4">
+          <div className="text-center">
+            <p className="stat-label">Sales today</p>
+            <p className="stat-value mt-0.5 text-koba-gold">{salesToday.toLocaleString("en-US")}</p>
           </div>
-        ))}
-      </div>
+          <span className="my-1.5 self-stretch bg-white/18" />
+          <div className="text-center">
+            <p className="stat-label">Linked players</p>
+            <p className="stat-value mt-0.5">{links.toLocaleString("en-US")}</p>
+          </div>
+        </div>
+        <dl className="mx-4 mb-4 grid grid-cols-3 rounded-2xl bg-[#0d1433]/70 py-3 text-center">
+          {stats.slice(2).concat({ label: "Items", value: items }).map((s) => (
+            <div key={s.label}>
+              <dt className="text-xs text-muted">{s.label}</dt>
+              <dd className="mt-0.5 text-lg font-bold tabular-nums">{s.value.toLocaleString("en-US")}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {failed > 0 ? (
         <Link href={`/dashboard/${guildId}/purchases`} className="card mt-4 block border-koba-red">
@@ -51,27 +65,41 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
       ) : null}
 
       <section className="card mt-4">
-        <h2 className="font-bold">Setup</h2>
-        <ol className="mt-3 space-y-2">
+        <h2 className="font-display text-lg font-bold title-shadow">Setup</h2>
+        <ol className="mt-2 divide-y divide-line">
           {steps.map((s, i) => (
             <li key={s.label}>
-              <Link href={`/dashboard/${guildId}${s.href}`} className="flex min-h-11 items-center gap-3 rounded-lg bg-surface-2 px-3">
-                <span className={`grid size-6 place-items-center rounded-full text-xs font-bold ${s.done ? "bg-koba-red" : "border border-line"}`}>
-                  {s.done ? <Icon name="check" size={14} /> : i + 1}
-                </span>
-                <span className={s.done ? "text-muted line-through" : ""}>{s.label}</span>
+              <Link href={`/dashboard/${guildId}${s.href}`} className="row-item">
+                {s.done ? (
+                  <span className="grid size-8 shrink-0 place-items-center text-koba-green">
+                    <Icon name="check" size={22} />
+                  </span>
+                ) : (
+                  <Step n={i + 1} />
+                )}
+                <span className={`flex-1 ${s.done ? "text-muted line-through" : ""}`}>{s.label}</span>
+                <Icon name="next" size={18} className="text-muted" />
               </Link>
             </li>
           ))}
-          <li className="flex min-h-11 items-center gap-3 rounded-lg bg-surface-2 px-3 text-sm">
-            <span className="grid size-6 place-items-center rounded-full border border-line text-xs font-bold">5</span>
+          <li className="row-item text-sm">
+            <Step n={5} />
             <span>
-              In Discord, run <code className="text-koba-red">/panel player</code> and <code className="text-koba-red">/panel shop</code> in the
+              In Discord, run <code className="font-bold text-koba-gold">/panel player</code> and <code className="font-bold text-koba-gold">/panel shop</code> in the
               channels you want.
             </span>
           </li>
         </ol>
       </section>
     </>
+  );
+}
+
+/** Gold numbered coin, like the steps on koba.games. */
+function Step({ n }: { n: number }) {
+  return (
+    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-linear-to-b from-[#ffe17a] to-[#f0a10f] font-big text-base text-[#3b1d00] shadow-[0_3px_0_#9a6200]">
+      {n}
+    </span>
   );
 }

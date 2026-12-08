@@ -26,6 +26,7 @@ import {
   expireDuels,
   gameCurrencies,
   getGameRules,
+  getGameAsset,
   playCoinflip,
   setDuelMessage,
   type CoinSide,
@@ -41,7 +42,11 @@ import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
  * customIds: kb:g:<step>:<args>.
  */
 const COIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/games");
-const coinFile = (side: CoinSide) => new AttachmentBuilder(path.join(COIN_DIR, `coin-${side}.png`), { name: `coin-${side}.png` });
+/** The coin face: the server owner's own art if they uploaded it, else KOBA's. Duels use the same coin. */
+async function coinFile(guildId: string, side: CoinSide) {
+  const own = await getGameAsset(guildId, "coinflip", side);
+  return new AttachmentBuilder(own ?? path.join(COIN_DIR, `coin-${side}.png`), { name: `coin-${side}.png` });
+}
 const sideLabel = (s: CoinSide) => (s === "heads" ? "Heads" : "Tails");
 const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? c.emoji + " " : ""}**${formatAmount(n)} ${c.name}**`;
 
@@ -150,7 +155,7 @@ async function flip(i: ButtonInteraction, currencyId: string, bet: number, pick:
     );
   return {
     embeds: [e],
-    files: [coinFile(r.result)],
+    files: [await coinFile(i.guildId!, r.result)],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "cfp", currencyId, String(bet), "heads"), "Again: Heads", "heads"),
@@ -180,7 +185,7 @@ async function postDuel(i: DuelSource, opponentId: string, currencyId: string, b
             `Winner takes the pot. Expires <t:${expires}:R>; the bet is returned if nobody accepts.`,
         ),
     ],
-    files: [coinFile("heads")],
+    files: [await coinFile(i.guildId!, "heads")],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "da", duel.id), "Accept", "check", ButtonStyle.Danger),
@@ -238,7 +243,7 @@ export async function handleGamesButton(i: ButtonInteraction, parts: string[]) {
             .setThumbnail(`attachment://coin-${winSide}.png`)
             .setDescription(`The coin landed **${sideLabel(winSide)}**.\n<@${r.winnerId}> beats <@${r.loserId}> and wins ${amount(r.currency, r.payout)}.`),
         ],
-        files: [coinFile(winSide)],
+        files: [await coinFile(i.guildId!, winSide)],
         attachments: [],
         components: [],
         allowedMentions: { parse: [] },
@@ -355,7 +360,7 @@ export async function playCoinflipCommand(i: import("discord.js").ChatInputComma
         .setThumbnail(`attachment://coin-${r.result}.png`)
         .setDescription(`${r.won ? `You won ${amount(r.currency, r.payout - bet)}.` : `You lost ${amount(r.currency, bet)}.`}\nBalance: ${amount(r.currency, r.balance)}`),
     ],
-    files: [coinFile(r.result)],
+    files: [await coinFile(i.guildId!, r.result)],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "cfp", currencyId, String(bet), "heads"), "Again: Heads", "heads"),

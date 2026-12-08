@@ -26,6 +26,7 @@ import {
   blackjackMove,
   expireHands,
   gameCurrencies,
+  getGameAsset,
   getGameRules,
   getOpenHand,
   handForDisplay,
@@ -38,7 +39,7 @@ import {
   type Currency,
   type DicePick,
 } from "@kobabot/core";
-import { renderBlackjack, renderPlinko, renderRoulette, renderSlots, renderWheel } from "../render";
+import { pngData, renderBlackjack, renderPlinko, renderRoulette, renderSlots, renderWheel } from "../render";
 import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
 
 /**
@@ -135,7 +136,16 @@ async function spin(i: { guildId: string | null; user: { id: string }; channelId
   const counts = new Map<string, number>();
   for (const s of reels) counts.set(s, (counts.get(s) ?? 0) + 1);
   const winning = reels.map((s) => r.mult > 0 && (counts.get(s) ?? 0) >= 2);
-  const png = await renderSlots(reels, winning);
+  // The server's own symbol pictures, where the owner uploaded them.
+  const own = new Map<string, string>();
+  await Promise.all(
+    [...new Set(reels)].map(async (shortname) => {
+      const n = SLOT_SYMBOLS.findIndex((x) => x.shortname === shortname);
+      const png = n >= 0 ? await getGameAsset(i.guildId!, "slots", `symbol-${n}`) : null;
+      if (png) own.set(shortname, pngData(png));
+    }),
+  );
+  const png = await renderSlots(reels, winning, own);
   const names = reels.map((s) => SLOT_SYMBOLS.find((x) => x.shortname === s)?.name ?? s);
   const title = r.won ? (r.outcome.kind === "triple" ? "Three of a kind!" : "A pair. You win!") : r.push ? "A pair. Bet back." : "No match.";
   return {
@@ -173,9 +183,10 @@ const RESULT_TEXT: Record<string, string> = {
   dealer_blackjack: "The dealer has blackjack.",
 };
 
-function tableView(hand: BlackjackHand, currency: Currency, balance: number | null) {
+async function tableView(hand: BlackjackHand, currency: Currency, balance: number | null) {
   const d = handForDisplay(hand);
-  const png = renderBlackjack(d);
+  const back = d.dealerHidden ? await getGameAsset(hand.guildId, "blackjack", "card-back") : null;
+  const png = renderBlackjack(d, back ? pngData(back) : undefined);
   const playing = hand.status === "PLAYING";
   const lines = [`Bet: ${amount(currency, hand.bet)}`];
   if (!playing) {

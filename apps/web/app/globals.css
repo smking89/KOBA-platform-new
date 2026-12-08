@@ -100,5 +100,87 @@ button {
 }
 
 @utility card {
-  @apply relative rounded-[20px] border border-[rgb(120_150_255/0.22)] bg-linear-to-b from-[#1d3a9e] to-[#13235f] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_6px_16px_rgb(0_0_0/0.4)] md:p-5;
+  @apply relative rounded-[20px] border border-[rgb(120_150_255/0.22)] bg-linear-to-b from-[#1d3a9e] to-[#13235f] p-4 shadow-[0_6px_16px_rgb(0_0_0/0.4)] md:p-5;
+}
+
+/* ── Rivals pieces, copied from the koba.games app so every page reads the same ── */
+
+/* Big outlined lettering (MATCH. CHAT. PLAY.): the word holds the space, ::before draws the dark outline and
+   shadow, ::after the gradient fill on top. Gold by default; white and red tones. */
+.kb-big {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-big);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: transparent;
+  --fill: linear-gradient(180deg, #fff3a6 8%, #ffc531 48%, #ff8a00 95%);
+}
+.kb-big::before,
+.kb-big::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kb-big::before {
+  color: #1a0d2e;
+  -webkit-text-stroke: 0.16em #1a0d2e;
+  text-shadow: 0 0.1em 0 rgb(0 0 0 / 0.45);
+}
+.kb-big::after {
+  background: var(--fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.kb-big--red {
+  --fill: linear-gradient(180deg, #ff9a8f 5%, #ff3b2e 45%, #c40700 95%);
+}
+.kb-big--white {
+  --fill: linear-gradient(180deg, #ffffff 30%, #d7dbe6 95%);
+}
+.kb-tilt {
+  transform: rotate(-3deg);
+}
+
+/* Titles in the top bar and on cards: Chakra Petch with the app's soft drop shadow. */
+@utility title-shadow {
+  text-shadow: 0 2px 2px rgb(10 16 60 / 0.8);
+}
+
+/* Score rows: small spaced label over a big number; gold for the one that matters. */
+@utility stat-label {
+  @apply font-display text-[12.5px] font-bold tracking-[0.1em] text-muted uppercase;
+}
+@utility stat-value {
+  @apply font-display text-[34px] leading-[1.05] font-bold text-white tabular-nums title-shadow;
+}
+
+/* Two-way switch (Teammates / Squads): navy track, red pill on the open side. */
+@utility switch {
+  @apply grid auto-cols-fr grid-flow-col rounded-full border border-line bg-[#0d1433] p-1;
+}
+@utility switch-on {
+  @apply rounded-full bg-linear-to-b from-[#ff4b3e] to-koba-red-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)];
+}
+@utility switch-item {
+  @apply grid h-9 place-items-center font-display text-sm font-bold tracking-[0.04em] text-muted uppercase;
+}
+
+/* Rows inside a card, split by thin lines. */
+@utility row-item {
+  @apply flex min-h-13 w-full items-center gap-3 px-1 py-2.5 text-[15px] text-white;
+}
+
+/* Shiny highlight across the top of every card, like the app's panels. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: rgb(255 255 255 / 0.22);
+  pointer-events: none;
 }

@@ -20,11 +20,12 @@ export interface DiscordChannel {
 async function botGet<T>(path: string): Promise<T | null> {
   const token = process.env.DISCORD_TOKEN;
   if (!token) return null;
+  // If Discord can't be reached, show the page without its channel and role lists rather than an error.
   const res = await fetch(`${API}${path}`, {
     headers: { Authorization: `Bot ${token}` },
     next: { revalidate: 30 },
-  });
-  if (!res.ok) return null;
+  }).catch(() => null);
+  if (!res?.ok) return null;
   return (await res.json()) as T;
 }
 

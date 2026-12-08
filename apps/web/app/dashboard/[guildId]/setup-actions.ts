@@ -12,6 +12,8 @@ import {
   isGameId,
   layoutSchema,
   parseBackup,
+  resetGameAsset,
+  saveGameAsset,
   prisma,
   unknownRoles,
 } from "@kobabot/core";
@@ -178,4 +180,32 @@ export async function saveGameSettings(guildId: string, game: string, fd: FormDa
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "games.update", target: game, details: data } });
   revalidatePath(`/dashboard/${guildId}/games`);
   back(`/dashboard/${guildId}/games`, { saved: game });
+}
+
+// ---------- game art ----------
+
+/** An owner's own picture for one part of a game. Goes through the upload scanner first. */
+export async function uploadGameArt(guildId: string, game: string, slot: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const path = `/dashboard/${guildId}/games`;
+  const file = fd.get("file");
+  try {
+    if (!(file instanceof File) || file.size === 0) throw new UserError("no_file", "Choose a picture first.");
+    if (file.size > 512 * 1024) throw new UserError("too_big", "That picture is too big (512 KB max).");
+    await saveGameAsset({ guildId, userId: session.userId, source: "web", filename: file.name }, game, slot, new Uint8Array(await file.arrayBuffer()));
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "games.art", target: `${game}:${slot}` } });
+  } catch (e) {
+    back(path, { error: errorText(e), open: game });
+  }
+  revalidatePath(path);
+  back(path, { saved: game, open: game });
+}
+
+export async function resetGameArt(guildId: string, game: string, slot: string) {
+  const { session } = await requireGuild(guildId);
+  await resetGameAsset(guildId, game, slot);
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "games.art_reset", target: `${game}:${slot}` } });
+  const path = `/dashboard/${guildId}/games`;
+  revalidatePath(path);
+  back(path, { saved: game, open: game });
 }

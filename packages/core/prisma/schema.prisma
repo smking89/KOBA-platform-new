@@ -37,6 +37,7 @@ model Guild {
   duels        Duel[]
   blackjackHands BlackjackHand[]
   uploads      UploadLog[]
+  gameAssets   GameAsset[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -474,4 +475,21 @@ model UploadLog {
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([guildId, userId, createdAt])
+}
+
+/// An owner's own picture for one part of a game (coin faces, slot symbols, card back).
+/// Already checked and redrawn as PNG by the upload scanner. Missing row = KOBA's art.
+model GameAsset {
+  id         String   @id @default(cuid())
+  guildId    String
+  game       String
+  slot       String
+  data       Bytes
+  sha256     String
+  uploadedBy String
+  updatedAt  DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, game, slot])
 }

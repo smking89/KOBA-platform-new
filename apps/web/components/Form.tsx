@@ -12,20 +12,24 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Toggle({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
   return (
-    <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-3">
-      <span className="text-sm">{label}</span>
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="size-5 accent-koba-red" />
+    // A sliding switch: navy track, green when on (the app's "go" colour).
+    <label className="flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-[#0d1433] px-4">
+      <span className="text-[15px] font-medium">{label}</span>
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
+      <span
+        aria-hidden
+        className="relative h-7 w-12 shrink-0 rounded-full bg-surface-2 shadow-[inset_0_1px_3px_rgb(0_0_0/0.5)] transition peer-checked:bg-linear-to-b peer-checked:from-[#4fe395] peer-checked:to-[#16a85b] peer-focus-visible:ring-2 peer-focus-visible:ring-white after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+      />
     </label>
   );
 }
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="headline text-2xl md:text-3xl">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
-      </div>
+    // The page name sits in the top bar, like the koba.games app; this keeps it for screen readers.
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${subtitle || action ? "mb-5" : "mb-1"}`}>
+      <h2 className="sr-only">{title}</h2>
+      {subtitle ? <p className="max-w-prose flex-1 text-[15px] leading-relaxed text-soft">{subtitle}</p> : null}
       {action}
     </div>
   );

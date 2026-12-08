@@ -1,26 +1,26 @@
 import Image from "next/image";
-import { Icon } from "@/components/Icon";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { TopTitle } from "@/components/TopTitle";
 import { requireSession } from "@/lib/session";
 
+/** The koba.games app bar: logo left, page name in the middle, account right. No bar or line behind it. */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-koba-black/95 px-4 backdrop-blur">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <Image src="/flame.png" alt="" width={28} height={28} />
-          <span className="headline">KOBAbot</span>
+      <header className="sticky top-0 z-30 grid h-[calc(54px+env(safe-area-inset-top))] grid-cols-[96px_1fr_96px] items-center bg-koba-black/70 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md md:grid-cols-[224px_1fr_224px]">
+        <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Your servers">
+          <Image src="/flame.png" alt="" width={34} height={34} />
+          <span className="hidden font-display text-lg font-bold tracking-wide md:inline">KOBAbot</span>
         </Link>
-        <div className="flex items-center gap-3">
-          {session.avatar ? (
-            <Image src={session.avatar} alt="" width={28} height={28} className="rounded-full" />
-          ) : null}
-          <span className="hidden text-sm sm:inline">{session.username}</span>
+        <TopTitle />
+        <div className="flex items-center justify-end gap-1">
+          {session.avatar ? <Image src={session.avatar} alt="" width={28} height={28} className="hidden rounded-full sm:block" /> : null}
+          <span className="hidden text-sm lg:inline">{session.username}</span>
           <form action="/api/auth/logout" method="post">
-            <button className="flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-white">
-              <Icon name="logout" size={20} />
-              <span className="hidden sm:inline">Log out</span>
+            <button className="grid size-10 place-items-center text-white hover:text-soft" aria-label="Log out">
+              <Icon name="logout" size={22} />
             </button>
           </form>
         </div>

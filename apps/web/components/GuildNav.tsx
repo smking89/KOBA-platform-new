@@ -15,16 +15,16 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
     href === "" ? path === base : href === "/more" ? path === base + "/more" || MORE.some((m) => path.startsWith(base + m)) : path.startsWith(base + href);
   return (
     <>
-      <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-56 shrink-0 border-r border-line p-3 md:block">
-        <p className="mb-3 truncate px-2 text-xs uppercase tracking-wider text-muted">{guildName}</p>
+      <aside className="sticky top-[54px] hidden h-[calc(100dvh-54px)] w-56 shrink-0 p-3 md:block">
+        <p className="stat-label mb-3 truncate px-2 text-koba-gold">{guildName}</p>
         <nav className="space-y-1">
           {LINKS.map((l) => (
             <Link
               key={l.href}
               href={base + l.href}
               aria-current={active(l.href) ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                active(l.href) ? "font-semibold text-white" : "text-neutral-300 hover:bg-surface-2 hover:text-white"
+              className={`flex items-center gap-3 rounded-full px-3 py-2.5 font-display text-[15px] font-bold ${
+                active(l.href) ? "bg-surface-2/70 text-white" : "text-soft hover:text-white"
               }`}
             >
               <Icon name={l.icon} active={active(l.href)} size={22} />
@@ -33,17 +33,17 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
           ))}
         </nav>
       </aside>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-tabbar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-tabbar pt-1 pb-[env(safe-area-inset-bottom)] md:hidden">
         {TABS.map((l) => (
           <Link
             key={l.href}
             href={base + l.href}
             aria-current={active(l.href) ? "page" : undefined}
-            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-              active(l.href) ? "font-semibold text-white" : "text-neutral-300"
+            className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 font-display text-[11.5px] font-bold ${
+              active(l.href) ? "text-koba-red" : "text-koba-gold"
             }`}
           >
-            <Icon name={l.icon} active={active(l.href)} size={26} />
+            <Icon name={l.icon} active={active(l.href)} size={26} className={active(l.href) ? undefined : "text-white"} />
             {l.label}
           </Link>
         ))}
