@@ -125,7 +125,8 @@ export function searchItems(
  * (403) in 2026, so there is a list: each picture tries the next CDN when one fails.
  * NEXT_PUBLIC_ITEM_IMAGE_BASE (comma-separated) puts your own choice first.
  */
-export const ITEM_IMAGE_BASES = ["https://cdn.rusthelp.com/images/public", "https://wiki.rustclash.com/img/items180", "https://rustedit.io/images/imagelibrary"] as const;
+// koba checked 2026-12-08: rusthelp and rustclash load; rustedit returned 404, so it was dropped.
+export const ITEM_IMAGE_BASES = ["https://cdn.rusthelp.com/images/public", "https://wiki.rustclash.com/img/items180"] as const;
 export const DEFAULT_ITEM_IMAGE_BASE = ITEM_IMAGE_BASES[0];
 
 export function itemImageBases(): string[] {
