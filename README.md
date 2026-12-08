@@ -26,9 +26,24 @@ Discord bot and web dashboard for **Rust Console Edition** servers, by KOBA.
    - Create an app at <https://discord.com/developers/applications>. Copy the **bot token**, **client ID** and **client secret**.
    - Under OAuth2, add the redirect `http://localhost:3000/api/auth/callback` (and your real domain later).
    - `SESSION_SECRET`: any long random string. `ENCRYPTION_KEY`: `openssl rand -base64 32`.
+   - Optional, only for the features that need them: Stripe keys (marketplace checkout), and the Twitch, Kick and YouTube app keys (streaming). See the next section.
 4. Create the tables: `pnpm db:generate && pnpm db:push`.
 5. Start the bot: `pnpm dev:bot`. Start the dashboard: `pnpm dev:web`, then open <http://localhost:3000>.
 6. Invite the bot from the dashboard (**Add KOBAbot**), then in Discord run `/panel player` and `/panel shop` where you want the panels.
+
+## Keys for deploy
+
+Every key lives only in the server's `.env`, never in git or chat. `.env.example` lists them all.
+
+| Service | Keys | Where to get them | Register these URLs |
+| --- | --- | --- | --- |
+| Discord | `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord Developer Portal | `<WEB_URL>/api/auth/callback` |
+| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe dashboard, Connect turned on | Webhook `<WEB_URL>/api/stripe/webhook` (checkout.session.completed) |
+| Twitch | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `TWITCH_EVENTSUB_SECRET` (you make this one up) | dev.twitch.tv/console | `<WEB_URL>/api/stream/twitch/callback` |
+| Kick | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | Kick account settings, Developer | `<WEB_URL>/api/stream/kick/callback`, webhook `<WEB_URL>/api/stream/kick/webhook` |
+| YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Google Cloud Console, YouTube Data API v3 on, OAuth client "Web" | `<WEB_URL>/api/stream/youtube/callback` |
+
+Scopes: Twitch streamers grant `channel:bot` (for chat rewards); the KOBA Twitch bot account grants `user:read:chat user:write:chat user:bot` once. Kick: `user:read channel:read events:subscribe chat:write` (to confirm against Kick's portal). YouTube: `openid` and `https://www.googleapis.com/auth/youtube.readonly`.
 
 ## How a purchase works
 
