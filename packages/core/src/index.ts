@@ -49,3 +49,5 @@ export * from "./socials";
 export * from "./profiles";
 export * from "./badges";
 export * from "./clans";
+export * from "./arcade";
+export * from "./group-games";

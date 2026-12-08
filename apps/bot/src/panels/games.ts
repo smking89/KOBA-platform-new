@@ -79,7 +79,7 @@ export function buildGamesPanel() {
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "go", "wheel"), "Wheel", "wheel", ButtonStyle.Danger),
         button(cid("g", "go", "roulette"), "Roulette", "roulette", ButtonStyle.Danger),
-        button(cid("g", "go", "plinko"), "Plinko", "plinko", ButtonStyle.Danger),
+        button(cid("g", "go", "plinko"), "Peg Drop", "plinko", ButtonStyle.Danger),
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger)),
     ],

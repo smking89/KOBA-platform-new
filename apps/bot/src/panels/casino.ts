@@ -59,7 +59,7 @@ import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
  */
 const CASINO_GAMES = ["dice", "slots", "blackjack", "wheel", "roulette", "plinko"] as const;
 export type CasinoGame = (typeof CASINO_GAMES)[number];
-const NAMES: Record<CasinoGame, string> = { dice: "Dice", slots: "Slots", blackjack: "Blackjack", wheel: "Wheel", roulette: "Roulette", plinko: "Plinko" };
+const NAMES: Record<CasinoGame, string> = { dice: "Dice", slots: "Slots", blackjack: "Blackjack", wheel: "Wheel", roulette: "Roulette", plinko: "Peg Drop" };
 const isCasino = (g: string | undefined): g is CasinoGame => (CASINO_GAMES as readonly string[]).includes(g ?? "");
 const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? c.emoji + " " : ""}**${formatAmount(n)} ${c.name}**`;
 

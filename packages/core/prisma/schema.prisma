@@ -59,6 +59,8 @@ model Guild {
   announcements  Announcement[]
   messages       MessageSetting[]
   outbox         MessageOutbox[]
+  gameSessions GameSession[]
+  groupGames   GroupGame[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -225,6 +227,8 @@ model Shop {
   /// true = deliver right after purchase; false = put in the player's bag to claim later.
   autoDeliver    Boolean  @default(false)
   enabled        Boolean  @default(true)
+  /// KOBA's own hidden shop that holds game prizes (item spin). Never listed or edited.
+  system         Boolean  @default(false)
   sortOrder      Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -440,6 +444,8 @@ model GameSetting {
   channelIds      String[] @default([])
   /// Most a player can lose in this game per currency in 24 hours. null = no limit.
   dailyLossLimit  Int?
+  /// Game-specific switches, e.g. item spin's { explosives, tier3 }.
+  options         Json     @default("{}")
   updatedAt       DateTime @updatedAt
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
@@ -1271,4 +1277,78 @@ model ServerMetric {
   createdAt   DateTime @default(now())
 
   @@index([serverId, createdAt])
+}
+
+/// A solo game that takes more than one move (scratch card, mines, tower, crash, UNO...). The bet is
+/// taken when it starts; `state` holds the board, which the player never sees whole until it ends.
+model GameSession {
+  id         String     @id @default(cuid())
+  guildId    String
+  game       String
+  discordId  String
+  channelId  String?
+  currencyId String
+  bet        Int
+  state      Json
+  status     HandStatus @default(PLAYING)
+  payout     Int        @default(0)
+  /// Bumped on every move, so a double click or an old button can't move twice.
+  version    Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  expiresAt  DateTime
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, discordId, game, status])
+  @@index([status, expiresAt])
+}
+
+enum GroupStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+/// A game many players join in one channel: jackpot, raffle, heist or trivia.
+model GroupGame {
+  id         String      @id @default(cuid())
+  guildId    String
+  game       String
+  channelId  String
+  messageId  String?
+  hostId     String
+  currencyId String
+  /// Entry price (raffle ticket, trivia and heist entry). 0 for jackpot, where each player picks.
+  entry      Int         @default(0)
+  /// Game data: the trivia question, the heist target, the drawn result.
+  state      Json        @default("{}")
+  status     GroupStatus @default(OPEN)
+  winnerId   String?
+  payout     Int         @default(0)
+  createdAt  DateTime    @default(now())
+  endsAt     DateTime
+  resolvedAt DateTime?
+
+  guild   Guild        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  entries GroupEntry[]
+
+  @@index([status, endsAt])
+  @@index([guildId, channelId, game, status])
+}
+
+model GroupEntry {
+  id        String   @id @default(cuid())
+  gameId    String
+  discordId String
+  /// What this player put in (jackpot bet, or tickets x price).
+  amount    Int
+  /// Raffle tickets, or the trivia answer picked (0-3).
+  pick      Int      @default(0)
+  payout    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  game GroupGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, discordId])
 }

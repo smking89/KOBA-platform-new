@@ -14,7 +14,7 @@ export const GAME_ICON: Record<GameId, IconName> = {
   wheel: "wheel",
   roulette: "roulette",
   plinko: "plinko",
-  uno: "cards",
+  lastcard: "cards",
   tower: "tower",
   minefield: "minefield",
   defuse: "defuse",

@@ -67,7 +67,7 @@ export const commandData = [
     .addSubcommand((s) =>
       s
         .setName("plinko")
-        .setDescription("Drop a ball for up to 18x")
+        .setDescription("Peg Drop: drop a ball for up to 18x")
         .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
         .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
     )
@@ -258,7 +258,7 @@ export async function handleAutocomplete(i: AutocompleteInteraction) {
   const where = { guildId: i.guildId!, name: { contains: q, mode: "insensitive" as const } };
   const rows =
     focused.name === "shop"
-      ? await prisma.shop.findMany({ where, take: 25, orderBy: { name: "asc" } })
+      ? await prisma.shop.findMany({ where: { ...where, system: false }, take: 25, orderBy: { name: "asc" } })
       : await prisma.currency.findMany({ where: { ...where, archived: false }, take: 25, orderBy: { name: "asc" } });
   await i.respond(rows.map((r) => ({ name: r.name, value: r.id }))).catch(() => {});
 }

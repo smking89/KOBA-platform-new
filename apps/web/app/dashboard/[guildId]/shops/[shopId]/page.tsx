@@ -12,7 +12,7 @@ import { addCategory, deleteCategory, deleteShop, updateShop } from "../../actio
 export default async function ShopPage({ params }: { params: Promise<{ guildId: string; shopId: string }> }) {
   const { guildId, shopId } = await params;
   const shop = await prisma.shop.findFirst({
-    where: { id: shopId, guildId },
+    where: { id: shopId, guildId, system: false },
     include: {
       categories: { orderBy: { sortOrder: "asc" } },
       items: {
