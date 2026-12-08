@@ -93,6 +93,8 @@ export type RenderResult = {
   biome: Uint8Array;
   /** 1 river, 2 road, per pixel. */
   lines: Uint8Array;
+  /** Fine ground texture, about -1..1, for painting. */
+  tex: Float32Array;
   /** Pixel positions of monument markers (picked by our generator, not the game's). */
   monuments: Monument[];
   landShare: number;
@@ -115,6 +117,8 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
   const nDetail = makeNoise(seed ^ 0xc2b2ae35);
   const nMount = makeNoise(seed ^ 0x27d4eb2f);
   const nBiome = makeNoise(seed ^ 0x165667b1);
+  const nIsle = makeNoise(seed ^ 0x7f4a7c15);
+  const nTex = makeNoise(seed ^ 0x2545f491);
   const n = px * px;
   const raw = new Float32Array(n);
   const half = size / 2;
@@ -140,12 +144,14 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
       const edgeM = (1 - r) * half - borderPad * half;
       const border = smooth(Math.max(0, Math.min(1, edgeM / borderFall)));
       const centre = centerBump * smooth(Math.max(0, Math.min(1, 1 - Math.max(0, Math.hypot(u, v) - centerPad) / 1.1)));
-      raw[j * px + i] = shape * 2.2 + centre * 0.35 - (1 - border) * 1.6;
+      // Small islands off the coast: bumps that only show in the sea around the main island.
+      const isle = Math.max(0, nIsle(x * 2.4 + 3, y * 2.4 - 1) - 0.28) * 4.2 * (1 - border) * (edgeM > -half * 0.02 ? 1 : 0);
+      raw[j * px + i] = shape * 2.2 + centre * 0.35 - (1 - border) * 1.6 + isle;
     }
   }
-  // Coast where about half of the map is land, so every seed fills the square like RCE maps do.
+  // Coast where about 58% of the map is land, so every seed fills the square like RCE maps do.
   const sorted = Float32Array.from(raw).sort();
-  const coast = sorted[Math.floor(n * 0.5)]!;
+  const coast = sorted[Math.floor(n * 0.42)]!;
   const spread = Math.max(0.05, sorted[n - 1]! - coast);
 
   // 2. Height on land: rises inland, with hills and (when set) mountains.
@@ -194,7 +200,7 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
     const i = k % px;
     const j = (k / px) | 0;
     const lat = 1 - j / (px - 1);
-    const wob = nBiome((i / px) * km * 0.6, (j / px) * km * 0.6) * 0.13 + nBiome((i / px) * km * 2.5, (j / px) * km * 2.5) * 0.04;
+    const wob = nBiome((i / px) * km * 0.6, (j / px) * km * 0.6) * 0.2 + nBiome((i / px) * km * 1.8 + 4, (j / px) * km * 1.8) * 0.09 + nBiome((i / px) * km * 5, (j / px) * km * 5) * 0.03;
     const b = lat + wob;
     biome[k] = b < cuts[0]! ? 0 : b < cuts[1]! ? 1 : b < cuts[2]! ? 2 : 3;
   }
@@ -256,7 +262,7 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
       let i = k % px;
       let j = (k / px) | 0;
       for (let step = 0; step < px * 2; step++) {
-        mark(i, j, 1, px > 400 ? 2 : 1);
+        mark(i, j, 1, px > 700 ? 2 : 1);
         if (height[j * px + i]! <= 0) break;
         let best = -1;
         let bestH = Infinity;
@@ -321,48 +327,65 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
     }
   }
 
+  // Ground texture: streaky detail at a few scales, so snow, grass and sand read like terrain.
+  const tex = new Float32Array(n);
+  const mpp = size / px;
+  for (let k = 0; k < n; k++) {
+    if (height[k]! <= 0) continue;
+    const x = ((k % px) * mpp) / 1000;
+    const y = (((k / px) | 0) * mpp) / 1000;
+    tex[k] = nTex(x * 9, y * 9) * 0.5 + nTex(x * 24 + 5, y * 24) * 0.3 + nTex(x * 60 - 7, y * 60) * 0.2;
+  }
+
   let land = 0;
   for (let k = 0; k < n; k++) if (height[k]! > 0) land++;
-  return { px, height, biome, lines, monuments, landShare: land / n };
+  return { px, height, biome, lines, tex, monuments, landShare: land / n };
 }
 
-// Colours chosen to read like the in-game map: muted, slightly painterly.
+// Colours chosen to read like the in-game map: deep navy sea, pale shallows, muted land.
 const BIOME_COLORS: [number, number, number][] = [
-  [196, 170, 118], // desert sand
-  [104, 118, 72], // temperate grass
-  [122, 120, 86], // tundra
-  [224, 228, 228], // snow
+  [206, 190, 150], // desert sand
+  [96, 122, 70], // temperate grass
+  [128, 124, 92], // tundra
+  [226, 229, 232], // snow
 ];
-const OCEAN_DEEP: [number, number, number] = [36, 66, 82];
-const OCEAN_SHALLOW: [number, number, number] = [74, 116, 122];
-const BEACH: [number, number, number] = [200, 184, 140];
-const RIVER: [number, number, number] = [70, 112, 120];
-const ROAD: [number, number, number] = [178, 160, 120];
+const OCEAN_DEEP: [number, number, number] = [36, 58, 90];
+const OCEAN_MID: [number, number, number] = [58, 96, 132];
+const OCEAN_SHALLOW: [number, number, number] = [150, 188, 205];
+const BEACH: [number, number, number] = [214, 200, 160];
+const COASTLINE: [number, number, number] = [92, 84, 70];
+const RIVER: [number, number, number] = [112, 152, 172];
+const ROAD: [number, number, number] = [176, 160, 124];
+const ROCK: [number, number, number] = [124, 116, 104];
 
 const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
 const mix3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 /** Paints a style into RGBA pixels (px × px × 4). */
 export function paintMap(r: RenderResult, style: MapStyle): Uint8ClampedArray {
-  const { px, height, biome, lines } = r;
+  const { px, height, biome, lines, tex } = r;
   const out = new Uint8ClampedArray(px * px * 4);
   const at = (i: number, j: number) => height[Math.min(px - 1, Math.max(0, j)) * px + Math.min(px - 1, Math.max(0, i))]!;
+  const relief = px / 512;
   for (let k = 0; k < px * px; k++) {
     const h = height[k]!;
     const i = k % px;
     const j = (k / px) | 0;
     const hx = at(i + 1, j) - at(i - 1, j);
     const hy = at(i, j + 1) - at(i, j - 1);
-    const shade = Math.max(0.78, Math.min(1.18, 1 - (hx - hy) * 9));
+    // Light from the north-west.
+    const shade = Math.max(0.62, Math.min(1.25, 1 - (hx - hy) * 14 * relief));
     let c: [number, number, number];
     if (style === "height") {
       const v = Math.round(((h + 1) / 2) * 255);
       c = [v, v, v];
     } else if (h <= 0) {
-      const d = Math.min(1, -h / 0.35);
-      c = style === "topo" ? mix3([176, 206, 226], [96, 140, 190], d) : mix3(OCEAN_SHALLOW, OCEAN_DEEP, Math.sqrt(d));
-      // Darker line along the coast, like the in-game map.
-      if (style !== "topo" && h > -0.015) c = mix3(c, [52, 70, 70], 0.5);
+      const d = Math.min(1, -h / 0.3);
+      if (style === "topo") c = mix3([176, 206, 226], [96, 140, 190], d);
+      else {
+        // Pale halo hugging the coast, fading quickly into navy.
+        c = d < 0.2 ? mix3(OCEAN_SHALLOW, OCEAN_MID, Math.sqrt(d / 0.2)) : mix3(OCEAN_MID, OCEAN_DEEP, Math.min(1, (d - 0.2) / 0.3));
+      }
     } else if (style === "biome") {
       c = BIOME_COLORS[biome[k]!]!;
     } else if (style === "topo") {
@@ -370,19 +393,23 @@ export function paintMap(r: RenderResult, style: MapStyle): Uint8ClampedArray {
       const line = level(h) !== level(at(i - 1, j)) || level(h) !== level(at(i, j - 1));
       c = line ? [120, 96, 70] : mix3([210, 222, 170], [170, 130, 90], Math.min(1, h * 1.5));
     } else {
-      const sand = h < 0.012 && biome[k]! !== 3;
-      c = sand ? BEACH : BIOME_COLORS[biome[k]!]!;
-      // Steep slopes and high ground turn to rock.
+      const b = biome[k]!;
+      const t = tex[k]!;
+      const sand = h < 0.012 && b !== 3;
+      c = sand ? BEACH : BIOME_COLORS[b]!;
+      if (b === 3) c = mix3(c, [150, 152, 158], Math.max(0, -t) * 0.3); // soft grey patches in snow
+      else if (b === 0) c = mix3(c, t > 0 ? [226, 214, 178] : [176, 158, 118], Math.abs(t) * 0.45); // grainy sand
+      else c = mix3(c, t > 0 ? [120, 140, 84] : [78, 92, 58], Math.abs(t) * 0.6); // patchy grass
+      // Steep slopes and high ground turn to rock (snow stays white).
       const slope = Math.hypot(hx, hy) * px * 0.06;
-      const rock = Math.min(1, Math.max(0, slope - 0.35) * 1.5 + Math.max(0, h - 0.7) * 2);
-      if (biome[k]! !== 3) c = mix3(c, [118, 112, 100], rock);
-      // Gentle texture so large areas aren't flat colour.
-      const t = ((i * 73856093) ^ (j * 19349663)) & 7;
-      c = mix3(c, [0, 0, 0], t * 0.006);
+      const rock = Math.min(1, Math.max(0, slope - 0.3) * 1.4 + Math.max(0, h - 0.65) * 2);
+      c = b === 3 ? mix3(c, [128, 130, 136], rock * 0.7) : mix3(c, ROCK, rock * 0.85);
+      // Thin dark line right on the coast.
+      if (h < 0.006) c = mix3(c, COASTLINE, 0.55);
     }
     if (style === "ingame" || style === "biome") {
       if (lines[k] === 1) c = RIVER;
-      else if (lines[k] === 2) c = ROAD;
+      else if (lines[k] === 2) c = mix3(c, ROAD, 0.7);
     }
     const s = style === "height" || h <= 0 ? 1 : shade;
     out[k * 4] = Math.min(255, c[0] * s);
@@ -391,6 +418,32 @@ export function paintMap(r: RenderResult, style: MapStyle): Uint8ClampedArray {
     out[k * 4 + 3] = 255;
   }
   return out;
+}
+
+/**
+ * Where the KOBA watermark goes: the corner with the least land under it, as a box in pixels.
+ * The mark is drawn see-through, so the map always shows through it.
+ */
+export function watermarkSpot(r: Pick<RenderResult, "px" | "height">, w: number, h: number, margin = Math.round(r.px * 0.015)) {
+  const { px, height } = r;
+  const corners = [
+    { x: px - w - margin, y: px - h - margin },
+    { x: margin, y: px - h - margin },
+    { x: px - w - margin, y: margin },
+    { x: margin, y: margin },
+  ];
+  let best = corners[0]!;
+  let bestLand = Infinity;
+  for (const c of corners) {
+    let land = 0;
+    for (let j = c.y; j < c.y + h; j++) for (let i = c.x; i < c.x + w; i++) if (height[j * px + i]! > 0) land++;
+    if (land < bestLand) {
+      bestLand = land;
+      best = c;
+    }
+    if (land === 0) break;
+  }
+  return { ...best, w, h, overLand: bestLand > 0 };
 }
 
 /** Number of grid squares across a map of this size. */

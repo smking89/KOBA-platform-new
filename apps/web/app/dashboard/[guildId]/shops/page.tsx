@@ -21,7 +21,7 @@ export default async function Shops({ params }: { params: Promise<{ guildId: str
         <ul className="grid gap-3 sm:grid-cols-2">
           {shops.map((s) => (
             <li key={s.id}>
-              <Link href={`/dashboard/${guildId}/shops/${s.id}`} className="card flex items-center gap-3 hover:border-koba-red">
+              <Link href={`/dashboard/${guildId}/shops/${s.id}`} className="card flex items-center gap-3 hover:border-white/60">
                 <span className="grid size-11 shrink-0 place-items-center text-white">
                   <Icon name="shops" size={28} />
                 </span>

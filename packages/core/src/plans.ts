@@ -88,3 +88,12 @@ export function planForPrice(priceId: string, env: Record<string, string | undef
   for (const p of ["month", "year"] as const) if (extraServerPrice(p, env) === priceId) return { tier: "extraServer", period: p };
   return null;
 }
+
+/**
+ * Loyalty badges (koba, 2026-12-08): server owners earn them while they have an ACTIVE PAID Pro or
+ * Max plan (subscription or Founder lifetime). The free Basic plan and free trials don't earn them.
+ */
+export function earnsLoyaltyBadges(plan: { tier: PlanTier; status: "active" | "trialing" | "past_due" | "canceled" | "none"; lifetime?: boolean }): boolean {
+  if (plan.tier === "basic") return false;
+  return plan.lifetime === true || plan.status === "active";
+}

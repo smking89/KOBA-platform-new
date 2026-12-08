@@ -54,7 +54,7 @@ export function ModuleWizard({ initial, colors: initialColors, official, build, 
             <>
               <div className="grid gap-2 sm:grid-cols-2">
                 {sets.map((s) => (
-                  <button key={s.id} type="button" onClick={() => pickSet(s.id)} aria-pressed={set === s.id} className={`rounded-xl border p-3 text-left ${set === s.id ? "border-koba-red" : "border-line"}`}>
+                  <button key={s.id} type="button" onClick={() => pickSet(s.id)} aria-pressed={set === s.id} className={`rounded-xl border p-3 text-left ${set === s.id ? "border-white ring-1 ring-white" : "border-line"}`}>
                     <span className="flex items-center gap-2 font-bold">
                       {s.name}
                       {s.id === "full" ? <span className="text-[10px] font-bold text-koba-gold uppercase">Default</span> : null}
@@ -81,7 +81,7 @@ export function ModuleWizard({ initial, colors: initialColors, official, build, 
                       const on = mods.includes(m.id);
                       return (
                         <li key={m.id}>
-                          <button type="button" disabled={m.required} onClick={() => toggle(m.id)} aria-pressed={on} className={`flex w-full gap-3 rounded-xl border p-3 text-left disabled:opacity-80 ${on ? "border-koba-red" : "border-line"}`}>
+                          <button type="button" disabled={m.required} onClick={() => toggle(m.id)} aria-pressed={on} className={`flex w-full gap-3 rounded-xl border p-3 text-left disabled:opacity-80 ${on ? "border-white ring-1 ring-white" : "border-line"}`}>
                             <Icon name={m.icon as IconName} size={22} active={on} className={on ? "" : "text-white"} />
                             <span className="flex-1">
                               <span className="flex items-center gap-1.5 font-bold">

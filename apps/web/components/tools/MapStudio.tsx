@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MAP_STYLES, gridCells, gridLabel, type MapStyle, type Monument } from "@kobabot/core/map-render";
+import { MAP_STYLES, gridCells, gridLabel, type MapStyle } from "@kobabot/core/map-render";
+import { MAP_PRESETS, presetGen } from "@kobabot/core/map-tools";
+import { type MapReply, drawGrid, drawMonuments, drawWatermark, savedMaps } from "../maps/draw";
 import { WORLD_SIZES, defaultGen, genCommands, isSeed, randomSeed, type GenValues } from "@kobabot/core/tools";
 import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
@@ -23,7 +25,7 @@ function savedTerrain(): GenValues | null {
   }
 }
 
-export function MapStudio({ initial }: { initial: { seed?: string; size?: string; style?: string } }) {
+export function MapStudio({ initial }: { initial: { seed?: string; size?: string; style?: string; preset?: string } }) {
   const [seed, setSeed] = useState(initial.seed && isSeed(initial.seed) ? Number(initial.seed) : 0);
   const [seedText, setSeedText] = useState(initial.seed ?? "");
   const [size, setSize] = useState(WORLD_SIZES.includes(Number(initial.size)) ? Number(initial.size) : 3500);
@@ -31,6 +33,8 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
   const [grid, setGrid] = useState(true);
   const [showMonuments, setShowMonuments] = useState(true);
   const [useTerrain, setUseTerrain] = useState(false);
+  const [preset, setPreset] = useState(MAP_PRESETS.some((p) => p.id === initial.preset) ? initial.preset! : "default");
+  const [savedNote, setSavedNote] = useState("");
   const [hasTerrain, setHasTerrain] = useState(false);
   const [busy, setBusy] = useState(false);
   const [land, setLand] = useState<number | null>(null);
@@ -57,7 +61,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     if (!w || !seed) return;
     const id = ++job.current;
     setBusy(true);
-    w.onmessage = (e: MessageEvent<{ id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[] }>) => {
+    w.onmessage = async (e: MessageEvent<MapReply>) => {
       if (e.data.id !== job.current) return;
       heights.current = e.data.height;
       setLand(e.data.landShare);
@@ -66,16 +70,19 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
       ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
       if (grid) drawGrid(ctx, e.data.px, size);
       if (showMonuments) drawMonuments(ctx, e.data.monuments, e.data.px);
+      await drawWatermark(ctx, e.data.height, e.data.px);
       setBusy(false);
     };
-    w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || defaultGen() });
+    w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || presetGen(preset) });
     const url = new URL(window.location.href);
     url.searchParams.set("seed", String(seed));
     url.searchParams.set("size", String(size));
     url.searchParams.set("style", style);
+    if (preset !== "default") url.searchParams.set("preset", preset);
+    else url.searchParams.delete("preset");
     window.history.replaceState(null, "", url);
     setShareUrl(url.toString());
-  }, [seed, size, style, grid, useTerrain, showMonuments]);
+  }, [seed, size, style, grid, useTerrain, showMonuments, preset]);
 
   const roll = () => {
     const s = randomSeed(secureRandom);
@@ -98,7 +105,14 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     a.download = `koba-map-${seed}-${size}-${style}.png`;
     a.click();
   };
-  const terrain = useTerrain ? savedTerrain() : null;
+  const save = () => {
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = 160;
+    thumb.getContext("2d")!.drawImage(canvas.current!, 0, 0, 160, 160);
+    savedMaps.save({ seed, size, style, preset, name: `${seed} · ${size / 1000}k`, thumb: thumb.toDataURL("image/webp", 0.8), savedAt: Date.now() });
+    setSavedNote("Saved to Your maps.");
+  };
+  const terrain = useTerrain ? savedTerrain() : presetGen(preset);
   const commands = terrain ? genCommands(terrain) : [];
 
   return (
@@ -137,7 +151,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
             <p className="text-sm font-semibold">World size</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {WORLD_SIZES.map((w) => (
-                <button key={w} type="button" onClick={() => setSize(w)} aria-pressed={size === w} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${size === w ? "border-koba-red text-koba-red" : "border-line"}`}>
+                <button key={w} type="button" onClick={() => setSize(w)} aria-pressed={size === w} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${size === w ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
                   {w / 1000}k
                 </button>
               ))}
@@ -147,12 +161,22 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
             <p className="text-sm font-semibold">Style</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {MAP_STYLES.map((s) => (
-                <button key={s.id} type="button" onClick={() => setStyle(s.id)} aria-pressed={style === s.id} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${style === s.id ? "border-koba-red text-koba-red" : "border-line"}`}>
+                <button key={s.id} type="button" onClick={() => setStyle(s.id)} aria-pressed={style === s.id} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${style === s.id ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
                   {s.label}
                 </button>
               ))}
             </div>
           </div>
+          <label className="block text-sm font-semibold">
+            Terrain preset
+            <select value={preset} onChange={(e) => setPreset(e.target.value)} disabled={useTerrain} className="field mt-1.5">
+              {MAP_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} className="size-4 accent-koba-red" /> Grid
           </label>
@@ -163,7 +187,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
             <input type="checkbox" disabled={!hasTerrain} checked={useTerrain} onChange={(e) => setUseTerrain(e.target.checked)} className="size-4 accent-koba-red" /> Use my terrain settings
           </label>
           <a href="/tools/terrain" className="text-xs text-koba-red underline">
-            {hasTerrain ? "Edit terrain settings" : "Set up terrain settings"}
+            {hasTerrain ? "Edit my terrain settings" : "Make my own terrain settings"}
           </a>
           {land !== null ? <p className="text-xs text-muted">About {Math.round(land * 100)}% land.</p> : null}
         </section>
@@ -172,55 +196,20 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
             <button type="button" onClick={download} className="btn-primary inline-flex items-center gap-2">
               <Icon name="download" size={18} /> PNG
             </button>
+            <button type="button" onClick={save} className="btn-ghost inline-flex items-center gap-2">
+              <Icon name="star" size={18} /> Save
+            </button>
             <CopyButton text={shareUrl} label="Share link" className="btn-ghost" />
             <CopyButton text={[`Seed ${seed}`, `World size ${size}`, ...commands].join("\n")} label="Copy settings" className="btn-ghost" />
           </div>
+          {savedNote ? (
+            <p className="text-xs text-koba-green" role="status">
+              {savedNote} <a href="/maps/saved" className="underline">Open</a>
+            </p>
+          ) : null}
           <p className="text-xs text-muted">Set the seed and size under Map settings in your host&apos;s panel. Terrain commands go in Custom Boot Commands.</p>
         </section>
       </aside>
     </div>
   );
-}
-
-function drawGrid(ctx: CanvasRenderingContext2D, px: number, size: number) {
-  const cells = gridCells(size);
-  const step = px / cells;
-  ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.14)";
-  ctx.lineWidth = 1;
-  ctx.font = `${Math.max(8, Math.round(step * 0.28))}px system-ui, sans-serif`;
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
-  for (let i = 0; i <= cells; i++) {
-    const p = Math.round(i * step) + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(p, 0);
-    ctx.lineTo(p, px);
-    ctx.moveTo(0, p);
-    ctx.lineTo(px, p);
-    ctx.stroke();
-  }
-  for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) ctx.fillText(`${gridLabel(c)}${r}`, c * step + 2, r * step + step * 0.3);
-  ctx.restore();
-}
-
-function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number) {
-  const r = Math.max(4, px / 110);
-  ctx.save();
-  ctx.font = `600 ${Math.max(9, Math.round(px / 48))}px system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  for (const m of list) {
-    ctx.fillStyle = "rgba(20,24,28,0.85)";
-    ctx.strokeStyle = "rgba(255,255,255,0.9)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
-    ctx.strokeStyle = "rgba(0,0,0,0.7)";
-    ctx.lineWidth = 3;
-    ctx.strokeText(m.name, m.x, m.y - r - 3);
-    ctx.fillText(m.name, m.x, m.y - r - 3);
-  }
-  ctx.restore();
 }

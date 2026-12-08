@@ -118,7 +118,7 @@ export function KitBuilder({ initial }: { initial?: string }) {
                       onClick={() => setSel(s)}
                       aria-label={`${group.label} slot ${slot + 1}${it ? `: ${getItem(it.shortname)?.name ?? it.shortname} x${it.amount}` : ", empty"}`}
                       aria-pressed={on}
-                      className={`relative grid aspect-square place-items-center rounded-lg border bg-[#0d1433] ${on ? "border-koba-red" : "border-line"}`}
+                      className={`relative grid aspect-square place-items-center rounded-lg border bg-[#0d1433] ${on ? "border-white ring-1 ring-white" : "border-line"}`}
                     >
                       {it ? <ItemImage shortname={it.shortname} category={getItem(it.shortname)?.category} size="md" /> : null}
                       {it && it.amount > 1 ? <span className="absolute right-0.5 bottom-0 text-[10px] font-bold">x{it.amount}</span> : null}
@@ -211,11 +211,11 @@ export function KitBuilder({ initial }: { initial?: string }) {
           </div>
           {sel.container !== "Wear" ? (
             <div className="flex gap-1.5 overflow-x-auto pb-1">
-              <button type="button" onClick={() => setCategory(undefined)} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${!category ? "border-koba-red" : "border-line"}`}>
+              <button type="button" onClick={() => setCategory(undefined)} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${!category ? "border-white ring-1 ring-white" : "border-line"}`}>
                 All
               </button>
               {ITEM_CATEGORIES.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCategory(c.id)} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${category === c.id ? "border-koba-red" : "border-line"}`}>
+                <button key={c.id} type="button" onClick={() => setCategory(c.id)} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${category === c.id ? "border-white ring-1 ring-white" : "border-line"}`}>
                   {c.label}
                 </button>
               ))}
@@ -226,7 +226,7 @@ export function KitBuilder({ initial }: { initial?: string }) {
           <ul className="grid max-h-[420px] grid-cols-4 gap-1.5 overflow-y-auto">
             {results.map((i) => (
               <li key={i.shortname}>
-                <button type="button" onClick={() => pick(i.shortname)} title={i.name} className="grid w-full justify-items-center gap-1 rounded-lg border border-line bg-[#0d1433] p-1.5 hover:border-koba-red">
+                <button type="button" onClick={() => pick(i.shortname)} title={i.name} className="grid w-full justify-items-center gap-1 rounded-lg border border-line bg-[#0d1433] p-1.5 hover:border-white/60">
                   <ItemImage shortname={i.shortname} category={i.category} size="md" />
                   <span className="line-clamp-2 text-center text-[10px] leading-tight">{i.name}</span>
                 </button>
@@ -249,13 +249,13 @@ function SkinPicker({ skins, value, onPick }: { skins: SkinRow[] | null; value: 
       {skins && skins.length ? (
         <ul className="grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto">
           <li>
-            <button type="button" onClick={() => onPick(null)} aria-pressed={value === null} className={`grid aspect-square w-full place-items-center rounded-lg border text-[10px] ${value === null ? "border-koba-red" : "border-line"}`}>
+            <button type="button" onClick={() => onPick(null)} aria-pressed={value === null} className={`grid aspect-square w-full place-items-center rounded-lg border text-[10px] ${value === null ? "border-white ring-1 ring-white" : "border-line"}`}>
               Default
             </button>
           </li>
           {skins.map((s) => (
             <li key={s.id}>
-              <button type="button" onClick={() => onPick(s.id)} aria-pressed={value === s.id} title={s.name} className={`grid aspect-square w-full place-items-center overflow-hidden rounded-lg border bg-[#0d1433] ${value === s.id ? "border-koba-red" : "border-line"}`}>
+              <button type="button" onClick={() => onPick(s.id)} aria-pressed={value === s.id} title={s.name} className={`grid aspect-square w-full place-items-center overflow-hidden rounded-lg border bg-[#0d1433] ${value === s.id ? "border-white ring-1 ring-white" : "border-line"}`}>
                 {s.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={s.image} alt={s.name} loading="lazy" className="size-full object-contain" />
@@ -378,7 +378,7 @@ function ServerLink({ kit, commands, onLoad }: { kit: Kit; commands: string[]; o
                     <button
                       type="button"
                       disabled={busy}
-                      className="min-h-10 rounded-full border border-line px-3 text-sm hover:border-koba-red"
+                      className="min-h-10 rounded-full border border-line px-3 text-sm hover:border-white/60"
                       onClick={() =>
                         run(async () => {
                           const info = parseKitInfo(await cmd(`kit info "${name}"`), isItem);

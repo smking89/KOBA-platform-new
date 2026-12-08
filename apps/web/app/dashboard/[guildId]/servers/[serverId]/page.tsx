@@ -38,7 +38,7 @@ export default async function ServerMap({
   const range = (RANGES.find((r) => r.id === q.range)?.id ?? "7d") as HeatRange;
   const layer = LAYERS.find((l) => l.id === q.layer)?.id ?? "all";
   const tab = q.tab === "grid" || !s.mapSha ? "grid" : "heat";
-  const src = s.mapSha ? `/maps/${s.id}?v=${s.mapSha.slice(0, 12)}` : null;
+  const src = s.mapSha ? `/api/maps/server/${s.id}?v=${s.mapSha.slice(0, 12)}` : null;
   const points = src && tab === "heat" ? await heatPoints(s.id, range, layer) : [];
   const cal = { worldSize: s.mapWorldSize, border: s.mapBorder };
   const href = (p: Record<string, string>) => `?${new URLSearchParams({ tab, range, layer, ...p })}`;
@@ -75,12 +75,12 @@ export default async function ServerMap({
         <section className="card space-y-3">
           <div className="flex flex-wrap gap-2">
             {RANGES.map((r) => (
-              <Link key={r.id} href={href({ range: r.id })} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${r.id === range ? "border-koba-red bg-koba-red/15" : "border-line"}`}>
+              <Link key={r.id} href={href({ range: r.id })} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${r.id === range ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
                 {r.label}
               </Link>
             ))}
             {LAYERS.map((l) => (
-              <Link key={l.id} href={href({ layer: l.id })} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${l.id === layer ? "border-koba-red bg-koba-red/15" : "border-line"}`}>
+              <Link key={l.id} href={href({ layer: l.id })} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${l.id === layer ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
                 {l.label}
               </Link>
             ))}

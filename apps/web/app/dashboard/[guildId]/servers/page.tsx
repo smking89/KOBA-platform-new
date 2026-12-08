@@ -26,7 +26,7 @@ export default async function Servers({ params }: { params: Promise<{ guildId: s
             <Link href={`/dashboard/${guildId}/servers/${s.id}`} className="-mx-4 -mt-4 mb-4 block md:-mx-5 md:-mt-5">
               {s.mapSha ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/maps/${s.id}?v=${s.mapSha.slice(0, 12)}`} alt={`${s.name} map`} width={s.mapWidth ?? 800} height={s.mapHeight ?? 800} loading="lazy" className="block aspect-[16/7] w-full object-cover" />
+                <img src={`/api/maps/server/${s.id}?v=${s.mapSha.slice(0, 12)}`} alt={`${s.name} map`} width={s.mapWidth ?? 800} height={s.mapHeight ?? 800} loading="lazy" className="block aspect-[16/7] w-full object-cover" />
               ) : (
                 <span className="flex aspect-[16/7] w-full flex-col items-center justify-center gap-1 bg-[#0d1433]/70 text-sm text-soft">
                   <Icon name="picture" size={28} />

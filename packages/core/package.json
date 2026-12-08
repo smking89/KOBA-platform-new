@@ -15,7 +15,8 @@
     "./kits": "./src/kits.ts",
     "./tools": "./src/tools.ts",
     "./modules": "./src/modules.ts",
-    "./map-render": "./src/map-render.ts"
+    "./map-render": "./src/map-render.ts",
+    "./map-tools": "./src/map-tools.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

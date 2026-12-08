@@ -40,7 +40,7 @@ export function TextStyler({ initial = "Welcome To KOBA", onUse }: { initial?: s
   const [copied, setCopied] = useState(false);
   const styled = useMemo(() => styleText(text, { stops, bold, italic, size: size || undefined, per }), [text, stops, bold, italic, size, per]);
 
-  const chip = (on: boolean) => `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? "border-koba-red bg-koba-red/15 text-white" : "border-line text-soft"}`;
+  const chip = (on: boolean) => `inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? "border-white ring-1 ring-white font-bold text-white" : "border-line text-soft"}`;
 
   return (
     <div className="space-y-4">

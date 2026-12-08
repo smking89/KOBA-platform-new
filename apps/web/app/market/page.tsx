@@ -48,7 +48,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<{
       </form>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {SORTS.map((s) => (
-          <Link key={s.id} href={href({ sort: s.id })} aria-current={s.id === sort ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${s.id === sort ? "border-koba-red bg-koba-red/15" : "border-line"}`}>
+          <Link key={s.id} href={href({ sort: s.id })} aria-current={s.id === sort ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${s.id === sort ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
             {s.label}
           </Link>
         ))}

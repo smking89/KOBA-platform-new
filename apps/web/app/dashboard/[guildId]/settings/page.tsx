@@ -28,7 +28,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
             {roles.map((r) => (
               <label key={r.id} className="cursor-pointer">
                 <input type="checkbox" name="staffRoleIds" value={r.id} defaultChecked={guild.staffRoleIds.includes(r.id)} className="peer sr-only" />
-                <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3 text-sm peer-checked:border-koba-red peer-checked:bg-koba-red/15 peer-focus-visible:ring-2 peer-focus-visible:ring-koba-red">
+                <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3 text-sm peer-checked:border-white peer-checked:ring-1 peer-checked:ring-white peer-checked:font-bold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-koba-red">
                   <span className="size-2.5 rounded-full" style={{ backgroundColor: r.color ? `#${r.color.toString(16).padStart(6, "0")}` : "#99AAB5" }} aria-hidden />
                   {r.name}
                 </span>

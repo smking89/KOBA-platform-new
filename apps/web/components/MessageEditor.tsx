@@ -77,7 +77,7 @@ export function MessageEditor({
         <p className="stat-label mb-2">Placeholders · tap to insert</p>
         <div className="flex flex-wrap gap-1.5">
           {event.placeholders.map((p) => (
-            <button key={p.key} type="button" onClick={() => insert(p.key)} className="min-h-9 rounded-full border border-line bg-[#0d1433] px-3 font-mono text-xs hover:border-koba-red">
+            <button key={p.key} type="button" onClick={() => insert(p.key)} className="min-h-9 rounded-full border border-line bg-[#0d1433] px-3 font-mono text-xs hover:border-white/60">
               {`{${p.key}}`}
             </button>
           ))}

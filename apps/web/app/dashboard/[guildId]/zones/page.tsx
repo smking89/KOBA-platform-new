@@ -44,7 +44,7 @@ export default async function Zones({ params, searchParams }: { params: Promise<
       {servers.length > 1 ? (
         <nav className="mb-3 flex flex-wrap gap-2" aria-label="Server">
           {servers.map((x) => (
-            <Link key={x.id} href={`?server=${x.id}`} aria-current={x.id === s.id ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${x.id === s.id ? "border-koba-red bg-koba-red/15" : "border-line"}`}>
+            <Link key={x.id} href={`?server=${x.id}`} aria-current={x.id === s.id ? "page" : undefined} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${x.id === s.id ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
               {x.name}
             </Link>
           ))}
@@ -112,7 +112,7 @@ export default async function Zones({ params, searchParams }: { params: Promise<
               <input name="pColor" type="color" defaultValue={rgbHex(o?.pColor ?? "0,255,0")} className="h-11 w-16 cursor-pointer rounded-xl border border-line bg-transparent" />
             </Field>
           </fieldset>
-          <fieldset className="space-y-2 rounded-2xl border border-koba-red/50 p-3">
+          <fieldset className="space-y-2 rounded-2xl border border-koba-red p-3">
             <legend className="px-1 font-semibold text-koba-red">Unprotected · someone online</legend>
             {flags("u")}
             <Field label="Zone colour">

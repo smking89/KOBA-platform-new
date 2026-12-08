@@ -74,7 +74,7 @@ button {
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-line bg-[#0d1433] px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-koba-red focus:outline-none;
+  @apply w-full rounded-xl border border-line bg-[#0d1433] px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-white/70 focus:outline-none;
 }
 
 @utility btn {
@@ -157,12 +157,12 @@ button {
   @apply font-display text-[34px] leading-[1.05] font-bold text-white tabular-nums title-shadow;
 }
 
-/* Two-way switch (Teammates / Squads): navy track, red pill on the open side. */
+/* Two-way switch (Teammates / Squads): navy track, white-outlined pill on the open side (no red fills). */
 @utility switch {
   @apply grid auto-cols-fr grid-flow-col rounded-full border border-line bg-[#0d1433] p-1;
 }
 @utility switch-on {
-  @apply rounded-full bg-linear-to-b from-[#ff4b3e] to-koba-red-dark text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)];
+  @apply rounded-full border-2 border-white bg-[#1b2a5e] text-white;
 }
 @utility switch-item {
   @apply grid h-9 place-items-center font-display text-sm font-bold tracking-[0.04em] text-muted uppercase;

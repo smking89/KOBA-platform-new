@@ -52,7 +52,7 @@ export default async function PlayerOrp({ params, searchParams }: { params: Prom
             {servers.length > 1 ? (
               <nav className="mb-3 flex flex-wrap gap-2" aria-label="Server">
                 {servers.map((x) => (
-                  <Link key={x.id} href={`?server=${x.id}`} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${x.id === s.id ? "border-koba-red bg-koba-red/15" : "border-line"}`}>
+                  <Link key={x.id} href={`?server=${x.id}`} className={`inline-flex min-h-10 items-center rounded-full border px-3 text-sm ${x.id === s.id ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
                     {x.name}
                   </Link>
                 ))}
@@ -83,7 +83,7 @@ export default async function PlayerOrp({ params, searchParams }: { params: Prom
                   When you and your teammates are all offline for {s.orp.offlineMinutes} minutes, your base can&apos;t be raided. It starts {s.orp.delayMinutes} minutes after you switch it on.
                 </p>
                 <BasePicker
-                  src={s.mapSha ? `/maps/${s.id}?v=${s.mapSha.slice(0, 12)}` : null}
+                  src={s.mapSha ? `/api/maps/server/${s.id}?v=${s.mapSha.slice(0, 12)}` : null}
                   width={s.mapWidth ?? 1000}
                   height={s.mapHeight ?? 1000}
                   worldSize={s.mapWorldSize}

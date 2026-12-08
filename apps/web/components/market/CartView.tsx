@@ -65,7 +65,7 @@ export function CartView({ only, error }: { only?: string; error?: string }) {
       <section className="card space-y-3">
         <h1 className="font-display text-xl font-bold">{only ? "Buy now" : "Your cart"}</h1>
         {error ? (
-          <p className="rounded-lg border border-koba-red/50 p-2 text-sm" role="alert">
+          <p className="rounded-lg border border-koba-red p-2 text-sm" role="alert">
             {error}
           </p>
         ) : null}

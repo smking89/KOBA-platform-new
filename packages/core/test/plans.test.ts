@@ -20,3 +20,14 @@ describe("plan prices", () => {
     expect(planForPrice("price_x", env)).toBeNull();
   });
 });
+
+import { earnsLoyaltyBadges } from "../src/plans";
+describe("loyalty badges", () => {
+  it("go only to owners with a paid Pro or Max plan", () => {
+    expect(earnsLoyaltyBadges({ tier: "pro", status: "active" })).toBe(true);
+    expect(earnsLoyaltyBadges({ tier: "max", status: "canceled", lifetime: true })).toBe(true);
+    expect(earnsLoyaltyBadges({ tier: "basic", status: "active" })).toBe(false);
+    expect(earnsLoyaltyBadges({ tier: "max", status: "trialing" })).toBe(false);
+    expect(earnsLoyaltyBadges({ tier: "pro", status: "past_due" })).toBe(false);
+  });
+});

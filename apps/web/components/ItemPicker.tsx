@@ -40,7 +40,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
           {picked.map((p) => {
             const item = byShort.get(p.shortname);
             return (
-              <li key={p.shortname} className="flex flex-wrap items-center gap-3 rounded-lg border border-koba-red/60 bg-surface-2 p-2">
+              <li key={p.shortname} className="flex flex-wrap items-center gap-3 rounded-lg border border-white/50 bg-surface-2 p-2">
                 <ItemIcon item={item} shortname={p.shortname} />
                 <span className="min-w-0 flex-1 truncate font-semibold">{item?.name ?? p.shortname}</span>
                 <div className="order-last flex w-full items-center justify-end sm:order-none sm:w-auto">
@@ -111,7 +111,7 @@ export function ItemPicker({ items, initial }: { items: GameItem[]; initial: Pic
                 type="button"
                 onClick={() => add(item.shortname)}
                 disabled={isPicked}
-                className="flex w-full items-center gap-3 rounded-lg border border-line bg-surface-2 p-2 text-left hover:border-koba-red disabled:opacity-40"
+                className="flex w-full items-center gap-3 rounded-lg border border-line bg-surface-2 p-2 text-left hover:border-white/60 disabled:opacity-40"
               >
                 <ItemIcon item={item} />
                 <span className="min-w-0 flex-1">

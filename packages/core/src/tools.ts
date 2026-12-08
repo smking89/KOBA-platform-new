@@ -105,7 +105,8 @@ export function genCommands(v: GenValues, all = false): string[] {
 }
 
 /** Map sizes the server settings allow, 1k to 3.5k in 0.5k steps. */
-export const WORLD_SIZES = [1000, 1500, 2000, 2500, 3000, 3500];
+/** Console servers go up to 4.5k (koba, 2026-12-08). */
+export const WORLD_SIZES = [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500];
 export const SEED_MAX = 2147483647;
 
 /** A random seed from 1 to 2147483647 (any whole number is a valid seed; this keeps to the safe 32-bit range). */

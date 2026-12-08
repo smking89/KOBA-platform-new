@@ -47,7 +47,7 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted">Items</h2>
         {shop.items.length === 0 ? <div className="card text-sm text-muted">No items yet. Tap “Add item”.</div> : null}
         {shop.items.map((item) => (
-          <Link key={item.id} href={`${base}/items/${item.id}`} className="card flex items-center gap-3 hover:border-koba-red">
+          <Link key={item.id} href={`${base}/items/${item.id}`} className="card flex items-center gap-3 hover:border-white/60">
             <ItemImage
               shortname={item.imageUrl ? undefined : item.gameItems[0]?.shortname}
               category={getItem(item.gameItems[0]?.shortname ?? "")?.category}

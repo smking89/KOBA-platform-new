@@ -96,7 +96,7 @@ function Chips({ label, hint, name, picked, options }: { label: string; hint: st
         {options.map((o) => (
           <label key={o.id} className="cursor-pointer">
             <input type="checkbox" name={name} value={o.id} defaultChecked={picked.includes(o.id)} className="peer sr-only" />
-            <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3 text-sm peer-checked:border-koba-red peer-checked:bg-koba-red/15 peer-focus-visible:ring-2 peer-focus-visible:ring-koba-red">
+            <span className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-3 text-sm peer-checked:border-white peer-checked:ring-1 peer-checked:ring-white peer-checked:font-bold peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-koba-red">
               {o.color ? <span className="size-2.5 rounded-full" style={{ backgroundColor: o.color }} aria-hidden /> : null}
               {o.label}
             </span>

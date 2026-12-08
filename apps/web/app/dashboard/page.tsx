@@ -27,7 +27,7 @@ export default async function PickGuild() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {guilds.map((g) => (
             <li key={g.id}>
-              <Link href={`/dashboard/${g.id}`} className="card flex items-center gap-3 hover:border-koba-red">
+              <Link href={`/dashboard/${g.id}`} className="card flex items-center gap-3 hover:border-white/60">
                 {g.iconUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={g.iconUrl} alt="" className="size-12 rounded-full" />

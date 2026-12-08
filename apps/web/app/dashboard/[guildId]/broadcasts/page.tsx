@@ -21,7 +21,7 @@ export default async function Broadcasts({ params, searchParams }: { params: Pro
       {servers.map((sv) => (
         <label key={sv.id} className="cursor-pointer">
           <input type="checkbox" name={name} value={sv.id} defaultChecked={picked.includes(sv.id)} className="peer sr-only" />
-          <span className="inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm peer-checked:border-koba-red peer-checked:bg-koba-red/15">{sv.name}</span>
+          <span className="inline-flex min-h-10 items-center rounded-full border border-line px-3 text-sm peer-checked:border-white peer-checked:ring-1 peer-checked:ring-white peer-checked:font-bold peer-checked:text-white">{sv.name}</span>
         </label>
       ))}
     </div>

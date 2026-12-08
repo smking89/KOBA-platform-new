@@ -7,6 +7,7 @@ import { Icon, type IconName } from "./Icon";
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/market", label: "Market", icon: "market" },
   { href: "/kits", label: "Kit builder", icon: "kit" },
+  { href: "/maps", label: "Maps", icon: "map" },
   { href: "/tools", label: "Tools", icon: "toolbox" },
 ];
 

@@ -38,7 +38,7 @@ export function SeedTool() {
         <h2 className="font-display text-lg font-bold">World size</h2>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="World size">
           {WORLD_SIZES.map((w) => (
-            <button key={w} type="button" role="radio" aria-checked={size === w} onClick={() => setSize(w)} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${size === w ? "border-koba-red text-koba-red" : "border-line"}`}>
+            <button key={w} type="button" role="radio" aria-checked={size === w} onClick={() => setSize(w)} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${size === w ? "border-white ring-1 ring-white font-bold text-white" : "border-line"}`}>
               {w / 1000}k
             </button>
           ))}
