@@ -7,83 +7,110 @@ import { ProfileView, mediaSrc } from "./ProfileView";
 
 const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white";
 
-/** Edit a public page: pictures, words, address and social links, with the live page shown above. */
+/**
+ * Edit a public page, laid out like the old koba.games editor: the live preview first (beside the form on wide
+ * screens), then the pictures with thumbnails, then words, address and social links.
+ */
 export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar }: { p: PublicProfile; kind: "player" | "server"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null }) {
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
-  const card = { id: p.id, kind, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials };
+  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials };
+  const avatar = mediaSrc(card, "avatar") ?? fallbackAvatar ?? null;
+  const banner = mediaSrc(card, "banner");
   return (
-    <div className="space-y-4">
-      {saved ? (
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.92fr)]">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:order-2">
+        <p className="mb-2 font-display text-[10px] font-bold tracking-[0.1em] text-muted uppercase">Preview</p>
+        <ProfileView p={card} fallbackAvatar={fallbackAvatar} preview />
+      </aside>
+
+      <div className="min-w-0 space-y-3.5 lg:order-1">
+        {saved ? (
+          <p className="card flex items-center gap-2 text-sm">
+            <Icon name="check" size={18} /> {saved.endsWith("-removed") ? "Picture removed." : "Saved."}
+          </p>
+        ) : null}
+        {error ? (
+          <p className="card flex items-center gap-2 border-koba-red text-sm" role="alert">
+            <Icon name="warning" size={18} /> {error}
+          </p>
+        ) : null}
         <p className="card flex items-center gap-2 text-sm">
-          <Icon name="check" size={18} /> {saved.endsWith("-removed") ? "Picture removed." : "Saved."}
+          <Icon name="link" size={18} />
+          {p.published ? (
+            <Link href={url} className="truncate font-mono font-bold text-white underline">
+              koba.games{url}
+            </Link>
+          ) : (
+            <span className="text-muted">Your page is hidden.</span>
+          )}
         </p>
-      ) : null}
-      {error ? (
-        <p className="card flex items-center gap-2 border-koba-red text-sm" role="alert">
-          <Icon name="warning" size={18} /> {error}
-        </p>
-      ) : null}
-      <ProfileView p={card} fallbackAvatar={fallbackAvatar} />
-      <p className="text-sm text-soft">
-        Your page: {p.published ? <Link href={url} className="font-bold text-white underline">koba.games{url}</Link> : <span className="text-muted">hidden</span>}
-      </p>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {(["avatar", "banner"] as const).map((which) => (
-          <section key={which} className="card space-y-2">
-            <h2 className="font-bold">{which === "avatar" ? "Avatar" : "Banner"}</h2>
-            <form action={uploadProfileMediaAction.bind(null, kind, ownerKey, which)} className="space-y-2">
-              <input name="file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-label={`${which} picture`} className={fileClass} />
-              <p className="text-xs text-muted">{MEDIA_HINT[which]} Every upload is virus-scanned.</p>
-              <button className="btn-primary w-full">
-                <Icon name="upload" size={18} /> Upload {which}
-              </button>
-            </form>
-            {mediaSrc(card, which) ? (
-              <form action={removeProfileMediaAction.bind(null, kind, ownerKey, which)}>
-                <button className="btn-ghost w-full">Remove {which}</button>
+        {(["avatar", "banner"] as const).map((which) => {
+          const src = which === "avatar" ? avatar : banner;
+          return (
+            <section key={which} className="card space-y-3">
+              <div className="flex items-center gap-3">
+                <span className={`shrink-0 overflow-hidden border border-line ${which === "avatar" ? "size-16 rounded-full bg-koba-black" : `h-12 w-36 rounded-lg ${src ? "" : "bg-koba-black"}`}`}>
+                  {src ? <img src={src} alt="" className="block h-full w-full object-cover" /> : null}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-bold">{which === "avatar" ? "Avatar" : "Banner"}</h2>
+                  <p className="text-xs text-muted">{MEDIA_HINT[which]}</p>
+                </div>
+              </div>
+              <form action={uploadProfileMediaAction.bind(null, kind, ownerKey, which)} className="flex flex-col gap-2 sm:flex-row">
+                <input name="file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-label={`${which} picture`} className={`${fileClass} min-w-0 sm:flex-1`} />
+                <button className="btn-primary shrink-0">
+                  <Icon name="upload" size={18} /> Upload
+                </button>
               </form>
-            ) : null}
-          </section>
-        ))}
-      </div>
+              {mediaSrc(card, which) ? (
+                <form action={removeProfileMediaAction.bind(null, kind, ownerKey, which)}>
+                  <button className="text-xs text-muted underline">Remove {which}</button>
+                </form>
+              ) : null}
+            </section>
+          );
+        })}
+        <p className="px-1 text-xs text-muted">Every picture is virus-scanned and redrawn before it shows. See-through PNG and GIF pictures stay see-through.</p>
 
-      <form action={saveProfileAction.bind(null, kind, ownerKey)} className="card space-y-3">
-        <h2 className="font-bold">About</h2>
-        <label className="block text-sm">
-          Name
-          <input name="name" defaultValue={p.name} minLength={2} maxLength={60} required className="field mt-1" />
-        </label>
-        <label className="block text-sm">
-          Page address
-          <span className="mt-1 flex items-center gap-1">
-            <span className="text-muted">koba.games{PROFILE_PATH[kind]}</span>
-            <input name="slug" defaultValue={p.slug} pattern="[a-z0-9][a-z0-9\-]{1,30}[a-z0-9]" required className="field min-w-0 flex-1" />
-          </span>
-        </label>
-        <label className="block text-sm">
-          About
-          <textarea name="about" defaultValue={p.about} maxLength={600} rows={4} className="field mt-1" />
-        </label>
-        <h2 className="pt-2 font-bold">Social links</h2>
-        <p className="text-xs text-muted">Paste a link or just your name. Logos turn on when a link is set.</p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {SOCIALS.map((s) => (
-            <label key={s.key} className="flex items-center gap-2 text-sm">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-koba-black">
-                <SocialIcon name={s.key} on={Boolean(socials[s.key])} />
-              </span>
-              <span className="sr-only">{s.label}</span>
-              <input name={`social_${s.key}`} defaultValue={socials[s.key] ?? ""} placeholder={`${s.label}: ${s.placeholder}`} maxLength={200} className="field min-w-0 flex-1" />
-            </label>
-          ))}
-        </div>
-        <label className="flex items-center gap-2 pt-1 text-sm">
-          <input type="checkbox" name="published" defaultChecked={p.published} className="size-5 accent-white" /> Show my page to everyone
-        </label>
-        <button className="btn-go w-full">Save</button>
-      </form>
+        <form action={saveProfileAction.bind(null, kind, ownerKey)} className="card space-y-3">
+          <h2 className="font-bold">About</h2>
+          <label className="block text-sm">
+            Name
+            <input name="name" defaultValue={p.name} minLength={2} maxLength={60} required className="field mt-1" />
+          </label>
+          <label className="block text-sm">
+            Page address
+            <span className="mt-1 flex items-stretch">
+              <span className="inline-flex items-center rounded-l-xl border border-r-0 border-line bg-koba-black px-2.5 font-mono text-xs text-muted">koba.games{PROFILE_PATH[kind]}</span>
+              <input name="slug" defaultValue={p.slug} pattern="[a-z0-9][a-z0-9\-]{1,30}[a-z0-9]" required className="field min-w-0 flex-1 rounded-l-none" />
+            </span>
+          </label>
+          <label className="block text-sm">
+            About
+            <textarea name="about" defaultValue={p.about} maxLength={600} rows={4} placeholder="Tell people what your community is about." className="field mt-1" />
+          </label>
+          <h2 className="pt-2 font-bold">Social links</h2>
+          <p className="text-xs text-muted">Paste your link or just your name. Logos stay grey until a link is set.</p>
+          <div className="space-y-1.5">
+            {SOCIALS.map((s) => (
+              <label key={s.key} className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-2 text-sm">
+                <span className={`grid size-11 place-items-center rounded-xl border bg-koba-black ${socials[s.key] ? "border-line" : "border-line/60 opacity-60"}`}>
+                  <SocialIcon name={s.key} on={Boolean(socials[s.key])} />
+                </span>
+                <span className="sr-only">{s.label}</span>
+                <input name={`social_${s.key}`} defaultValue={socials[s.key] ?? ""} placeholder={s.placeholder} maxLength={200} className="field min-w-0" />
+              </label>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 pt-1 text-sm">
+            <input type="checkbox" name="published" defaultChecked={p.published} className="size-5 accent-white" /> Show my page to everyone
+          </label>
+          <button className="btn-go w-full">Save</button>
+        </form>
+      </div>
     </div>
   );
 }

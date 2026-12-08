@@ -3,15 +3,15 @@
  * links must point at that platform's own site.
  */
 export const SOCIALS = [
-  { key: "x", label: "X", base: "https://x.com/", hosts: ["x.com", "twitter.com"], placeholder: "@yourname" },
-  { key: "kick", label: "Kick", base: "https://kick.com/", hosts: ["kick.com"], placeholder: "yourname" },
-  { key: "twitch", label: "Twitch", base: "https://twitch.tv/", hosts: ["twitch.tv"], placeholder: "yourname" },
-  { key: "tiktok", label: "TikTok", base: "https://tiktok.com/@", hosts: ["tiktok.com"], placeholder: "@yourname" },
-  { key: "youtube", label: "YouTube", base: "https://youtube.com/@", hosts: ["youtube.com", "youtu.be"], placeholder: "@yourchannel" },
-  { key: "instagram", label: "Instagram", base: "https://instagram.com/", hosts: ["instagram.com"], placeholder: "yourname" },
-  { key: "snapchat", label: "Snapchat", base: "https://snapchat.com/add/", hosts: ["snapchat.com"], placeholder: "yourname" },
-  { key: "facebook", label: "Facebook", base: "https://facebook.com/", hosts: ["facebook.com", "fb.com"], placeholder: "yourpage" },
-  { key: "discord", label: "Discord", base: "https://discord.gg/", hosts: ["discord.gg", "discord.com"], placeholder: "invite code" },
+  { key: "x", label: "X", base: "https://x.com/", hosts: ["x.com", "twitter.com"], placeholder: "https://x.com/yourname" },
+  { key: "kick", label: "Kick", base: "https://kick.com/", hosts: ["kick.com"], placeholder: "https://kick.com/yourname" },
+  { key: "twitch", label: "Twitch", base: "https://twitch.tv/", hosts: ["twitch.tv"], placeholder: "https://twitch.tv/yourname" },
+  { key: "tiktok", label: "TikTok", base: "https://tiktok.com/@", hosts: ["tiktok.com"], placeholder: "https://tiktok.com/@yourname" },
+  { key: "youtube", label: "YouTube", base: "https://youtube.com/@", hosts: ["youtube.com", "youtu.be"], placeholder: "https://youtube.com/@yourname" },
+  { key: "instagram", label: "Instagram", base: "https://instagram.com/", hosts: ["instagram.com"], placeholder: "https://instagram.com/yourname" },
+  { key: "snapchat", label: "Snapchat", base: "https://snapchat.com/add/", hosts: ["snapchat.com"], placeholder: "https://snapchat.com/add/yourname" },
+  { key: "facebook", label: "Facebook", base: "https://facebook.com/", hosts: ["facebook.com", "fb.com"], placeholder: "https://facebook.com/yourpage" },
+  { key: "discord", label: "Discord", base: "https://discord.gg/", hosts: ["discord.gg", "discord.com"], placeholder: "https://discord.gg/yourserver" },
   { key: "website", label: "Website", base: "", hosts: [], placeholder: "https://your-site.com" },
 ] as const;
 

@@ -6,7 +6,7 @@ import type { ProfileCard } from "./ProfileView";
 export async function loadProfile(kind: ProfileKind, slug: string): Promise<ProfileCard | null> {
   const p = await profileBySlug(kind, slug);
   if (!p) return null;
-  return { id: p.id, kind, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), ownerKey: p.ownerKey };
+  return { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), ownerKey: p.ownerKey };
 }
 
 export function profileMeta(p: ProfileCard | null, what: string): Metadata {

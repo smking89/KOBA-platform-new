@@ -137,16 +137,24 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
       const v = 1 - (j / (px - 1)) * 2; // 1 north .. -1 south
       const x = u * km * 0.5;
       const y = v * km * 0.5;
-      const wx = x + nWarp(x * 0.9 + 7.1, y * 0.9) * 0.45;
-      const wy = y + nWarp(x * 0.9, y * 0.9 - 3.3) * 0.45;
+      // Two rounds of warping so the coast bends into bays, inlets and long peninsulas instead of a smooth blob.
+      const qx = x + nWarp(x * 0.7 + 7.1, y * 0.7) * 0.55;
+      const qy = y + nWarp(x * 0.7, y * 0.7 - 3.3) * 0.55;
+      const wx = qx + nWarp(qx * 1.6 - 2.2, qy * 1.6 + 5.4) * 0.2;
+      const wy = qy + nWarp(qx * 1.6 + 8.8, qy * 1.6 - 1.7) * 0.2;
       const shape = flat ? 0 : fbm(nShape, wx, wy, shapeN, 3.2) + nLake(x * 3 + 11, y * 3) * 0.12 + nLake(x * 8, y * 8 - 5) * 0.04;
-      const r = Math.pow(Math.pow(Math.abs(u), 2.5) + Math.pow(Math.abs(v), 2.5), 1 / 2.5) + nWarp(x * 0.5 - 9, y * 0.5 + 4) * 0.18;
+      // A squarish outline (RCE land fills most of the square), its edge pushed in and out by layered noise.
+      const edgeNoise = nWarp(wx * 0.55 - 9, wy * 0.55 + 4) * 0.26 + nWarp(wx * 1.7 + 2, wy * 1.7 - 6) * 0.12 + nWarp(wx * 4.5 - 13, wy * 4.5 + 9) * 0.05;
+      // Bays cut in deeper than headlands push out, so land keeps a sea margin at the map edge.
+      const r = Math.pow(Math.pow(Math.abs(u), 5) + Math.pow(Math.abs(v), 5), 1 / 5) + (edgeNoise > 0 ? edgeNoise : edgeNoise * 0.45);
       const edgeM = (1 - r) * half - borderPad * half;
       const border = smooth(Math.max(0, Math.min(1, edgeM / borderFall)));
       const centre = centerBump * smooth(Math.max(0, Math.min(1, 1 - Math.max(0, Math.hypot(u, v) - centerPad) / 1.1)));
       // Small islands off the coast: bumps that only show in the sea around the main island.
-      const isle = Math.max(0, nIsle(x * 2.4 + 3, y * 2.4 - 1) - 0.28) * 4.2 * (1 - border) * (edgeM > -half * 0.02 ? 1 : 0);
-      raw[j * px + i] = shape * 2.2 + centre * 0.35 - (1 - border) * 1.6 + isle;
+      const isle = Math.max(0, nIsle(x * 2.8 + 3, y * 2.8 - 1) - 0.24) * 4.2 * (1 - border) * (edgeM > -half * 0.03 ? 1 : 0);
+      // Always open sea along the outer edge of the square, like in game.
+      const rim = Math.max(0, Math.max(Math.abs(u), Math.abs(v)) - 0.93) / 0.07;
+      raw[j * px + i] = shape * 2.6 + centre * 0.3 - (1 - border) * 1.6 + isle - rim * rim * 4;
     }
   }
   // Coast where about 58% of the map is land, so every seed fills the square like RCE maps do.
@@ -200,7 +208,7 @@ export function generateMap({ seed, size, px, gen = defaultGen() }: RenderInput)
     const i = k % px;
     const j = (k / px) | 0;
     const lat = 1 - j / (px - 1);
-    const wob = nBiome((i / px) * km * 0.6, (j / px) * km * 0.6) * 0.2 + nBiome((i / px) * km * 1.8 + 4, (j / px) * km * 1.8) * 0.09 + nBiome((i / px) * km * 5, (j / px) * km * 5) * 0.03;
+    const wob = nBiome((i / px) * km * 0.6, (j / px) * km * 0.6) * 0.26 + nBiome((i / px) * km * 1.8 + 4, (j / px) * km * 1.8) * 0.09 + nBiome((i / px) * km * 5, (j / px) * km * 5) * 0.03;
     const b = lat + wob;
     biome[k] = b < cuts[0]! ? 0 : b < cuts[1]! ? 1 : b < cuts[2]! ? 2 : 3;
   }
