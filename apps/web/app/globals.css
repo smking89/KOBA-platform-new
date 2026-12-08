@@ -1,0 +1,186 @@
+@import "tailwindcss";
+
+/*
+ * koba.games style, taken from the koba.games code (rivals/src/app/globals.css): deep navy with the
+ * app's background art, blue glossy panels, shiny pill buttons that press in, gold for rewards,
+ * KOBA red for the main action, green for go. Chakra Petch for headings, Roboto for text,
+ * Lilita One for big moments. Every page reads these tokens.
+ */
+@theme {
+  --color-koba-red: #f80801;
+  --color-koba-red-dark: #d40800;
+  --color-koba-gold: #ffc531;
+  --color-koba-green: #2fd16b;
+  --color-koba-black: #050d22;
+  --color-surface: #111a3d;
+  --color-surface-2: #17224d;
+  --color-line: #25336b;
+  --color-muted: #9aa1b5;
+  --color-soft: #d7dbe6;
+  --color-tabbar: #0a0f26;
+  --font-sans: "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Chakra Petch", "Roboto", ui-sans-serif, sans-serif;
+  --font-big: "Lilita One", "Chakra Petch", sans-serif;
+}
+
+html {
+  background: var(--color-koba-black);
+  color: #f4f4f5;
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+}
+
+/* The app's background art (navy with a soft blue glow), as small WebP files. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/bg/bg-tall.webp") center / cover no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  body::before {
+    background-image: url("/bg/bg-wide.webp");
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Page titles: squared, bold. */
+@utility headline {
+  @apply font-display font-bold uppercase tracking-wide;
+}
+
+/* Big moments (wins, scores, "Let's run it"): the chunky KOBA lettering. */
+@utility big {
+  @apply font-big uppercase;
+}
+
+/* Comfortable touch targets on phones */
+input,
+select,
+textarea,
+button {
+  font-size: 16px;
+}
+
+@utility field {
+  @apply w-full rounded-xl border border-line bg-[#0d1433] px-3 py-2.5 text-white placeholder:text-muted/60 focus:border-white/70 focus:outline-none;
+}
+
+@utility btn {
+  @apply relative inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden rounded-full px-5 font-display font-bold text-white transition active:translate-y-[3px] active:scale-[0.97] disabled:opacity-50 disabled:active:translate-y-0;
+}
+
+@utility btn-primary {
+  @apply btn bg-linear-to-b from-[#ff4b3e] to-koba-red-dark shadow-[0_4px_0_#8f0600] [text-shadow:0_1px_2px_rgb(0_0_0/0.35)] hover:brightness-110 active:shadow-[0_1px_0_#8f0600];
+}
+
+/* Go / accept / join: the green button. */
+@utility btn-go {
+  @apply btn bg-linear-to-b from-[#4fe395] to-[#16a85b] shadow-[0_4px_0_#0d6b3a] [text-shadow:0_1px_2px_rgb(0_0_0/0.35)] hover:brightness-110 active:shadow-[0_1px_0_#0d6b3a];
+}
+
+/* Rewards and scores. */
+@utility btn-gold {
+  @apply btn bg-linear-to-b from-[#ffe17a] to-[#f0a10f] text-[#3b1d00] shadow-[0_4px_0_#9a6200] hover:brightness-110 active:shadow-[0_1px_0_#9a6200];
+}
+
+@utility btn-ghost {
+  @apply btn border border-white/12 bg-[#141d40] hover:border-white/40;
+}
+
+@utility card {
+  @apply relative rounded-[20px] border border-[rgb(120_150_255/0.22)] bg-linear-to-b from-[#1d3a9e] to-[#13235f] p-4 shadow-[0_6px_16px_rgb(0_0_0/0.4)] md:p-5;
+}
+
+/* ── Rivals pieces, copied from the koba.games app so every page reads the same ── */
+
+/* Big outlined lettering (MATCH. CHAT. PLAY.): the word holds the space, ::before draws the dark outline and
+   shadow, ::after the gradient fill on top. Gold by default; white and red tones. */
+.kb-big {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-big);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: transparent;
+  --fill: linear-gradient(180deg, #fff3a6 8%, #ffc531 48%, #ff8a00 95%);
+}
+.kb-big::before,
+.kb-big::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kb-big::before {
+  color: #1a0d2e;
+  -webkit-text-stroke: 0.16em #1a0d2e;
+  text-shadow: 0 0.1em 0 rgb(0 0 0 / 0.45);
+}
+.kb-big::after {
+  background: var(--fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.kb-big--red {
+  --fill: linear-gradient(180deg, #ff9a8f 5%, #ff3b2e 45%, #c40700 95%);
+}
+.kb-big--white {
+  --fill: linear-gradient(180deg, #ffffff 30%, #d7dbe6 95%);
+}
+.kb-tilt {
+  transform: rotate(-3deg);
+}
+
+/* Titles in the top bar and on cards: Chakra Petch with the app's soft drop shadow. */
+@utility title-shadow {
+  text-shadow: 0 2px 2px rgb(10 16 60 / 0.8);
+}
+
+/* Score rows: small spaced label over a big number; gold for the one that matters. */
+@utility stat-label {
+  @apply font-display text-[12.5px] font-bold tracking-[0.1em] text-muted uppercase;
+}
+@utility stat-value {
+  @apply font-display text-[34px] leading-[1.05] font-bold text-white tabular-nums title-shadow;
+}
+
+/* Two-way switch (Teammates / Squads): navy track, white-outlined pill on the open side (no red fills). */
+@utility switch {
+  @apply grid auto-cols-fr grid-flow-col rounded-full border border-line bg-[#0d1433] p-1;
+}
+@utility switch-on {
+  @apply rounded-full border-2 border-white bg-[#1b2a5e] text-white;
+}
+@utility switch-item {
+  @apply grid h-9 place-items-center font-display text-sm font-bold tracking-[0.04em] text-muted uppercase;
+}
+
+/* Rows inside a card, split by thin lines. */
+@utility row-item {
+  @apply flex min-h-13 w-full items-center gap-3 px-1 py-2.5 text-[15px] text-white;
+}
+
+/* Shiny highlight across the top of every card, like the app's panels. */
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: rgb(255 255 255 / 0.22);
+  pointer-events: none;
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@kobabot/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./items": "./src/items.ts",
+    "./brand": "./src/brand.ts",
+    "./killfeed-template": "./src/killfeed-template.ts",
+    "./rich-text": "./src/rich-text.ts",
+    "./message-catalog": "./src/message-catalog.ts",
+    "./kits": "./src/kits.ts",
+    "./tools": "./src/tools.ts",
+    "./modules": "./src/modules.ts",
+    "./map-render": "./src/map-render.ts",
+    "./map-tools": "./src/map-tools.ts"
+  },
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "@resvg/resvg-js": "2.6.2",
+    "fflate": "0.8.4",
+    "sharp": "0.35.6",
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/ws": "8.18.2",
+    "prisma": "6.19.3",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

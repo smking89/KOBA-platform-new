@@ -1,0 +1,33 @@
+{
+  "name": "@kobabot/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"no web tests yet\""
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "5.3.1",
+    "@fontsource/lilita-one": "5.3.1",
+    "@fontsource/roboto": "5.3.1",
+    "@kobabot/core": "workspace:*",
+    "@phosphor-icons/react": "2.1.10",
+    "jose": "6.3.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}

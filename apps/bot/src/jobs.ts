@@ -1,0 +1,166 @@
+import { ChannelType, type Client, type Guild } from "discord.js";
+import {
+  canUseTemplate,
+  composeLayout,
+  claimNextJob,
+  failStaleJobs,
+  finishJob,
+  getPrebuiltTemplate,
+  parseBackup,
+  deliverOrder,
+  ordersToDeliver,
+  ordersToPayOut,
+  purgeKitImages,
+  payOutOrder,
+  parseLayout,
+  prisma,
+  rankTick,
+  restoreConfig,
+  type GuildJob,
+  type Layout,
+} from "@kobabot/core";
+import { applyLayout } from "./layout";
+
+/** Runs template and restore jobs that owners start from the dashboard. One at a time. */
+export function startJobLoop(client: Client<true>) {
+  let running = false;
+  void failStaleJobs();
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const job = await claimNextJob([...client.guilds.cache.keys()]);
+      if (job) await runJob(client, job);
+    } catch (e) {
+      console.error("Job loop error", e);
+    } finally {
+      running = false;
+    }
+  }, 5_000);
+  startMarketLoops();
+}
+
+/** Retries paid marketplace orders that were not delivered yet, and refreshes rankings. */
+function startMarketLoops() {
+  let delivering = false;
+  setInterval(async () => {
+    if (delivering) return;
+    delivering = true;
+    try {
+      for (const o of await ordersToDeliver()) await deliverOrder(o.id).catch((e) => console.warn(`order ${o.id}:`, e?.message ?? e));
+      // Cart orders: sellers are paid by transfer after delivery. Retry any that failed.
+      for (const o of await ordersToPayOut()) await payOutOrder(o.id).catch((e) => console.warn(`payout ${o.id}:`, e?.message ?? e));
+    } catch (e) {
+      console.error("Order loop error", e);
+    } finally {
+      delivering = false;
+    }
+  }, 120_000).unref();
+  setInterval(() => void rankTick().catch((e) => console.error("Rank tick error", e)), 300_000).unref();
+  // Made kit pictures hold Rust item art: delete any older than an hour (made again when next viewed).
+  setInterval(() => void purgeKitImages().catch((e) => console.error("Kit picture purge error", e)), 600_000).unref();
+}
+
+async function runJob(client: Client<true>, job: GuildJob) {
+  const guild = client.guilds.cache.get(job.guildId);
+  try {
+    if (!guild) throw new Error("KOBAbot is no longer in this server");
+    const payload = job.payload as Record<string, unknown>;
+    if (job.type === "APPLY_TEMPLATE") {
+      const layout = await templateLayout(job.guildId, payload);
+      const report = await applyLayout(guild, layout, { postPanels: payload.postPanels !== false });
+      await finishJob(job.id, true, { ...report });
+      return;
+    }
+    if (job.type === "RESTORE") {
+      const backup = parseBackup(payload.backup);
+      const result: Record<string, unknown> = {};
+      if (payload.serverName && backup.guild.name && backup.guild.name !== guild.name) {
+        await guild.setName(backup.guild.name, "KOBAbot restore");
+        result.renamed = backup.guild.name;
+      }
+      if (payload.layout && backup.layout) result.layout = await applyLayout(guild, backup.layout, { postPanels: false });
+      if (payload.config) result.config = await restoreConfig(guild.id, backup, await idMaps(guild));
+      await finishJob(job.id, true, result as object);
+      return;
+    }
+    if (job.type === "REMOVE_MODULE") {
+      await finishJob(job.id, true, await removeModule(guild, payload));
+      return;
+    }
+    throw new Error(`Unknown job type ${job.type}`);
+  } catch (e) {
+    console.error(`Job ${job.id} failed`, e);
+    await finishJob(job.id, false, { error: e instanceof Error ? e.message.slice(0, 300) : String(e) });
+  }
+}
+
+async function templateLayout(guildId: string, payload: Record<string, unknown>): Promise<Layout> {
+  if (typeof payload.templateId === "string") {
+    const t = getPrebuiltTemplate(payload.templateId);
+    if (!t) throw new Error("Template not found");
+    if (!canUseTemplate(t, guildId)) throw new Error("This template is only for the official KOBA Discord");
+    return t.layout;
+  }
+  if (Array.isArray(payload.modules)) {
+    const colors = (payload.roleColors && typeof payload.roleColors === "object" ? payload.roleColors : {}) as Record<string, string>;
+    return parseLayout(composeLayout(payload.modules.map(String), colors));
+  }
+  if (typeof payload.customTemplateId === "string") {
+    const t = await prisma.guildTemplate.findFirst({ where: { id: payload.customTemplateId, guildId } });
+    if (!t) throw new Error("Template not found");
+    return parseLayout(t.layout);
+  }
+  throw new Error("No template given");
+}
+
+/** Name → id lookups for restoring config, after any layout was applied. */
+async function idMaps(guild: Guild) {
+  const roles = await guild.roles.fetch();
+  const channels = await guild.channels.fetch();
+  return {
+    roleId: (name: string) => roles.find((r) => r.name.toLowerCase() === name.toLowerCase())?.id ?? null,
+    channelId: (name: string) =>
+      channels.find((c) => !!c && c.type !== ChannelType.GuildCategory && c.name.toLowerCase() === name.toLowerCase())?.id ?? null,
+  };
+}
+
+/** Deletes the channels a removed module made (matched by category and name), then its empty categories. Roles stay. */
+async function removeModule(guild: Guild, payload: Record<string, unknown>) {
+  const report = { deleted: [] as string[], kept: [] as string[], failed: [] as string[] };
+  const channels = (Array.isArray(payload.channels) ? payload.channels : []) as { category: string; name: string; type: string }[];
+  const categories = (Array.isArray(payload.categories) ? payload.categories : []).map(String);
+  const all = await guild.channels.fetch();
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const typeOf = (t: string) => (t === "voice" ? ChannelType.GuildVoice : t === "announcement" ? ChannelType.GuildAnnouncement : ChannelType.GuildText);
+  for (const c of channels) {
+    const parent = all.find((x) => !!x && x.type === ChannelType.GuildCategory && same(x.name, c.category));
+    const ch = all.find((x) => !!x && x.parentId === parent?.id && x.type === typeOf(c.type) && same(x.name, c.name));
+    if (!parent || !ch) {
+      report.kept.push(`#${c.name} (not found)`);
+      continue;
+    }
+    try {
+      await ch.delete("KOBAbot: module removed");
+      report.deleted.push(`#${c.name}`);
+    } catch (e) {
+      report.failed.push(`#${c.name}: ${e instanceof Error ? e.message.slice(0, 100) : "error"}`);
+    }
+  }
+  const after = await guild.channels.fetch();
+  for (const name of categories) {
+    const cat = after.find((x) => !!x && x.type === ChannelType.GuildCategory && same(x.name, name));
+    if (!cat) continue;
+    if (after.some((x) => !!x && x.parentId === cat.id)) {
+      report.kept.push(`${name} (still has channels)`);
+      continue;
+    }
+    try {
+      await cat.delete("KOBAbot: module removed");
+      report.deleted.push(name);
+    } catch (e) {
+      report.failed.push(`${name}: ${e instanceof Error ? e.message.slice(0, 100) : "error"}`);
+    }
+  }
+  return report;
+}

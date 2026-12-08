@@ -1,0 +1,14 @@
+# HTTPS certificates are automatic. Point each domain's DNS A record at the VPS first.
+koba.games, www.koba.games {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+# Staff backend (admin.koba.games) and Rivals (rivals.koba.games) are separate apps.
+# Uncomment each once its container is added to compose.yml.
+# admin.koba.games {
+# 	reverse_proxy admin:3000
+# }
+# rivals.koba.games {
+# 	reverse_proxy rivals:3000
+# }

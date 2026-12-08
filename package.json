@@ -1,0 +1,21 @@
+{
+  "name": "kobabot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KOBAbot: Discord bot and web dashboard for Rust Console Edition servers",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "db:generate": "pnpm --filter @kobabot/core db:generate",
+    "db:push": "pnpm --filter @kobabot/core db:push",
+    "dev:bot": "pnpm --filter @kobabot/bot dev",
+    "dev:web": "pnpm --filter @kobabot/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "emojis:build": "node scripts/build-discord-emojis.mjs"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@resvg/resvg-js": "2.6.2"
+  }
+}

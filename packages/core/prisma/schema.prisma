@@ -1,0 +1,967 @@
+// KOBAbot database schema.
+// Money is stored as whole numbers (Int). All currencies are virtual.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A Discord server (guild) that installed KOBAbot.
+model Guild {
+  id           String   @id // Discord guild id
+  name         String
+  iconUrl      String?
+  staffRoleIds String[] @default([])
+  /// Role given to members who link their gamertag.
+  linkRoleId   String?
+  /// Where shop purchases and staff actions are logged.
+  logChannelId String?
+  /// Server modules turned on (see core/src/modules.ts) and role colours picked in the wizard.
+  modules      String[] @default([])
+  roleColors   Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  servers        GameServer[]
+  currencies     Currency[]
+  shops          Shop[]
+  links          PlayerLink[]
+  purchases      Purchase[]
+  customItems    CustomItem[]
+  auditLogs      AuditLog[]
+  templates      GuildTemplate[]
+  jobs           GuildJob[]
+  gameSettings   GameSetting[]
+  gameRounds     GameRound[]
+  duels          Duel[]
+  blackjackHands BlackjackHand[]
+  uploads        UploadLog[]
+  gameAssets     GameAsset[]
+  killfeed       KillfeedSetting?
+  playerStats    PlayerStat[]
+  killEvents     KillEvent[]
+  inGame         InGameSetting?
+  announcements  Announcement[]
+  messages       MessageSetting[]
+  outbox         MessageOutbox[]
+}
+
+/// A Rust Console Edition game server reached over RCON.
+model GameServer {
+  id              String   @id @default(cuid())
+  guildId         String
+  name            String
+  host            String
+  rconPort        Int
+  /// Encrypted with ENCRYPTION_KEY (see core/src/crypto.ts). Never sent to the browser.
+  rconPasswordEnc String
+  enabled         Boolean  @default(true)
+  /// Kills here count toward the global KOBA Score. Off for creative and boosted test servers.
+  ranked          Boolean  @default(true)
+  /// The owner's map picture (checked by the upload scanner, redrawn as WebP). Shown on cards and heatmaps.
+  mapImage        Bytes?
+  mapSha          String?
+  mapWidth        Int?
+  mapHeight       Int?
+  /// Calibration: map size in meters, and the empty border around the map as a share of the picture (0–0.3).
+  mapWorldSize    Int      @default(3500)
+  mapBorder       Float    @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  guild      Guild            @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  currencies Currency[]
+  shops      Shop[]
+  purchases  Purchase[]
+  zorp       ZorpSetting?
+  orp        OrpSetting?
+  orpZones   OrpZone[]
+  presence   PlayerPresence[]
+
+  @@index([guildId])
+}
+
+/// A Discord member linked to their console gamertag.
+model PlayerLink {
+  id        String   @id @default(cuid())
+  guildId   String
+  discordId String
+  gamertag  String
+  linkedAt  DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, discordId])
+  @@unique([guildId, gamertag])
+}
+
+/// A virtual currency. A guild can have many, each with its own rules.
+model Currency {
+  id                 String    @id @default(cuid())
+  guildId            String
+  /// null = shared by every server in the guild; set = only this server.
+  serverId           String?
+  name               String
+  emoji              String    @default("🪙")
+  color              String    @default("#E10600")
+  startingBalance    Int       @default(0)
+  maxBalance         Int?
+  dailyMin           Int       @default(0)
+  dailyMax           Int       @default(0)
+  dailyCooldownHours Int       @default(24)
+  transferable       Boolean   @default(true)
+  /// Event currencies can end. After this time they can no longer be earned or spent.
+  endsAt             DateTime?
+  archived           Boolean   @default(false)
+  sortOrder          Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  guild   Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  server  GameServer? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  wallets Wallet[]
+  prices  ItemPrice[]
+
+  @@unique([guildId, name])
+  @@index([guildId])
+}
+
+/// One member's balance in one currency.
+model Wallet {
+  id          String    @id @default(cuid())
+  currencyId  String
+  discordId   String
+  balance     Int       @default(0)
+  lastDailyAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  currency Currency      @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+  ledger   LedgerEntry[]
+
+  @@unique([currencyId, discordId])
+}
+
+/// Every balance change, for the audit log and undo.
+model LedgerEntry {
+  id           String   @id @default(cuid())
+  walletId     String
+  amount       Int
+  balanceAfter Int
+  reason       String // daily, purchase, refund, transfer_in, transfer_out, admin_give, admin_take, starting, game_bet, game_win, game_refund
+  refId        String?
+  actorId      String?
+  note         String?
+  createdAt    DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, createdAt])
+}
+
+/// A shop. A guild can run many, each configured on its own.
+model Shop {
+  id             String   @id @default(cuid())
+  guildId        String
+  /// null = items go to whichever server the buyer picks; set = this server only.
+  serverId       String?
+  name           String
+  description    String   @default("")
+  emoji          String   @default("") /// Empty = KOBAbot shop icon
+  color          String   @default("#E10600")
+  /// Only members with one of these roles can see and use the shop. Empty = everyone.
+  allowedRoleIds String[] @default([])
+  /// Discord channel and message of the posted shop panel.
+  panelChannelId String?
+  panelMessageId String?
+  /// Log purchases to this channel.
+  logChannelId   String?
+  /// true = deliver right after purchase; false = put in the player's bag to claim later.
+  autoDeliver    Boolean  @default(false)
+  enabled        Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  guild      Guild          @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  server     GameServer?    @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  categories ShopCategory[]
+  items      ShopItem[]
+
+  @@index([guildId])
+}
+
+model ShopCategory {
+  id        String @id @default(cuid())
+  shopId    String
+  name      String
+  emoji     String @default("") /// Empty = no emoji
+  sortOrder Int    @default(0)
+
+  shop  Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  items ShopItem[]
+
+  @@index([shopId])
+}
+
+/// Something for sale: game items, console commands, a Discord role, or a mix.
+model ShopItem {
+  id              String   @id @default(cuid())
+  shopId          String
+  categoryId      String?
+  name            String
+  description     String   @default("")
+  imageUrl        String?
+  /// Optional Discord role granted on purchase.
+  grantRoleId     String?
+  /// Optional Discord role required to buy.
+  requiredRoleId  String?
+  /// null = unlimited.
+  stock           Int?
+  /// Max purchases per member. null = unlimited.
+  perPlayerLimit  Int?
+  /// Minutes between purchases for one member. 0 = none.
+  cooldownMinutes Int      @default(0)
+  enabled         Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  shop      Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category  ShopCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  prices    ItemPrice[]
+  gameItems ShopItemGameItem[]
+  commands  ShopItemCommand[]
+  purchases Purchase[]
+
+  @@index([shopId])
+}
+
+/// A price in one currency. An item can be bought with any currency it has a price in.
+model ItemPrice {
+  id         String @id @default(cuid())
+  shopItemId String
+  currencyId String
+  amount     Int
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+  currency Currency @relation(fields: [currencyId], references: [id], onDelete: Cascade)
+
+  @@unique([shopItemId, currencyId])
+}
+
+/// A game item delivered with the purchase, picked from the item list (no typing shortnames).
+model ShopItemGameItem {
+  id         String @id @default(cuid())
+  shopItemId String
+  shortname  String
+  quantity   Int    @default(1)
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+}
+
+/// Advanced: a raw console command template, e.g. kit givetoplayer "vip" "{player}".
+model ShopItemCommand {
+  id         String @id @default(cuid())
+  shopItemId String
+  template   String
+
+  shopItem ShopItem @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+}
+
+enum PurchaseStatus {
+  IN_BAG // paid, waiting for the player to claim
+  QUEUED // claimed or auto-delivered, waiting for RCON
+  DELIVERED
+  FAILED
+  REFUNDED
+}
+
+model Purchase {
+  id          String         @id @default(cuid())
+  guildId     String
+  shopItemId  String
+  discordId   String
+  currencyId  String
+  price       Int
+  serverId    String?
+  status      PurchaseStatus @default(IN_BAG)
+  attempts    Int            @default(0)
+  error       String?
+  createdAt   DateTime       @default(now())
+  deliveredAt DateTime?
+
+  guild    Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  shopItem ShopItem    @relation(fields: [shopItemId], references: [id], onDelete: Cascade)
+  server   GameServer? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@index([guildId, discordId])
+  @@index([status])
+}
+
+/// Owner changes to the built-in console item list: hide an item, rename it, or add a new one.
+model CustomItem {
+  id        String  @id @default(cuid())
+  guildId   String
+  shortname String
+  name      String?
+  category  String?
+  iconUrl   String?
+  hidden    Boolean @default(false)
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, shortname])
+}
+
+/// Staff actions in the dashboard and bot.
+model AuditLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  actorId   String
+  action    String
+  target    String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
+}
+
+/// A server template an owner saved or uploaded. Prebuilt templates live in code.
+model GuildTemplate {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  description String   @default("")
+  /// Layout JSON, see core/src/layout.ts.
+  layout      Json
+  /// Modules and role colours when saved from the module wizard.
+  modules     String[] @default([])
+  roleColors  Json?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, name])
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Work the dashboard asks the bot to do in Discord (apply a template, restore a backup).
+model GuildJob {
+  id          String    @id @default(cuid())
+  guildId     String
+  /// APPLY_TEMPLATE or RESTORE
+  type        String
+  payload     Json
+  status      JobStatus @default(PENDING)
+  /// What was created and anything that failed.
+  result      Json?
+  requestedBy String
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([guildId, createdAt])
+}
+
+/// Per-server settings for one game (coinflip, duel, ...). Missing row = defaults.
+model GameSetting {
+  id              String   @id @default(cuid())
+  guildId         String
+  game            String
+  enabled         Boolean  @default(true)
+  /// Currencies players can bet. Empty = all active currencies.
+  currencyIds     String[] @default([])
+  minBet          Int      @default(10)
+  maxBet          Int      @default(10000)
+  /// Percent taken from winnings (0–20). Virtual currency only.
+  houseEdgePct    Int      @default(0)
+  cooldownSeconds Int      @default(5)
+  /// Channels where the game can be played. Empty = anywhere.
+  channelIds      String[] @default([])
+  /// Most a player can lose in this game per currency in 24 hours. null = no limit.
+  dailyLossLimit  Int?
+  updatedAt       DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, game])
+}
+
+/// One finished round for one player. Used for cooldowns, loss limits and stats.
+model GameRound {
+  id         String   @id @default(cuid())
+  guildId    String
+  game       String
+  discordId  String
+  currencyId String
+  bet        Int
+  /// What the player got back (0 = lost the bet).
+  payout     Int
+  outcome    Json
+  createdAt  DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, discordId, game, createdAt])
+}
+
+enum DuelStatus {
+  OPEN
+  DONE
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+/// A 1v1 bet. The challenger's bet is held when the duel is posted, the opponent's when they accept.
+model Duel {
+  id           String     @id @default(cuid())
+  guildId      String
+  channelId    String
+  messageId    String?
+  challengerId String
+  opponentId   String
+  currencyId   String
+  bet          Int
+  status       DuelStatus @default(OPEN)
+  winnerId     String?
+  createdAt    DateTime   @default(now())
+  expiresAt    DateTime
+  resolvedAt   DateTime?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+}
+
+enum HandStatus {
+  PLAYING
+  DONE
+}
+
+/// A blackjack hand in progress. The bet (doubled when the player doubles) is taken when the hand
+/// starts, so it survives a restart. `version` guards every move against double clicks.
+model BlackjackHand {
+  id         String     @id @default(cuid())
+  guildId    String
+  discordId  String
+  channelId  String?
+  currencyId String
+  bet        Int
+  doubled    Boolean    @default(false)
+  shoe       String[]
+  player     String[]
+  dealer     String[]
+  status     HandStatus @default(PLAYING)
+  result     String?
+  payout     Int        @default(0)
+  version    Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  expiresAt  DateTime
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, discordId, status])
+  @@index([status, expiresAt])
+}
+
+/// Every file someone tried to upload, kept or refused. Used for upload rate limits and so staff
+/// can see refused uploads. The file itself is never stored here.
+model UploadLog {
+  id        String   @id @default(cuid())
+  guildId   String?
+  userId    String
+  source    String
+  purpose   String
+  filename  String
+  size      Int
+  sha256    String
+  accepted  Boolean
+  reason    String?
+  createdAt DateTime @default(now())
+
+  guild Guild? @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, userId, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// An owner's own picture for one part of a game (coin faces, slot symbols, card back).
+/// Already checked and redrawn as PNG by the upload scanner. Missing row = KOBA's art.
+model GameAsset {
+  id         String   @id @default(cuid())
+  guildId    String
+  game       String
+  slot       String
+  data       Bytes
+  sha256     String
+  uploadedBy String
+  updatedAt  DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, game, slot])
+}
+
+/// Killfeed settings for one server. Missing row = killfeed off.
+model KillfeedSetting {
+  id               String   @id @default(cuid())
+  guildId          String   @unique
+  enabled          Boolean  @default(false)
+  channelId        String?
+  /// Show kills by or of NPCs and animals.
+  showNpc          Boolean  @default(false)
+  /// PvP message templates. One is picked at random; each can hold variants split by |.
+  pvpTemplates     String[] @default([])
+  /// Used for PvE kills when set (replaces the stock PvE message).
+  pveTemplate      String?
+  /// Percent of the victim's wallet the killer takes (0–50). Both must be linked.
+  stealPct         Int      @default(0)
+  stealCurrencyId  String?
+  /// Flat reward per PvP kill for a linked killer.
+  killReward       Int      @default(0)
+  rewardCurrencyId String?
+  updatedAt        DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// Kill and death totals for one gamertag in one Discord server.
+model PlayerStat {
+  id            String   @id @default(cuid())
+  guildId       String
+  gamertag      String
+  kills         Int      @default(0)
+  deaths        Int      @default(0)
+  pvpKills      Int      @default(0)
+  pvpDeaths     Int      @default(0)
+  pveKills      Int      @default(0)
+  pveDeaths     Int      @default(0)
+  currentStreak Int      @default(0)
+  bestStreak    Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, gamertag])
+}
+
+/// One kill read from a game server's console.
+model KillEvent {
+  id        String   @id @default(cuid())
+  guildId   String
+  serverId  String
+  killer    String
+  victim    String
+  weapon    String?
+  distance  Int?
+  pve       Boolean
+  stolen    Int      @default(0)
+  /// Where the victim died, in world meters (x east, z north), when the server says.
+  x         Float?
+  z         Float?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, createdAt])
+}
+
+/// One ranked season. Exactly one is active at a time.
+model RankSeason {
+  id       String    @id @default(cuid())
+  name     String
+  startsAt DateTime  @default(now())
+  endsAt   DateTime?
+  active   Boolean   @default(true)
+}
+
+/// A player's KOBA Score and XP, shared by every server, Rivals and leaderboards. Keyed on gamertag.
+model RankedPlayer {
+  id          String    @id @default(cuid())
+  /// Lower-case gamertag, so "Kova_US" and "kova_us" are one player.
+  key         String    @unique
+  gamertag    String
+  score       Int       @default(1000)
+  peakScore   Int       @default(1000)
+  /// Ranked PvP kills and deaths this season.
+  fights      Int       @default(0)
+  streak      Int       @default(0)
+  xp          Int       @default(0)
+  prestige    Int       @default(0)
+  /// Points earned while flagged, kept back until staff review.
+  heldPoints  Int       @default(0)
+  flagged     Boolean   @default(false)
+  flagReason  String?
+  lastFightAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([score])
+}
+
+/// Every score change from a kill, used for kill-farm limits and staff review.
+model RankChange {
+  id        String   @id @default(cuid())
+  killerKey String
+  victimKey String
+  points    Int
+  held      Boolean  @default(false)
+  guildId   String
+  createdAt DateTime @default(now())
+
+  @@index([killerKey, victimKey, createdAt])
+  @@index([victimKey, createdAt])
+}
+
+/// Messages KOBAbot shows inside the game (styled text allowed).
+model InGameSetting {
+  id               String   @id @default(cuid())
+  guildId          String   @unique
+  killfeedInGame   Boolean  @default(false)
+  /// Same placeholders as the Discord killfeed.
+  killfeedTemplate String   @default("{KillerPlayerName} killed {VictimPlayerName}")
+  updatedAt        DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// A message sent to everyone in game on a timer.
+model Announcement {
+  id           String    @id @default(cuid())
+  guildId      String
+  message      String
+  everyMinutes Int       @default(30)
+  /// Empty = every server in this Discord.
+  serverIds    String[]  @default([])
+  enabled      Boolean   @default(true)
+  lastSentAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, lastSentAt])
+}
+
+/// One message setting per event (see core/src/message-catalog.ts). Missing row = KOBA default.
+model MessageSetting {
+  id             String   @id @default(cuid())
+  guildId        String
+  key            String
+  ingameEnabled  Boolean
+  /// Rich text for RCE chat. No emojis.
+  ingameTemplate String
+  discordEnabled Boolean
+  channelId      String?
+  /// EmbedConfig: title, description, color, fields, thumbnail, image, footer.
+  embed          Json
+  updatedAt      DateTime @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, key])
+}
+
+/// Who is online on each server, from join and leave lines. Drives ORP.
+model PlayerPresence {
+  id        String   @id @default(cuid())
+  serverId  String
+  key       String /// lower-case gamertag
+  gamertag  String
+  online    Boolean  @default(false)
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, key])
+}
+
+/// ZORP: one map-wide zone with building damage off, with optional raid windows.
+model ZorpSetting {
+  id        String    @id @default(cuid())
+  serverId  String    @unique
+  enabled   Boolean   @default(false)
+  /// [{ day: 0-6 (Sun=0), start: "18:00", end: "22:00" }] in timeZone. Building damage is on inside a window.
+  windows   Json      @default("[]")
+  timeZone  String    @default("UTC")
+  /// What the server has now: "none" (never made) | "protected" | "open" | "off".
+  state     String    @default("none")
+  stateAt   DateTime?
+  updatedAt DateTime  @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// ORP rules for a server, set by the owner.
+model OrpSetting {
+  id               String   @id @default(cuid())
+  serverId         String   @unique
+  enabled          Boolean  @default(false)
+  /// Zone radius in meters.
+  size             Int      @default(40)
+  maxPerTeam       Int      @default(1)
+  maxMembers       Int      @default(4)
+  /// Minutes before a new ORP starts protecting (stops switching it on mid-raid).
+  delayMinutes     Int      @default(10)
+  /// Minutes everyone must be offline before the zone is protected.
+  offlineMinutes   Int      @default(15)
+  requiredLevel    Int      @default(0)
+  playersCanDelete Boolean  @default(true)
+  /// Protected (all offline) state.
+  pPvp             Boolean  @default(false)
+  pNpc             Boolean  @default(false)
+  pBuildingDamage  Boolean  @default(false)
+  pBuilding        Boolean  @default(true)
+  pRadiation       Boolean  @default(false)
+  pColor           String   @default("0,255,0")
+  /// Unprotected (someone online) state.
+  uPvp             Boolean  @default(true)
+  uNpc             Boolean  @default(true)
+  uBuildingDamage  Boolean  @default(true)
+  uBuilding        Boolean  @default(true)
+  uRadiation       Boolean  @default(false)
+  uColor           String   @default("255,0,0")
+  updatedAt        DateTime @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// A player's ORP zone around their base.
+model OrpZone {
+  id             String   @id @default(cuid())
+  serverId       String
+  /// Name of the zone in game, e.g. "ORP-k3j9x2". Unique per server.
+  zoneName       String
+  ownerKey       String
+  ownerTag       String
+  ownerDiscordId String?
+  /// Lower-case gamertags (owner included).
+  members        String[]
+  x              Float
+  y              Float    @default(0)
+  z              Float
+  /// Wanted: pending | protected | unprotected | removed. `applied` = what the server has now.
+  state          String   @default("pending")
+  applied        String   @default("none")
+  activeAt       DateTime
+  stateAt        DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, zoneName])
+  @@index([serverId, state])
+}
+
+/// A Rust Console server proved to be controlled by a KOBA user (RCON code check). Needed to sell kits.
+model ServerClaim {
+  id              String    @id @default(cuid())
+  ownerId         String /// Discord user id
+  host            String
+  rconPort        Int
+  /// AES-256-GCM, only after the claim is verified.
+  rconPasswordEnc String?
+  hostname        String    @default("")
+  /// One-time code shown in game chat; hashed.
+  codeHash        String?
+  codeExpires     DateTime?
+  attempts        Int       @default(0)
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+
+  listings MarketListing[]
+
+  @@unique([host, rconPort, ownerId])
+  @@index([ownerId])
+}
+
+/// A seller on the public marketplace (one per Discord user). Paid out through Stripe Connect.
+model MarketSeller {
+  id              String   @id /// Discord user id
+  handle          String   @unique /// shop handle for @tags, lower-case
+  name            String
+  stripeAccountId String?  @unique
+  payoutsEnabled  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  listings MarketListing[]
+}
+
+/// A kit for sale on the public marketplace.
+model MarketListing {
+  id           String   @id @default(cuid())
+  sellerId     String
+  claimId      String
+  title        String
+  description  String   @default("")
+  kitName      String
+  /// [{ shortname, amount, condition, container }]
+  items        Json
+  priceCents   Int
+  currency     String   @default("usd")
+  hashtags     String[] @default([])
+  status       String   @default("live") /// live | hidden | removed
+  sales        Int      @default(0)
+  /// Seller-uploaded cover picture, scanned and re-encoded to PNG.
+  cover        Bytes?
+  coverSha     String?
+  /// Kit picture made by KOBA from the item pictures, and the kit contents it was made for.
+  autoImage    Bytes?
+  autoImageKey String?
+  /// When the made picture was stored. It holds Rust item art, so it is kept at most an hour (koba, 2026-12-08).
+  autoImageAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  seller MarketSeller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  claim  ServerClaim   @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  tags   MarketTag[]
+  orders MarketOrder[]
+
+  @@index([status])
+  @@index([hashtags], type: Gin)
+}
+
+/// @user, @shop or @clan tagged on a listing.
+model MarketTag {
+  id        String  @id @default(cuid())
+  listingId String
+  kind      String /// user | shop | clan
+  handle    String
+  /// The tagged person removed it.
+  removed   Boolean @default(false)
+
+  listing MarketListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, kind, handle])
+  @@index([kind, handle])
+}
+
+/// A real-money order paid through Stripe Checkout.
+model MarketOrder {
+  id                  String    @id @default(cuid())
+  listingId           String
+  gamertag            String
+  amountCents         Int
+  feeCents            Int
+  currency            String
+  stripeSessionId     String?   @unique
+  stripePaymentIntent String?
+  /// Set for cart purchases: the seller is paid by a transfer after the kit is delivered.
+  checkoutId          String?
+  transferId          String?
+  status              String    @default("pending") /// pending | paid | delivered | failed | refunded
+  attempts            Int       @default(0)
+  lastError           String?
+  createdAt           DateTime  @default(now())
+  deliveredAt         DateTime?
+
+  listing  MarketListing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  checkout MarketCheckout? @relation(fields: [checkoutId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([checkoutId])
+}
+
+/// One Stripe Checkout for a cart of kits, possibly from several sellers (separate charges and transfers).
+model MarketCheckout {
+  id                  String   @id @default(cuid())
+  gamertag            String
+  currency            String
+  amountCents         Int
+  stripeSessionId     String?  @unique
+  stripePaymentIntent String?
+  /// The charge each seller transfer is funded from.
+  stripeCharge        String?
+  status              String   @default("pending") /// pending | paid
+  createdAt           DateTime @default(now())
+
+  orders MarketOrder[]
+}
+
+/// One engagement signal for the ranking engine. Unique per actor, thing, kind and day.
+model RankSignal {
+  id         String   @id @default(cuid())
+  entityType String /// listing | server | rivals | lfg | clan
+  entityId   String
+  actorKey   String /// hashed user id, or hashed network for visitors
+  netKey     String /// hashed /24 or /64 network
+  kind       String /// view | click | save | purchase | join | rating | report | refund
+  value      Float    @default(1)
+  weight     Float    @default(1)
+  day        String /// YYYY-MM-DD
+  createdAt  DateTime @default(now())
+
+  @@unique([entityType, entityId, actorKey, kind, day])
+  @@index([entityType, entityId, createdAt])
+  @@index([actorKey, createdAt])
+}
+
+/// The stored rank score, recomputed every few minutes.
+model RankScore {
+  entityType String
+  entityId   String
+  score      Float
+  quality    Float    @default(0)
+  engagement Float    @default(0)
+  held       Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  @@id([entityType, entityId])
+  @@index([entityType, held, score])
+}
+
+/// Rendered messages waiting for the bot to send (in game over RCON, and to Discord).
+model MessageOutbox {
+  id        String    @id @default(cuid())
+  guildId   String
+  key       String
+  /// Empty = every enabled server in the guild.
+  serverIds String[]  @default([])
+  /// Full console command (global.say …) or null.
+  ingame    String?
+  channelId String?
+  /// RenderedEmbed or null.
+  embed     Json?
+  attempts  Int       @default(0)
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([sentAt, createdAt])
+}
+
+/// The KOBA skin catalogue: Rust Console store skins, by their catalogue id. Imported by staff
+/// (scripts/import-skins.mjs). Pictures load from SKIN_IMAGE_BASE, never stored here.
+model Skin {
+  id         Int       @id /// console catalogue id
+  shortname  String /// the item it skins
+  name       String
+  category   String    @default("items") /// weapons | clothing | items | tools
+  releasedAt DateTime?
+  /// Full picture URL when it isn't at SKIN_IMAGE_BASE/<id>.webp.
+  imageUrl   String?
+  updatedAt  DateTime  @updatedAt
+
+  @@index([shortname])
+}

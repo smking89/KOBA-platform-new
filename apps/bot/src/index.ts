@@ -1,0 +1,121 @@
+import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
+import { prisma, processDeliveryQueue } from "@kobabot/core";
+import { commandData, handleAutocomplete, handleCommand } from "./commands";
+import { syncIcons } from "./icons";
+import { startJobLoop } from "./jobs";
+import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
+import { handleGamesButton, handleGamesModal, handleGamesSelect, handleGamesUserSelect, startDuelExpiry } from "./panels/games";
+import { startHandExpiry } from "./panels/casino";
+import { startKillfeed } from "./killfeed";
+import { handleSetupButton, handleSetupSelect } from "./panels/setup";
+import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
+import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
+import { closeAll, sendCommand } from "./rcon/manager";
+import { ensureGuild } from "./ui";
+
+const token = process.env.DISCORD_TOKEN;
+const clientId = process.env.DISCORD_CLIENT_ID;
+if (!token || !clientId) throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID in .env");
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+client.once(Events.ClientReady, async (c) => {
+  console.log(`KOBAbot online as ${c.user.tag} in ${c.guilds.cache.size} servers`);
+  await new REST().setToken(token).put(Routes.applicationCommands(clientId), { body: commandData });
+  await syncIcons(c);
+  for (const g of c.guilds.cache.values()) await ensureGuild(g);
+  startDeliveryLoop();
+  startPanelRefresh();
+  startJobLoop(c);
+  startDuelExpiry(c);
+  startHandExpiry(c);
+  startKillfeed(c);
+});
+
+client.on(Events.GuildCreate, (g) => void ensureGuild(g));
+
+client.on(Events.InteractionCreate, async (i) => {
+  if (!i.inGuild() || !i.guild) return;
+  await ensureGuild(i.guild);
+
+  if (i.isChatInputCommand()) return handleCommand(i);
+  if (i.isAutocomplete()) return handleAutocomplete(i);
+
+  if (!("customId" in i) || !i.customId.startsWith("kb:")) return;
+  const parts = i.customId.split(":").slice(1);
+
+  if (i.isButton()) {
+    if (parts[0] === "p") return handlePlayerButton(i, parts);
+    if (parts[0] === "buy") return handleBuy(i, parts);
+    if (parts[0] === "buyok") return handleBuyConfirm(i, parts, i.guild);
+    if (parts[0] === "buyno") return handleBuyCancel(i, parts);
+    if (parts[0] === "st") return handleStaffButton(i, parts);
+    if (parts[0] === "su") return handleSetupButton(i, parts);
+    if (parts[0] === "g") return handleGamesButton(i, parts);
+  }
+  if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
+  if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
+  if (i.isStringSelectMenu()) {
+    if (parts[0] === "shop") return handleShopSelect(i, parts);
+    if (parts[0] === "claim") return handleClaimSelect(i);
+    if (parts[0] === "top") return handleTopSelect(i);
+    if (parts[0] === "st") return handleStaffSelect(i, parts);
+    if (parts[0] === "su") return handleSetupSelect(i);
+    if (parts[0] === "g") return handleGamesSelect(i, parts);
+  }
+  if (i.isModalSubmit()) {
+    if (parts[0] === "link") return handleLinkSubmit(i);
+    if (parts[0] === "st") return handleStaffModal(i, parts);
+    if (parts[0] === "g") return handleGamesModal(i, parts);
+  }
+});
+
+/** Sends queued purchases to game servers every 10 seconds. */
+function startDeliveryLoop() {
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const results = await processDeliveryQueue(async (serverId, cmd) => {
+        await sendCommand(serverId, cmd);
+      });
+      for (const r of results.filter((x) => !x.ok)) console.warn(`Delivery ${r.id} failed: ${r.error}`);
+    } catch (e) {
+      console.error("Delivery loop error", e);
+    } finally {
+      running = false;
+    }
+  }, 10_000);
+}
+
+/** Keeps posted shop panels in sync with dashboard edits (new categories, names). */
+function startPanelRefresh() {
+  setInterval(async () => {
+    const shops = await prisma.shop.findMany({
+      where: { panelMessageId: { not: null }, updatedAt: { gt: new Date(Date.now() - 70_000) } },
+    });
+    for (const shop of shops) {
+      try {
+        const channel = await client.channels.fetch(shop.panelChannelId!);
+        if (!channel?.isTextBased()) continue;
+        const msg = await channel.messages.fetch(shop.panelMessageId!);
+        await msg.edit(await buildShopPanel(shop.id));
+      } catch {
+        // Panel was deleted; forget it.
+        await prisma.shop.update({ where: { id: shop.id }, data: { panelMessageId: null, panelChannelId: null } });
+      }
+    }
+  }, 60_000);
+}
+
+for (const sig of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sig, async () => {
+    closeAll();
+    await client.destroy();
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+}
+
+await client.login(token);
