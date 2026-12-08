@@ -43,7 +43,7 @@ Every key lives only in the server's `.env`, never in git or chat. `.env.example
 | Kick | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | Kick account settings, Developer | `<WEB_URL>/api/stream/kick/callback`, webhook `<WEB_URL>/api/stream/kick/webhook` |
 | YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Google Cloud Console, YouTube Data API v3 on, OAuth client "Web" | `<WEB_URL>/api/stream/youtube/callback` |
 
-Scopes: Twitch streamers grant `channel:bot` (for chat rewards); the KOBA Twitch bot account grants `user:read:chat user:write:chat user:bot` once. Kick: `user:read channel:read events:subscribe chat:write` (to confirm against Kick's portal). YouTube: `openid` and `https://www.googleapis.com/auth/youtube.readonly`.
+Scopes: Twitch streamers grant `channel:bot` (for chat rewards); the KOBA Twitch bot account grants `user:read:chat user:write:chat user:bot` once. Kick: tick "Read user information" (`user:read`), "Read channel information" (`channel:read`), "Subscribe to events" (`events:subscribe`) and "Write to chat" (`chat:write`, needed to post claim codes in Kick chat). Leave "Read stream key" off: KOBA never asks for it. YouTube: `openid` and `https://www.googleapis.com/auth/youtube.readonly`.
 
 ## How a purchase works
 
