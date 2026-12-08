@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
-import { LINKS } from "./nav-links";
+import { LINKS, TOOLS } from "./nav-links";
 import { TabIcon, type TabIconName } from "./TabIcon";
 
 const TABS = [...LINKS.filter((l) => l.tab), { href: "/more", label: "More", icon: "more" as IconName }];
@@ -21,7 +21,7 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
   const { base, active } = useActive(guildId);
   return (
     <>
-      <aside className="sticky top-[54px] hidden h-[calc(100dvh-54px)] w-56 shrink-0 p-3 md:block">
+      <aside className="sticky top-[54px] hidden h-[calc(100dvh-54px)] w-56 shrink-0 overflow-y-auto p-3 md:block">
         <p className="stat-label mb-3 truncate px-2 text-koba-gold">{guildName}</p>
         <nav className="space-y-1">
           {LINKS.map((l) => (
@@ -35,6 +35,15 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
             >
               <Icon name={l.icon} active={active(l.href)} size={22} />
               {l.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="stat-label mt-5 mb-2 px-2 text-koba-gold">Free tools</p>
+        <nav className="space-y-1 pb-4">
+          {TOOLS.map((t) => (
+            <Link key={t.href} href={t.href} className="flex items-center gap-3 rounded-full px-3 py-2 font-display text-[14px] font-bold text-soft hover:text-white">
+              <Icon name={t.icon} size={20} />
+              {t.title}
             </Link>
           ))}
         </nav>
