@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
-import { cardRank, cardSuit, itemImageUrl, SLOT_SYMBOLS } from "@kobabot/core";
+import { cardRank, cardSuit, itemImageUrls, SLOT_SYMBOLS } from "@kobabot/core";
 
 /**
  * Pictures for the card and slot games, drawn as SVG and turned into PNG. The font ships with
@@ -76,11 +76,16 @@ const imageCache = new Map<string, string | null>();
 async function itemPicture(shortname: string): Promise<string | null> {
   if (imageCache.has(shortname)) return imageCache.get(shortname)!;
   let data: string | null = null;
-  try {
-    const res = await fetch(itemImageUrl(shortname), { signal: AbortSignal.timeout(3000) });
-    if (res.ok) data = `data:${res.headers.get("content-type") ?? "image/png"};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
-  } catch {
-    data = null;
+  for (const url of itemImageUrls(shortname)) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
+      if (res.ok) {
+        data = `data:${res.headers.get("content-type") ?? "image/png"};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+        break;
+      }
+    } catch {
+      // next CDN
+    }
   }
   // Only remember successes, so a CDN hiccup doesn't stick.
   if (data) imageCache.set(shortname, data);

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import sharp, { type OverlayOptions } from "sharp";
 import { prisma } from "./db";
-import { getItem, itemImageUrl } from "./items";
+import { getItem, itemImageUrls } from "./items";
 
 /**
  * The picture for a marketplace kit, made on the server. It is tall, laid out like the in-game
@@ -24,15 +24,19 @@ export function kitImageKey(title: string, items: Item[]): string {
 const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 async function fetchItemPng(shortname: string, px: number, fetchImpl: typeof fetch): Promise<Buffer | null> {
-  try {
-    const res = await fetchImpl(itemImageUrl(shortname), { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 2_000_000) return null;
-    return await sharp(buf, { limitInputPixels: 4_000_000 }).resize(px, px, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
-  } catch {
-    return null;
+  // Try each CDN in turn (one may refuse or be down).
+  for (const url of itemImageUrls(shortname)) {
+    try {
+      const res = await fetchImpl(url, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 2_000_000) continue;
+      return await sharp(buf, { limitInputPixels: 4_000_000 }).resize(px, px, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    } catch {
+      // next CDN
+    }
   }
+  return null;
 }
 
 /** The item's name in its slot, for items whose picture can't be loaded. */

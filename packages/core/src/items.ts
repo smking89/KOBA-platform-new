@@ -120,24 +120,35 @@ export function searchItems(
 }
 
 /**
- * Where item pictures come from. Pictures are looked up by shortname: `<base>/<shortname>.png`.
- * Loaded from a CDN (KOBA does not host them). NEXT_PUBLIC_ITEM_IMAGE_BASE can point at
- * another CDN that uses the same file names.
+ * Where item pictures come from, looked up by shortname: `<base>/<shortname>.png`.
+ * Loaded from public CDNs (KOBA does not host them). rustlabs.com started refusing other sites
+ * (403) in 2026, so there is a list: each picture tries the next CDN when one fails.
+ * NEXT_PUBLIC_ITEM_IMAGE_BASE (comma-separated) puts your own choice first.
  */
-export const DEFAULT_ITEM_IMAGE_BASE = "https://rustlabs.com/img/items180";
+export const ITEM_IMAGE_BASES = ["https://cdn.rusthelp.com/images/public", "https://wiki.rustclash.com/img/items180", "https://rustedit.io/images/imagelibrary"] as const;
+export const DEFAULT_ITEM_IMAGE_BASE = ITEM_IMAGE_BASES[0];
+
+export function itemImageBases(): string[] {
+  const own = (process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE ?? "").split(",").map((b) => b.trim()).filter(Boolean);
+  return [...new Set([...own, ...ITEM_IMAGE_BASES].map((b) => b.replace(/\/+$/, "")))];
+}
 
 export function itemImageBase(): string {
-  const base = process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE || DEFAULT_ITEM_IMAGE_BASE;
-  return base.replace(/\/+$/, "");
+  return itemImageBases()[0]!;
 }
 
 /**
  * The picture for an item: the owner's own picture when they set one, otherwise the
- * shortname picture from the image base. Callers show the category icon if it fails to load.
+ * shortname picture from the first image base. Callers show the category icon if it fails to load.
  */
 export function itemImageUrl(shortname: string, iconUrl?: string | null, base = itemImageBase()): string {
   if (iconUrl) return iconUrl;
   return `${base.replace(/\/+$/, "")}/${encodeURIComponent(shortname)}.png`;
+}
+
+/** Every picture to try for an item, in order: the owner's own, then each CDN. */
+export function itemImageUrls(shortname: string, iconUrl?: string | null): string[] {
+  return [...(iconUrl ? [iconUrl] : []), ...itemImageBases().map((b) => itemImageUrl(shortname, null, b))];
 }
 
 /** An absolute picture URL (Discord needs one), resolving a relative base against siteUrl. */
