@@ -1,6 +1,7 @@
 import {
   Campfire,
   CaretDown,
+  CaretUp,
   GameController,
   DiceFive,
   ChartPieSlice,
@@ -126,6 +127,8 @@ const ICONS = {
   next: CaretRight,
   back: CaretLeft,
   expand: CaretDown,
+  up: CaretUp,
+  down: CaretDown,
   search: MagnifyingGlass,
   logout: SignOut,
   tag: Tag,

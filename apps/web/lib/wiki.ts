@@ -72,7 +72,7 @@ A gamertag can be linked to one Discord member per server. Staff can fix a wrong
         title: "Public pages",
         summary: "Pages for players, servers and clans with your own avatar, banner and social links.",
         keywords: "profile page avatar banner gif socials links twitch kick youtube tiktok",
-        body: `Every player, server and clan can have a public page with an avatar, a banner, an about text and social links.
+        body: `Every player, server and clan can have a Linktree-style public page: banner, round avatar, name, about text, social logos and big link buttons you order yourself. Player pages also show KOBA Score, level, XP and the badges you've earned. Server pages add a live-map button for each game server.
 
 ## Where to edit
 - Players: [My public page](/me/profile). Your page is at koba.games/p/your-name.

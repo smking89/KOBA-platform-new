@@ -58,3 +58,27 @@ export function cleanSocials(input: Record<string, unknown>): { socials: Socials
   }
   return { socials, error };
 }
+
+export type ProfileLink = { label: string; url: string };
+export const MAX_LINKS = 12;
+
+/** Cleans the owner's link buttons: a label (1 to 40 characters) and a real https web address each. Empty rows are dropped. */
+export function cleanLinks(input: { label?: unknown; url?: unknown }[]): { links: ProfileLink[]; error: string | null } {
+  const links: ProfileLink[] = [];
+  let error: string | null = null;
+  for (const row of input) {
+    const label = String(row.label ?? "").replace(/\s+/g, " ").trim();
+    const raw = String(row.url ?? "").trim();
+    if (!label && !raw) continue;
+    if (!label || label.length > 40) { error ??= "Each button needs a name of up to 40 characters."; continue; }
+    try {
+      const url = normalizeSocial("website", raw);
+      if (!url) throw new Error("Add a web address for the button.");
+      links.push({ label, url });
+    } catch (e) {
+      error ??= `"${label}": ${e instanceof Error ? e.message.replace("Website links", "Button links") : "that link doesn't look right."}`;
+    }
+  }
+  if (links.length > MAX_LINKS) error ??= `Up to ${MAX_LINKS} buttons.`;
+  return { links: links.slice(0, MAX_LINKS), error };
+}

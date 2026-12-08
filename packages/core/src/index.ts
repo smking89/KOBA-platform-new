@@ -45,3 +45,4 @@ export * from "./developer-catalog";
 export * from "./live-events";
 export * from "./socials";
 export * from "./profiles";
+export * from "./badges";

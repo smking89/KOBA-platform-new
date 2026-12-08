@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { levelFor, prisma, profileBySlug, profileSocials, type ProfileKind } from "@kobabot/core";
-import type { ProfileCard, ProfileMeta, ProfileStat } from "./ProfileView";
+import { earnedBadges, levelProgress, prisma, profileBySlug, profileLinks, profileSocials, type ProfileKind } from "@kobabot/core";
+import type { ProfileCard, ProfileExtrasView } from "./ProfileView";
 
 /** Loads a published page by its address, shaped for ProfileView. */
 export async function loadProfile(kind: ProfileKind, slug: string): Promise<ProfileCard | null> {
   const p = await profileBySlug(kind, slug);
   if (!p) return null;
-  return { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), ownerKey: p.ownerKey };
+  return { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), links: profileLinks(p), ownerKey: p.ownerKey };
 }
 
 export function profileMeta(p: ProfileCard | null, what: string): Metadata {
@@ -15,27 +15,32 @@ export function profileMeta(p: ProfileCard | null, what: string): Metadata {
   return { title: `${p.name} · KOBA`, description: p.about.slice(0, 160) || `${p.name} on KOBA.`, openGraph: image ? { images: [image] } : undefined };
 }
 
-export type ProfileExtras = { chip?: string; meta: ProfileMeta; stats: [ProfileStat, ProfileStat]; hint?: string };
+export type ProfileExtras = ProfileExtrasView;
 const n = (v: number) => v.toLocaleString("en-US");
 
-/** The numbers on the card: players get KOBA Score and K/D, servers players online and rating, clans members and score. */
+/**
+ * What sits under the name. Players: KOBA Score, level and XP (with a bar to the next level) and earned badges.
+ * Servers: players online, players seen and rating, plus a live-map button per game server. Clans: members and score.
+ */
 export async function profileExtras(kind: ProfileKind, ownerKey: string): Promise<ProfileExtras> {
   if (kind === "player") {
     const links = await prisma.playerLink.findMany({ where: { discordId: ownerKey }, select: { gamertag: true } });
-    const keys = [...new Set(links.map((l) => l.gamertag.toLowerCase()))];
-    const ranked = keys.length ? await prisma.rankedPlayer.findMany({ where: { key: { in: keys } }, orderBy: { score: "desc" }, take: 1 }) : [];
-    const stat = links.length ? await prisma.playerStat.aggregate({ where: { gamertag: { in: links.map((l) => l.gamertag) } }, _sum: { kills: true, deaths: true } }) : null;
-    const kills = stat?._sum.kills ?? 0;
-    const deaths = stat?._sum.deaths ?? 0;
-    const r = ranked[0];
+    const tags = [...new Set(links.map((l) => l.gamertag))];
+    const keys = [...new Set(tags.map((t) => t.toLowerCase()))];
+    const ranked = keys.length ? await prisma.rankedPlayer.findFirst({ where: { key: { in: keys } }, orderBy: { score: "desc" } }) : null;
+    const stat = tags.length ? await prisma.playerStat.aggregate({ where: { gamertag: { in: tags } }, _sum: { kills: true }, _max: { bestStreak: true } }) : null;
+    const xp = ranked?.xp ?? 0;
+    const lv = levelProgress(xp);
     return {
-      meta: [{ label: "LVL", value: n(r ? levelFor(r.xp) : 1) }, { label: "EXP", value: n(r?.xp ?? 0) }, { value: links[0]?.gamertag ?? "No gamertag linked" }],
-      stats: [{ label: "KOBA Score", value: n(r?.score ?? 0) }, { label: "K/D", value: (deaths ? kills / deaths : kills).toFixed(2) }],
-      hint: kills || deaths ? undefined : "Stats show up as you play.",
+      meta: tags.length ? `Gamertag ${tags[0]}` : "No gamertag linked yet",
+      stats: [{ label: "KOBA Score", value: n(ranked?.score ?? 1000) }, { label: "Level", value: n(lv.level) }, { label: "XP", value: n(xp) }],
+      xpBar: { pct: lv.pct, text: `${n(lv.need - lv.into)} XP to level ${lv.level + 1}` },
+      badges: earnedBadges({ peakScore: ranked?.peakScore ?? 0, fights: ranked?.fights ?? 0, xp, kills: stat?._sum.kills ?? 0, bestStreak: stat?._max.bestStreak ?? 0 }),
+      badgeHint: "Badges unlock as you play: ranks, kills, streaks and levels.",
     };
   }
   if (kind === "server") {
-    const servers = await prisma.gameServer.findMany({ where: { guildId: ownerKey, enabled: true }, select: { id: true } });
+    const servers = await prisma.gameServer.findMany({ where: { guildId: ownerKey, enabled: true }, select: { id: true, name: true, mapWorldSize: true }, orderBy: { name: "asc" }, take: 20 });
     const ids = servers.map((s) => s.id);
     const since = new Date(Date.now() - 10 * 60_000);
     const [online, players, rating] = await Promise.all([
@@ -44,12 +49,11 @@ export async function profileExtras(kind: ProfileKind, ownerKey: string): Promis
       prisma.rankScore.findFirst({ where: { entityType: "server", entityId: { in: [ownerKey, ...ids] }, held: false }, orderBy: { score: "desc" } }),
     ]);
     return {
-      chip: "Server",
-      meta: [{ value: "Rust Console" }, { label: "Servers", value: n(ids.length) }, { label: "Players", value: n(players) }],
-      stats: [{ label: "Online now", value: n(online) }, { label: "Rating", value: rating ? n(Math.round(rating.score)) : "New" }],
-      hint: rating ? undefined : "The rating shows up as players join and rate.",
+      meta: `Rust Console · ${servers.length} server${servers.length === 1 ? "" : "s"}`,
+      stats: [{ label: "Online now", value: n(online) }, { label: "Players", value: n(players) }, { label: "Rating", value: rating ? n(Math.round(rating.score)) : "New" }],
+      autoLinks: servers.map((s) => ({ label: s.name, sub: `Live map · ${s.mapWorldSize / 1000}k`, href: `/maps/servers/${s.id}`, icon: "map" as const })),
     };
   }
   const rating = await prisma.rankScore.findFirst({ where: { entityType: "clan", entityId: ownerKey } });
-  return { chip: "Clan", meta: [], stats: [{ label: "Members", value: "0" }, { label: "Score", value: rating ? n(Math.round(rating.score)) : "New" }], hint: "Clan stats show up when clans arrive." };
+  return { stats: [{ label: "Score", value: rating ? n(Math.round(rating.score)) : "New" }, { label: "Members", value: "0" }], badges: [], badgeHint: "Clan badges arrive with clans." };
 }

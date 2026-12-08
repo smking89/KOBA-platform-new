@@ -1195,6 +1195,8 @@ model PublicProfile {
   bannerSha  String?
   /// { x, kick, twitch, tiktok, youtube, instagram, snapchat, facebook, discord, website }: full https links.
   socials    Json     @default("{}")
+  /// Link buttons, Linktree style, in order: [{ label, url }] (up to 12).
+  links      Json     @default("[]")
   published  Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

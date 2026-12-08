@@ -38,3 +38,17 @@ describe("page addresses", () => {
     expect(() => checkSlug("admin")).toThrow(/taken/);
   });
 });
+
+describe("link buttons", async () => {
+  const { cleanLinks } = await import("../src/socials");
+  it("keeps named https links in order and drops empty rows", () => {
+    const r = cleanLinks([{ label: "Shop", url: "koba.games/shop" }, { label: "", url: "" }, { label: "Discord", url: "https://discord.gg/koba" }]);
+    expect(r.error).toBeNull();
+    expect(r.links.map((l) => l.label)).toEqual(["Shop", "Discord"]);
+    expect(r.links[0]!.url).toBe("https://koba.games/shop");
+  });
+  it("refuses a button without a name or with a local address", () => {
+    expect(cleanLinks([{ label: "", url: "https://koba.games" }]).error).toMatch(/name/);
+    expect(cleanLinks([{ label: "Bad", url: "http://127.0.0.1" }]).error).toMatch(/Bad/);
+  });
+});

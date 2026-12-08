@@ -19,6 +19,7 @@
     "./map-tools": "./src/map-tools.ts",
     "./map-builder": "./src/map-builder.ts",
     "./socials": "./src/socials.ts",
+    "./badges": "./src/badges.ts",
     "./map-mark": "./src/map-mark.ts",
     "./developer-catalog": "./src/developer-catalog.ts"
   },

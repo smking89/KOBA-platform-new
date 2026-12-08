@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MEDIA_HINT, PROFILE_PATH, SOCIALS, type PublicProfile, type Socials } from "@kobabot/core";
+import { MAX_LINKS, MEDIA_HINT, PROFILE_PATH, SOCIALS, profileLinks, type PublicProfile, type Socials } from "@kobabot/core";
 import { removeProfileMediaAction, saveProfileAction, uploadProfileMediaAction } from "@/lib/profile-actions";
 import { Icon } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
@@ -15,7 +15,9 @@ const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg
 export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar, extras }: { p: PublicProfile; kind: "player" | "server"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null; extras: ProfileExtras }) {
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
-  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials };
+  const links = profileLinks(p);
+  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials, links };
+  const rows = links.length < MAX_LINKS ? [...links, { label: "", url: "" }] : links;
   const avatar = mediaSrc(card, "avatar") ?? fallbackAvatar ?? null;
   const banner = mediaSrc(card, "banner");
   return (
@@ -93,6 +95,32 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar,
             About
             <textarea name="about" defaultValue={p.about} maxLength={600} rows={4} placeholder="Tell people what your community is about." className="field mt-1" />
           </label>
+          <h2 className="pt-2 font-bold">Link buttons</h2>
+          <p className="text-xs text-muted">Big buttons under your logos, like Linktree: your shop, Discord, store, videos. Up to {MAX_LINKS}. Fill the empty row and save to add one.</p>
+          <input type="hidden" name="link_count" value={rows.length} />
+          <ol className="space-y-2">
+            {rows.map((l, i) => (
+              <li key={i} className="space-y-1.5 rounded-xl border border-line bg-koba-black/40 p-2">
+                <div className="flex items-center gap-2">
+                  <input name={`link_label_${i}`} defaultValue={l.label} placeholder={i < links.length ? "Button name" : "New button name, e.g. Shop"} maxLength={40} aria-label={`Button ${i + 1} name`} className="field min-w-0 flex-1" />
+                  {i < links.length ? (
+                    <span className="flex shrink-0 gap-1">
+                      <button name="op" value={`up:${i}`} disabled={i === 0} aria-label={`Move button ${i + 1} up`} className="grid size-11 place-items-center rounded-lg border border-line text-white disabled:opacity-30">
+                        <Icon name="up" size={18} />
+                      </button>
+                      <button name="op" value={`down:${i}`} disabled={i === links.length - 1} aria-label={`Move button ${i + 1} down`} className="grid size-11 place-items-center rounded-lg border border-line text-white disabled:opacity-30">
+                        <Icon name="down" size={18} />
+                      </button>
+                      <button name="op" value={`remove:${i}`} aria-label={`Remove button ${i + 1}`} className="grid size-11 place-items-center rounded-lg border border-line text-white">
+                        <Icon name="trash" size={18} />
+                      </button>
+                    </span>
+                  ) : null}
+                </div>
+                <input name={`link_url_${i}`} defaultValue={l.url} placeholder="https://your-link.com" maxLength={300} aria-label={`Button ${i + 1} link`} className="field" />
+              </li>
+            ))}
+          </ol>
           <h2 className="pt-2 font-bold">Social links</h2>
           <p className="text-xs text-muted">Paste your link or just your name. Logos stay grey until a link is set.</p>
           <div className="space-y-1.5">

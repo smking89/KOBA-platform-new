@@ -1,7 +1,7 @@
 import type { PublicProfile } from "@prisma/client";
 import { prisma } from "./db";
 import { UserError } from "./errors";
-import { cleanSocials, type Socials } from "./socials";
+import { cleanLinks, cleanSocials, type ProfileLink, type Socials } from "./socials";
 import { PROFILE_MEDIA, checkUpload, type UploadContext } from "./uploads";
 
 export type ProfileKind = "player" | "server" | "clan";
@@ -48,7 +48,7 @@ export function profileBySlug(kind: ProfileKind, slug: string) {
 }
 
 /** Saves the page's words, address and social links. */
-export async function updateProfile(id: string, input: { name?: string; about?: string; slug?: string; published?: boolean; socials?: Record<string, unknown> }) {
+export async function updateProfile(id: string, input: { name?: string; about?: string; slug?: string; published?: boolean; socials?: Record<string, unknown>; links?: { label?: unknown; url?: unknown }[] }) {
   const data: Record<string, unknown> = {};
   if (input.name !== undefined) {
     const name = input.name.replace(/\s+/g, " ").trim();
@@ -72,6 +72,11 @@ export async function updateProfile(id: string, input: { name?: string; about?: 
     if (error) throw new UserError("bad_social", error);
     data.socials = socials;
   }
+  if (input.links) {
+    const { links, error } = cleanLinks(input.links);
+    if (error) throw new UserError("bad_link", error);
+    data.links = links;
+  }
   return prisma.publicProfile.update({ where: { id }, data });
 }
 
@@ -86,6 +91,10 @@ export async function saveProfileMedia(id: string, which: "avatar" | "banner", c
 
 export async function removeProfileMedia(id: string, which: "avatar" | "banner") {
   await prisma.publicProfile.update({ where: { id }, data: which === "avatar" ? { avatar: null, avatarSha: null } : { banner: null, bannerSha: null } });
+}
+
+export function profileLinks(p: Pick<PublicProfile, "links">): ProfileLink[] {
+  return Array.isArray(p.links) ? (p.links as ProfileLink[]).filter((l) => l && typeof l.url === "string" && typeof l.label === "string") : [];
 }
 
 export function profileSocials(p: Pick<PublicProfile, "socials">): Socials {

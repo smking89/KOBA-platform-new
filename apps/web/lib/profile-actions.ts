@@ -26,12 +26,22 @@ export async function saveProfileAction(kind: Kind, key: string, fd: FormData) {
   try {
     const socials: Record<string, string> = {};
     for (const s of SOCIALS) socials[s.key] = String(fd.get(`social_${s.key}`) ?? "");
+    const count = Math.min(30, Number(fd.get("link_count")) || 0);
+    const links = Array.from({ length: count }, (_, i) => ({ label: String(fd.get(`link_label_${i}`) ?? ""), url: String(fd.get(`link_url_${i}`) ?? "") }));
+    const [op, at] = String(fd.get("op") ?? "").split(":");
+    const i = Number(at);
+    if (op === "remove" && links[i]) links.splice(i, 1);
+    if ((op === "up" || op === "down") && links[i]) {
+      const j = op === "up" ? i - 1 : i + 1;
+      if (links[j]) [links[i], links[j]] = [links[j]!, links[i]!];
+    }
     const saved = await updateProfile(p.id, {
       name: String(fd.get("name") ?? p.name),
       about: String(fd.get("about") ?? ""),
       slug: String(fd.get("slug") ?? p.slug),
       published: fd.get("published") === "on",
       socials,
+      links,
     });
     if (guildId) await prisma.auditLog.create({ data: { guildId, actorId: userId, action: "public_page.save", target: saved.slug } });
     revalidatePath(`${PROFILE_PATH[kind]}${saved.slug}`);
