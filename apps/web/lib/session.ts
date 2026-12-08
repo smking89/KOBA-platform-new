@@ -51,9 +51,9 @@ export async function clearSession() {
   (await cookies()).delete(COOKIE);
 }
 
-export async function requireSession(): Promise<Session> {
+export async function requireSession(next?: string): Promise<Session> {
   const s = await getSession();
-  if (!s) redirect("/api/auth/login");
+  if (!s) redirect(next ? `/api/auth/login?${new URLSearchParams({ next })}` : "/api/auth/login");
   return s;
 }
 

@@ -696,8 +696,8 @@ model ZorpSetting {
   /// [{ day: 0-6 (Sun=0), start: "18:00", end: "22:00" }] in timeZone. Building damage is on inside a window.
   windows   Json      @default("[]")
   timeZone  String    @default("UTC")
-  /// What the zone currently is on the server: "protected" | "open" | "off".
-  state     String    @default("off")
+  /// What the server has now: "none" (never made) | "protected" | "open" | "off".
+  state     String    @default("none")
   stateAt   DateTime?
   updatedAt DateTime  @updatedAt
 
@@ -717,7 +717,6 @@ model OrpSetting {
   delayMinutes     Int      @default(10)
   /// Minutes everyone must be offline before the zone is protected.
   offlineMinutes   Int      @default(15)
-  blockMonuments   Boolean  @default(true)
   requiredLevel    Int      @default(0)
   playersCanDelete Boolean  @default(true)
   /// Protected (all offline) state.
@@ -753,7 +752,9 @@ model OrpZone {
   x              Float
   y              Float    @default(0)
   z              Float
-  state          String   @default("pending") /// pending | protected | unprotected | removed
+  /// Wanted: pending | protected | unprotected | removed. `applied` = what the server has now.
+  state          String   @default("pending")
+  applied        String   @default("none")
   activeAt       DateTime
   stateAt        DateTime @default(now())
   createdAt      DateTime @default(now())

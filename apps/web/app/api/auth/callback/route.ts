@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { safeNext } from "@/lib/safe-next";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSession } from "@/lib/session";
 
@@ -47,5 +48,7 @@ export async function GET(req: NextRequest) {
     avatar: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : null,
     guildIds,
   });
-  return NextResponse.redirect(new URL("/dashboard", req.url));
+  const next = safeNext(jar.get("kobabot_next")?.value ?? null);
+  jar.delete("kobabot_next");
+  return NextResponse.redirect(new URL(next ?? "/dashboard", req.url));
 }

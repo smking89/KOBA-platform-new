@@ -224,3 +224,9 @@ export async function rankingDailyTick(now = new Date()) {
   else if (active.startsAt.getUTCMonth() !== now.getUTCMonth() || active.startsAt.getUTCFullYear() !== now.getUTCFullYear()) await startSeason(monthName, now);
   return runDecay(now);
 }
+
+/** A player's KOBA level (1 for players never seen). */
+export async function rankedPlayerLevel(gamertag: string): Promise<number> {
+  const p = await prisma.rankedPlayer.findUnique({ where: { key: rankKey(gamertag) }, select: { xp: true } });
+  return levelFor(p?.xp ?? 0);
+}

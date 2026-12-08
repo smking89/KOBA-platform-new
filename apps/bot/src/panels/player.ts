@@ -10,10 +10,10 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, leaderboard, leaderboardRank, prisma } from "@kobabot/core";
+import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, notify, playerOrps, prisma, removeOrp } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
-import { PRIVATE, button, cid, embed, formatAmount, memberRoleIds, replyError } from "../ui";
+import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
 
 /** The public player panel: one message with buttons for everything a player does. */
 export function buildPlayerPanel(guildName: string) {
@@ -33,6 +33,7 @@ export function buildPlayerPanel(guildName: string) {
             line("link", "Link", "connect your gamertag"),
             line("top", "Top", "leaderboards"),
             line("games", "Games", "coin flip, duels and more"),
+            line("server", "ORP", "protect your base while you're offline"),
           ].join("\n"),
         ),
     ],
@@ -44,7 +45,7 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "bag"), "Bag", "bag"),
         button(cid("p", "link"), "Link", "link"),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server")),
     ],
   };
 }
@@ -169,6 +170,14 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
     else if (action === "shop") await i.editReply(await shopPicker(guildId, memberRoleIds(i.member)));
     else if (action === "top") await i.editReply(await leaderboardView(guildId, i.user.id));
     else if (action === "games") await i.editReply(buildGamesPanel());
+    else if (action === "orp") await i.editReply(await orpView(guildId, i.user.id));
+    else if (action === "orpoff") {
+      const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: i.user.id } } });
+      const zone = parts[2] ? await prisma.orpZone.findFirst({ where: { id: parts[2], server: { guildId } } }) : null;
+      if (!link || !zone) throw new UserError("no_orp", "That ORP is already gone.");
+      await removeOrp(zone.id, { ownerKey: link.gamertag });
+      await i.editReply(await orpView(guildId, i.user.id));
+    }
   } catch (err) {
     await replyError(i, err);
   }
@@ -262,6 +271,38 @@ export async function linkGamertag(guildId: string, discordId: string, gamertag:
     create: { guildId, discordId, gamertag },
     update: { gamertag, linkedAt: new Date() },
   });
+  await notify(guildId, "link.linked", { PlayerName: gamertag, DiscordName: `<@${discordId}>` }).catch((err) => console.warn("link message:", err));
+}
+
+/** ORP for a player: their zones on each server, a way to switch them off, and the map picker link. */
+export async function orpView(guildId: string, discordId: string) {
+  const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId } } });
+  if (!link) return { embeds: [embed().setTitle("Base protection").setDescription("Link your gamertag first with the Link button.")], components: [] };
+  const servers = await prisma.gameServer.findMany({ where: { guildId, enabled: true, orp: { enabled: true } }, include: { orp: true } });
+  if (!servers.length) return { embeds: [embed().setTitle("Base protection").setDescription("ORP isn't switched on for any server here.")], components: [] };
+  const lines: string[] = [];
+  const off: ButtonBuilder[] = [];
+  for (const s of servers) {
+    const zones = await playerOrps(s.id, link.gamertag);
+    if (!zones.length) lines.push(`**${s.name}** · no ORP yet`);
+    for (const z of zones) {
+      const state = z.state === "protected" ? "Protected (everyone offline)" : z.state === "pending" ? `Starts <t:${Math.floor(z.activeAt.getTime() / 1000)}:R>` : "Not protected (someone is online)";
+      lines.push(`**${s.name}** · base at ${gridRef(z.x, z.z, s.mapWorldSize)} · ${state}\nPlayers: ${z.members.join(", ")}`);
+      if (z.ownerKey === link.gamertag.toLowerCase() && s.orp?.playersCanDelete && off.length < 4) off.push(button(cid("p", "orpoff", z.id), `Turn off on ${s.name}`.slice(0, 80), "cross", ButtonStyle.Danger));
+    }
+  }
+  const base = process.env.WEB_URL?.replace(/\/+$/, "");
+  const row = new ActionRowBuilder<ButtonBuilder>();
+  if (base) row.addComponents(linkButton(`${base}/me/${guildId}/orp`, "Set up on the map", "server"));
+  row.addComponents(...off);
+  return {
+    embeds: [
+      embed()
+        .setTitle("Base protection (ORP)")
+        .setDescription([...lines, "", "Pick your base on the map and add your teammates. When all of you are offline, your base can't be raided."].join("\n")),
+    ],
+    components: row.components.length ? [row] : [],
+  };
 }
 
 /** Gives the guild's link role (if set) after a member links. Missing permissions are ignored. */

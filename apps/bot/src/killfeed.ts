@@ -1,6 +1,6 @@
 import { ChannelType, type Client } from "discord.js";
 import { EmbedBuilder } from "discord.js";
-import { claimOutbox, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
+import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
 import { embed } from "./ui";
 
@@ -54,6 +54,19 @@ export function startKillfeed(client: Client) {
       .catch((err) => console.error("outbox:", err))
       .finally(() => (sending = false));
   }, 3_000).unref();
+
+  // ZORP and ORP: compare what each server should have with what it has, every 30 seconds.
+  let zoning = false;
+  setInterval(() => {
+    if (zoning) return;
+    zoning = true;
+    void (async () => {
+      const servers = await prisma.gameServer.findMany({ where: { enabled: true, OR: [{ zorp: { isNot: null } }, { orp: { isNot: null } }] }, select: { id: true } });
+      for (const s of servers) await zoneTick(s.id, (cmd) => sendCommand(s.id, cmd)).catch((err) => console.warn(`zones ${s.id}:`, err.message ?? err));
+    })()
+      .catch((err) => console.error("zones:", err))
+      .finally(() => (zoning = false));
+  }, 30_000).unref();
 
   const refresh = async () => {
     // Listen to every enabled server: join and leave lines drive messages and ORP, kill lines the killfeed.

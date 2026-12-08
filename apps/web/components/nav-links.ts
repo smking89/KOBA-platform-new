@@ -11,6 +11,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/games", label: "Games", icon: "games", hint: "Bets, limits, channels and your own art" },
   { href: "/killfeed", label: "Killfeed", icon: "weapons", hint: "Kill messages, streaks and money for kills" },
   { href: "/rankings", label: "Rankings", icon: "jackpot", hint: "KOBA Score, tiers and seasons" },
+  { href: "/zones", label: "ZORP and ORP", icon: "shield", hint: "Raid protection for every base or each player" },
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now and timed announcements" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },
