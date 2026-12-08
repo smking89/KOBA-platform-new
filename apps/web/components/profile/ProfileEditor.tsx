@@ -12,7 +12,7 @@ const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg
  * Edit a public page, laid out like the old koba.games editor: the live preview first (beside the form on wide
  * screens), then the pictures with thumbnails, then words, address and social links.
  */
-export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar, extras }: { p: PublicProfile; kind: "player" | "server"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null; extras: ProfileExtras }) {
+export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar, extras }: { p: PublicProfile; kind: "player" | "server" | "clan"; ownerKey: string; saved?: string; error?: string; fallbackAvatar?: string | null; extras: ProfileExtras }) {
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
   const links = profileLinks(p);

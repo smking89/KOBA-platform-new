@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { PROFILE_PATH, UserError, ensureProfile, prisma, removeProfileMedia, saveProfileMedia, updateProfile, PROFILE_MEDIA, SOCIALS } from "@kobabot/core";
+import { PROFILE_PATH, UserError, can, ensureProfile, getClan, prisma, removeProfileMedia, saveProfileMedia, updateProfile, PROFILE_MEDIA, SOCIALS } from "@kobabot/core";
 import { requireGuild, requireSession } from "@/lib/session";
 
-type Kind = "player" | "server";
+type Kind = "player" | "server" | "clan";
 
 /** Who may edit which page: a player edits their own; a server page needs Manage Server on that Discord. */
 async function owned(kind: Kind, key: string) {
@@ -13,6 +13,14 @@ async function owned(kind: Kind, key: string) {
     const s = await requireSession("/me/profile");
     const p = await ensureProfile("player", s.userId, s.username);
     return { p, userId: s.userId, guildId: null as string | null, back: "/me/profile" };
+  }
+  if (kind === "clan") {
+    // The leader, or a rank with "Edit the clan and its page", edits the clan's page.
+    const s = await requireSession("/me/clan");
+    const c = await getClan(key);
+    if (!c || !can(c, s.userId, "edit")) redirect("/me/clan");
+    const p = await ensureProfile("clan", c.id, `[${c.tag}] ${c.name}`);
+    return { p, userId: s.userId, guildId: null as string | null, back: "/me/clan/page" };
   }
   const { session, guild } = await requireGuild(key);
   const p = await ensureProfile("server", guild.id, guild.name);

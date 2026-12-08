@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props) {
   return profileMeta(await loadProfile("player", (await params).slug), "player");
 }
 
-/** A player's public page, laid out like the Rivals profile. */
+/** A player's public page: Linktree header, then cards built from real data. */
 export default async function PlayerPage({ params }: Props) {
   const p = await loadProfile("player", (await params).slug);
   if (!p) notFound();

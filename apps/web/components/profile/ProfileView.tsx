@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
-import type { Badge } from "@kobabot/core/badges";
 import { SOCIALS, type ProfileLink, type Socials } from "@kobabot/core/socials";
 import { Icon, type IconName } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
+import { ProfileCards } from "./ProfileCards";
+import type { Card } from "./page-data";
 
 export type ProfileCard = {
   id: string;
@@ -22,12 +23,10 @@ export type ProfileCard = {
 
 /** A button KOBA adds itself (e.g. a game server's live map), shown after the owner's own buttons. */
 export type AutoLink = { label: string; sub?: string; href: string; icon?: IconName };
-/** Small numbers under the name; the first is gold (KOBA Score for players). */
-export type ProfileStat = { label: string; value: string };
-export type ProfileExtrasView = { meta?: string; stats?: ProfileStat[]; xpBar?: { pct: number; text: string }; badges?: Badge[]; badgeHint?: string; autoLinks?: AutoLink[] };
+export type ProfileExtrasView = { meta?: string; autoLinks?: AutoLink[]; cards?: Card[] };
 
 const KIND_CHIP = { player: "Player", server: "Server", clan: "Clan" } as const;
-const CREATE = { player: { href: "/me/profile", label: "Make your own page" }, server: { href: "/dashboard", label: "Make your server's page" }, clan: { href: "/wiki/public-pages", label: "Make your clan's page" } } as const;
+const CREATE = { player: { href: "/me/profile", label: "Make your own page" }, server: { href: "/dashboard", label: "Make your server's page" }, clan: { href: "/me/clan", label: "Make your clan's page" } } as const;
 
 export const mediaSrc = (p: Pick<ProfileCard, "id" | "avatarSha" | "bannerSha">, which: "avatar" | "banner") => {
   const sha = which === "avatar" ? p.avatarSha : p.bannerSha;
@@ -45,11 +44,11 @@ const host = (url: string) => {
 const BUTTON = "flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 border-white/15 bg-[linear-gradient(180deg,#1d3a9a,#16286e)] px-4 py-3 text-left shadow-[0_6px_0_#0b1640] transition active:translate-y-[3px] active:shadow-[0_3px_0_#0b1640]";
 
 /**
- * A public page, Linktree style: one narrow centred column with the banner, a round avatar, name and chip, @handle,
- * KOBA Score, level and XP, earned badges, bio, bare social logos (grey when not set), then full-width link buttons in
- * the owner's order. Extra sections stack below as cards. The same for players, servers and clans.
+ * A public page: the Linktree header (banner, round avatar, name and chip, @handle, bio, bare social logos that are grey
+ * when not set, full-width link buttons in the owner's order), then the template's cards in one column: score,
+ * progression, stats, badges, rankings, history, achievements and the rest, per page type (see page-data.ts).
  */
-export function ProfileView({ p, children, fallbackAvatar, meta, stats, xpBar, badges, badgeHint, autoLinks = [], preview }: { p: ProfileCard; children?: ReactNode; fallbackAvatar?: string | null; preview?: boolean } & ProfileExtrasView) {
+export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], autoLinks = [], preview }: { p: ProfileCard; children?: ReactNode; fallbackAvatar?: string | null; preview?: boolean } & ProfileExtrasView) {
   const banner = mediaSrc(p, "banner");
   const avatar = mediaSrc(p, "avatar") ?? fallbackAvatar ?? null;
   const H = preview ? "h2" : "h1";
@@ -78,42 +77,6 @@ export function ProfileView({ p, children, fallbackAvatar, meta, stats, xpBar, b
         </div>
         <p className="mt-0.5 font-mono text-sm text-muted">@{p.slug}</p>
         {meta ? <p className="mt-1 text-xs text-soft">{meta}</p> : null}
-
-        {stats?.length ? (
-          <dl className="mt-4 grid auto-cols-fr grid-flow-col divide-x divide-line rounded-2xl border border-line bg-surface py-3">
-            {stats.map((s, i) => (
-              <div key={s.label} className="min-w-0 px-2">
-                <dt className="truncate font-display text-[10.5px] font-bold tracking-[0.1em] text-muted uppercase">{s.label}</dt>
-                <dd className={`mt-0.5 truncate font-display text-[24px] leading-none font-bold tabular-nums title-shadow ${i === 0 ? "text-koba-gold" : "text-white"}`}>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-        {xpBar ? (
-          <div className="mt-2.5 px-1">
-            <div className="h-2.5 overflow-hidden rounded-full bg-koba-black ring-1 ring-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(xpBar.pct * 100)} aria-label="XP to next level">
-              <div className="h-full rounded-full bg-[linear-gradient(90deg,#ffc531,#ff7a00)]" style={{ width: `${Math.max(2, xpBar.pct * 100)}%` }} />
-            </div>
-            <p className="mt-1 text-right text-[11px] text-muted">{xpBar.text}</p>
-          </div>
-        ) : null}
-
-        {badges ? (
-          <div className="mt-3">
-            <p className="font-display text-[10.5px] font-bold tracking-[0.1em] text-muted uppercase">Badges earned{badges.length ? ` · ${badges.length}` : ""}</p>
-            {badges.length ? (
-              <ul className="mt-2 flex flex-wrap justify-center gap-1.5" aria-label="Badges earned">
-                {badges.map((b) => (
-                  <li key={b.id} title={b.label}>
-                    <img src={`/ranks/free/${b.art}.svg`} alt={b.label} width={40} height={40} loading="lazy" className="size-10" />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-xs text-soft">{badgeHint ?? "No badges yet."}</p>
-            )}
-          </div>
-        ) : null}
 
         {p.about ? <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed whitespace-pre-line text-soft [overflow-wrap:anywhere]">{p.about}</p> : null}
 
@@ -168,6 +131,8 @@ export function ProfileView({ p, children, fallbackAvatar, meta, stats, xpBar, b
           ))}
         </ul>
       ) : null}
+
+      {cards.length ? <ProfileCards cards={cards} preview={preview} /> : null}
 
       {children}
 

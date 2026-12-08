@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props) {
   return profileMeta(await loadProfile("clan", (await params).slug), "clan");
 }
 
-/** A clan's public page, laid out like the Rivals profile. */
+/** A clan's public page: Linktree header, then cards built from real data. */
 export default async function ClanPage({ params }: Props) {
   const p = await loadProfile("clan", (await params).slug);
   if (!p) notFound();

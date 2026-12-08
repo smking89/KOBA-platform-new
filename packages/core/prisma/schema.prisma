@@ -1203,3 +1203,41 @@ model PublicProfile {
 
   @@unique([kind, ownerKey])
 }
+
+/// A clan (ported from KOBA Rivals). Ranks, members, requests and invites live on the row and are saved together,
+/// guarded by `version`; ClanMember mirrors membership so a player is in one clan at most.
+model Clan {
+  id        String   @id @default(cuid())
+  name      String
+  /// Lower-case name, for "already taken".
+  nameKey   String   @unique
+  tag       String   @unique
+  about     String   @default("")
+  region    String   @default("na")
+  cap       Int      @default(50)
+  /// 4 digits; joining with it is instant when there's room.
+  code      String   @unique
+  leaderId  String
+  /// [{ id, name, icon (1-25), level, perms[] }]
+  ranks     Json
+  /// [{ accountId, rankId, joinedAt }]
+  members   Json
+  /// [{ accountId, at }]
+  requests  Json     @default("[]")
+  /// [{ accountId, by, at }]
+  invites   Json     @default("[]")
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roster ClanMember[]
+}
+
+model ClanMember {
+  /// Discord user id.
+  userId String @id
+  clanId String
+  clan   Clan   @relation(fields: [clanId], references: [id], onDelete: Cascade)
+
+  @@index([clanId])
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ensureProfile } from "@kobabot/core";
 import { PublicShell } from "@/components/PublicShell";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
@@ -13,7 +14,12 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
   const p = await ensureProfile("player", s.userId, s.username);
   return (
     <PublicShell>
-      <h1 className="mb-4 font-display text-2xl font-bold uppercase">My public page</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold uppercase">My public page</h1>
+        <Link href="/me/clan" className="btn-ghost min-h-11 px-4">
+          My clan
+        </Link>
+      </div>
       <ProfileEditor extras={await profileExtras("player", s.userId)} p={p} kind="player" ownerKey={s.userId} saved={q.saved} error={q.error} fallbackAvatar={s.avatar?.replace("size=64", "size=256")} />
     </PublicShell>
   );

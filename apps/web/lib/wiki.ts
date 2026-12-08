@@ -72,12 +72,12 @@ A gamertag can be linked to one Discord member per server. Staff can fix a wrong
         title: "Public pages",
         summary: "Pages for players, servers and clans with your own avatar, banner and social links.",
         keywords: "profile page avatar banner gif socials links twitch kick youtube tiktok",
-        body: `Every player, server and clan can have a Linktree-style public page: banner, round avatar, name, about text, social logos and big link buttons you order yourself. Player pages also show KOBA Score, level, XP and the badges you've earned. Server pages add a live-map button for each game server.
+        body: `Every player, server and clan can have a Linktree-style public page: banner, round avatar, name, about text, social logos and big link buttons you order yourself. Under the header sit cards built from real data: score and ranking, progression, combat or server stats, badges, leaderboards, history, achievements, clans and servers. Server pages add a live-map button for each game server and a card to copy each server's name for the in-game server list.
 
 ## Where to edit
 - Players: [My public page](/me/profile). Your page is at koba.games/p/your-name.
 - Servers: dashboard, **Public page**. Your page is at koba.games/s/your-server and shows your game servers with their live maps.
-- Clans: from the clan page when clans arrive.
+- Clans: the leader, or a rank allowed to edit the clan, from My clan > Edit clan page.
 
 ## Pictures
 - Avatars: JPEG, PNG or GIF, at least 128 x 128 pixels, at most 4096 x 4096 and 4 MB. Shown square.
@@ -181,7 +181,24 @@ The wizard shows a preview before anything changes, and you can add or remove on
         body: `**Backup** downloads your server layout and bot settings: currencies, shops, kits (with item shortnames), messages and their pictures. Restoring checks the file first and shows what will change.`,
       },
       { slug: "lfg", title: "LFG", summary: "Find teammates for raids and wipes.", soon: true, keywords: "looking for group team squad", body: "Coming soon: post what you're looking for and get matched with players on your server." },
-      { slug: "clans", title: "Clans", summary: "Clan names, tags, ranks and badges.", soon: true, keywords: "clan tag rank badges", body: "Coming soon: clans with tags, rank badges (upload your own) and permissions set by the leader." },
+      {
+        slug: "clans",
+        title: "Clans",
+        summary: "Make or join a clan, ranks with badges and permissions, and the clan's public page.",
+        keywords: "clan tag rank badges join code invite request leader officer roster",
+        body: `Open My clan (koba.games/me/clan) to make a clan (name, 2 to 5 letter tag, region, size up to 50) or join one. A player is in one clan at a time.
+
+## Joining
+- With the clan's 4-digit code. The leader can make a new code at any time.
+- By invite: officers invite by gamertag or page address, and the invite shows on the player's My clan page.
+- By asking: press Ask to join on the clan's public page, and a rank allowed to answer requests accepts or turns it down.
+
+## Ranks
+Clans start with Leader, Officer, Member and Recruit. The leader renames, adds (up to 10) or deletes ranks, picks each rank's badge and sets what it can do: invite, answer requests, remove members, promote and demote, make a new code, edit the clan and its page. Members can only manage ranks below their own.
+
+## Clan score and page
+The clan score is the sum of members' KOBA Scores, and the clan leaderboard ranks clans by it, worldwide and by region. The clan's public page shows the score, progression, performance, badges, roster, achievements, recruitment, servers and rankings.`,
+      },
       { slug: "battle-pass", title: "Battle pass", summary: "A free track and a VIP track with badges.", soon: true, keywords: "battlepass season tiers vip", body: "Coming soon: seasonal tiers with a free track and an optional VIP track. VIP perks are cosmetic or quality of life only." },
       { slug: "giveaways", title: "Giveaways", summary: "Run giveaways with entries and fair draws.", soon: true, keywords: "giveaway raffle prize", body: "Coming soon." },
       { slug: "tickets", title: "Tickets", summary: "Private support threads for players and staff.", soon: true, keywords: "support ticket help", body: "Coming soon." },
