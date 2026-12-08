@@ -167,7 +167,7 @@ export function MapBuilder() {
                 ))}
               </select>
             </label>
-            <button className="btn-go flex-1">
+            <button className="btn-go w-full whitespace-nowrap sm:w-auto sm:flex-1">
               <Icon name="map" size={18} /> Build map
             </button>
           </div>
