@@ -1,0 +1,201 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { BUILDER_EXAMPLES, LAND_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
+import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
+import { type MapReply, drawGrid, drawWatermark } from "../maps/draw";
+import { Icon } from "../Icon";
+import { CopyButton } from "./CopyButton";
+
+const PX = 512;
+const secureRandom = () => {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0]! / 2 ** 32;
+};
+
+/** Describe a map in a few words; get the boot commands and an approximate preview. */
+export function MapBuilder() {
+  const [prompt, setPrompt] = useState("");
+  const [built, setBuilt] = useState<BuiltMap | null>(null);
+  const [size, setSize] = useState(3500);
+  const [seed, setSeed] = useState(0);
+  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [wanted, setWanted] = useState<string[]>([]);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const worker = useRef<Worker | null>(null);
+  const job = useRef(0);
+
+  useEffect(() => {
+    setSeed(randomSeed(secureRandom));
+    worker.current = new Worker(new URL("./map-worker.ts", import.meta.url), { type: "module" });
+    return () => worker.current?.terminate();
+  }, []);
+
+  useEffect(() => {
+    const w = worker.current;
+    if (!w || !built || !seed) return;
+    const id = ++job.current;
+    setBusy(true);
+    w.onmessage = async (e: MessageEvent<MapReply>) => {
+      if (e.data.id !== job.current) return;
+      const ctx = canvas.current!.getContext("2d")!;
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
+      drawGrid(ctx, e.data.px, size);
+      await drawWatermark(ctx, e.data.px);
+      setBusy(false);
+    };
+    w.postMessage({ id, seed, size, px: PX, style: "ingame", gen: built.gen });
+  }, [built, seed, size]);
+
+  const build = (text: string) => {
+    setPrompt(text);
+    const b = buildFromPrompt(text);
+    if (b.size) setSize(b.size);
+    setBuilt(b);
+  };
+  const commands = built ? genCommands(built.gen, all) : [];
+  const openInEditor = () => {
+    if (!built) return;
+    localStorage.setItem("koba.terrain.v1", JSON.stringify(built.gen));
+    window.location.href = "/tools/terrain";
+  };
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="space-y-4">
+        <form
+          className="card space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            build(prompt);
+          }}
+        >
+          <label className="grid gap-1 text-sm font-semibold">
+            Describe your map
+            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={300} rows={3} placeholder="Big snowy island with lots of rivers and mountains" className="field resize-none text-base font-normal" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {BUILDER_EXAMPLES.map((x) => (
+              <button key={x} type="button" onClick={() => build(x)} className="min-h-10 rounded-full border border-line px-3 text-left text-xs text-soft hover:text-white">
+                {x}
+              </button>
+            ))}
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Monuments you want</legend>
+            <p className="text-xs text-soft">Higher chance, not guaranteed. If one doesn&apos;t show in game, refresh the map here and use the new seed.</p>
+            <div className="flex flex-wrap gap-2">
+              {LAND_MONUMENTS.map((m) => {
+                const on = wanted.includes(m);
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setWanted(on ? wanted.filter((x) => x !== m) : [...wanted, m])}
+                    className={`min-h-10 rounded-full border px-3 text-xs ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border-line text-soft hover:text-white"}`}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm">
+              World size
+              <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="field">
+                {WORLD_SIZES.map((s) => (
+                  <option key={s} value={s}>
+                    {s / 1000}k
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn-go flex-1">
+              <Icon name="map" size={18} /> Build map
+            </button>
+          </div>
+        </form>
+
+        {built && (
+          <section className="card space-y-2 p-2 sm:p-3">
+            <div className="relative">
+              <canvas ref={canvas} width={PX} height={PX} className="block aspect-square w-full rounded-xl bg-[#173456]" aria-label="Approximate preview of your map" />
+              {busy ? <span className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs">Drawing…</span> : null}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <span className="text-xs text-muted">Seed {seed}</span>
+              <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
+                <Icon name="reset" size={18} /> Refresh map
+              </button>
+            </div>
+            <p className="flex gap-2 px-1 text-xs text-muted">
+              <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
+              Approximate preview drawn by KOBA&apos;s own generator. Your server&apos;s real map will have the same feel but won&apos;t match exactly.
+            </p>
+          </section>
+        )}
+      </div>
+
+      <aside className="space-y-4">
+        {built ? (
+          <>
+            <section className="card space-y-2">
+              <h2 className="font-display text-lg font-bold">What KOBA understood</h2>
+              <ul className="space-y-1 text-sm text-soft">
+                {built.understood.map((u) => (
+                  <li key={u} className="flex gap-2">
+                    <Icon name="check" size={16} className="mt-0.5 shrink-0 text-koba-green" /> {u}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {wanted.length > 0 && (
+              <section className="card space-y-2">
+                <h2 className="font-display text-lg font-bold">Land monuments</h2>
+                <p className="text-sm text-soft">In your host&apos;s panel under Map settings, Land Monuments, tick only these. Higher chance, not guaranteed: the game still decides from the seed and size. Oil rigs and cargo always spawn.</p>
+                <ul className="flex flex-wrap gap-2 text-sm">
+                  {wanted.map((m) => (
+                    <li key={m} className="rounded-full border-2 border-white px-3 py-1 font-bold">
+                      {m}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted">Untick: {LAND_MONUMENTS.filter((m) => !wanted.includes(m)).join(", ")}.</p>
+                <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in your panel.</p>
+                <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
+                  <Icon name="reset" size={18} /> Refresh map
+                </button>
+                <p className="text-xs text-muted">Your server&apos;s Live map on KOBA shows which monuments landed after the restart.</p>
+              </section>
+            )}
+            <section className="card space-y-3">
+              <h2 className="font-display text-lg font-bold">Boot commands</h2>
+              <p className="text-sm text-soft">
+                In your host&apos;s panel, set the seed and world size, paste these into Custom Boot Commands, then restart. G-Portal keeps old commands, so tick the box below if you changed settings before.
+              </p>
+              <pre className="max-h-72 overflow-auto rounded-xl border border-line bg-[#0d1433] p-3 text-xs text-koba-gold">{[`Seed ${seed}`, `World size ${size}`, ...commands].join("\n")}</pre>
+              <label className="flex min-h-10 items-center gap-2 text-sm">
+                <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-4 accent-[#22c55e]" /> Include every setting (resets old ones)
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <CopyButton text={commands.join("\n")} label="Copy commands" />
+                <button type="button" onClick={openInEditor} className="btn-ghost">
+                  <Icon name="edit" size={18} /> Fine-tune
+                </button>
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="card space-y-2 text-sm text-soft">
+            <h2 className="font-display text-lg font-bold text-white">How it works</h2>
+            <p>Say what you want in a few words: biomes (snowy, desert, green, tundra), mountains, hills or flat, rivers, lakes, roads, a small or big island, many islands, a flooded coast or a rocky one.</p>
+            <p>KOBA turns it into the official world generation boot commands and shows an approximate preview. Pick the monuments you want too. You tick them in your host&apos;s panel: they get a higher chance to spawn, but it isn&apos;t guaranteed.</p>
+          </section>
+        )}
+      </aside>
+    </div>
+  );
+}

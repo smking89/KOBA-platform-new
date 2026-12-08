@@ -226,6 +226,17 @@ Sellers get paid through their own Stripe account after the kit is delivered. If
 Players see it on the server's page under [KOBA Maps servers](/maps/servers) while ranking is on. Seed previews drawn by KOBA Maps are approximate, so real pins only go on your uploaded map.`,
       },
       {
+        slug: "map-builder",
+        title: "Map builder",
+        summary: "Describe a map in a few words and get the world generation boot commands.",
+        keywords: "map builder custom map prompt snowy desert mountains rivers roads boot commands generate",
+        body: `Open the [map builder](/maps/builder) and describe what you want, like "big snowy island with lots of rivers and mountains". KOBA turns it into the official world generation boot commands and draws an approximate preview.
+
+- It understands biomes (snowy, desert, green, tundra, even biomes), mountains, hills or flat, rivers, lakes, roads, small or big islands, many islands, a flooded coast and rocky coasts, plus sizes like "4k".
+- Paste the commands into Custom Boot Commands in your host's panel with the seed and size, then restart.
+- Pick the monuments you want. Tick only those in your host's panel (Map settings, Land Monuments): they get a higher chance to spawn, but it isn't guaranteed. Oil rigs and cargo always spawn. If a monument doesn't show in game, press **Refresh map** in the map builder for a new seed with the same settings, and put that seed in your panel.`,
+      },
+      {
         slug: "koba-maps-tools",
         title: "KOBA Maps tools",
         summary: "Single map, presets, shape finder, discover, saved maps and server maps.",

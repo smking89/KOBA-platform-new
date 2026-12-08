@@ -5,6 +5,7 @@ import { PublicShell } from "@/components/PublicShell";
 
 export const MAP_TOOLS: { href: string; label: string; icon: IconName; about: string }[] = [
   { href: "/maps", label: "Single", icon: "map", about: "One seed and size, with grid and monuments." },
+  { href: "/maps/builder", label: "Builder", icon: "edit", about: "Describe a map in words, get the boot commands." },
   { href: "/maps/presets", label: "Presets", icon: "templates", about: "Ready-made terrain settings." },
   { href: "/maps/shape", label: "Shape", icon: "style", about: "Draw a shape, find seeds that look like it." },
   { href: "/maps/saved", label: "Your maps", icon: "star", about: "Maps you saved on this device." },

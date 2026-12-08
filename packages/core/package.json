@@ -17,6 +17,7 @@
     "./modules": "./src/modules.ts",
     "./map-render": "./src/map-render.ts",
     "./map-tools": "./src/map-tools.ts",
+    "./map-builder": "./src/map-builder.ts",
     "./map-mark": "./src/map-mark.ts",
     "./developer-catalog": "./src/developer-catalog.ts"
   },
