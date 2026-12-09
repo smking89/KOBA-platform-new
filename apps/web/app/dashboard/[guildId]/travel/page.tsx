@@ -8,16 +8,17 @@ import { ItemPicker } from "@/components/ItemPicker";
 import { Select } from "@/components/Select";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Notice } from "../staff/ui";
+import { GrabSpot } from "@/components/GrabSpot";
 import {
   deleteBindAction,
   deleteHomeAction,
   deletePointAction,
-  grabSpotAction,
   resetCooldownAction,
   saveBindAction,
   saveHomeAction,
   savePointAction,
 } from "../travel-actions";
+import { grabSpotAction } from "../travel-actions";
 
 export const metadata = { title: "Teleports and binds" };
 
@@ -157,19 +158,6 @@ function MonumentChecks({ name, picked, monuments, legend }: { name: string; pic
   );
 }
 
-function GrabSpot({ guildId, serverId, back }: { guildId: string; serverId: string; back: { tab: string; edit?: string; action?: string } }) {
-  return (
-    <form action={grabSpotAction.bind(null, guildId, serverId, back)} className="flex flex-wrap items-end gap-2 rounded-2xl border border-line p-3">
-      <Field label="Grab a spot from a player in game" hint="They stand where the spot should be. KOBA asks the console where they are.">
-        <input name="player" placeholder="Gamertag" className="field" autoComplete="off" />
-      </Field>
-      <button className="btn-ghost min-h-11">
-        <Icon name="map" size={18} /> Grab spot
-      </button>
-    </form>
-  );
-}
-
 async function HomeTab({ guildId, serverId, roles, monuments }: { guildId: string; serverId: string; roles: Role[]; monuments: string[] }) {
   const [t, homes] = await Promise.all([prisma.travelSettings.findUnique({ where: { serverId } }), prisma.playerHome.findMany({ where: { serverId }, orderBy: { setAt: "desc" }, take: 200 })]);
   return (
@@ -247,7 +235,7 @@ async function PointsTab({ guildId, serverId, roles, monuments, q, link }: { gui
           </Link>
           <h2 className="flex-1 font-display text-lg font-bold title-shadow">{p ? p.name : "New teleport point"}</h2>
         </div>
-        <GrabSpot guildId={guildId} serverId={serverId} back={{ tab: "teleports", edit: p?.id ?? "new" }} />
+        <GrabSpot action={grabSpotAction.bind(null, guildId, serverId, { page: "travel", params: { tab: "teleports", edit: p?.id ?? "new" } })} />
         <form action={savePointAction.bind(null, guildId, serverId, p?.id ?? null)} className="space-y-4">
           <Toggle name="enabled" label="On" defaultChecked={p?.enabled ?? true} />
           <div className="grid gap-3 sm:grid-cols-2">

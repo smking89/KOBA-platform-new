@@ -185,11 +185,15 @@ export async function resetCooldownAction(guildId: string, serverId: string, opt
   go(guildId, { server: serverId, tab: "cooldowns", saved: "reset" });
 }
 
-/** Asks the console where a player stands (printpos) and returns to the form with that spot filled in. */
-export async function grabSpotAction(guildId: string, serverId: string, back: { tab: string; edit?: string; action?: string }, fd: FormData) {
+/**
+ * Asks the console where a player stands (printpos) and returns to the page with that spot in the query
+ * (as `field`, default "spot"), so the form fills it in. Used by Teleports and binds and World builders.
+ */
+export async function grabSpotAction(guildId: string, serverId: string, back: { page: "travel" | "builders"; field?: string; params: Record<string, string> }, fd: FormData) {
   const { server } = await own(guildId, serverId);
+  const to = (p: Record<string, string>): never => redirect(`/dashboard/${guildId}/${back.page}?${new URLSearchParams({ server: serverId, ...back.params, ...p })}`);
   const player = String(fd.get("player") ?? "").trim().slice(0, 64);
-  if (!player) go(guildId, { server: serverId, ...back, error: "Type the gamertag of a player who is online." });
+  if (!player) to({ error: "Type the gamertag of a player who is online." });
   const rcon = new WebRcon({ host: server.host, port: server.rconPort, password: decryptSecret(server.rconPasswordEnc), timeoutMs: 8_000 });
   let spot = "";
   let error = "";
@@ -202,5 +206,5 @@ export async function grabSpotAction(guildId: string, serverId: string, back: { 
   } finally {
     rcon.close();
   }
-  go(guildId, { server: serverId, ...back, ...(error ? { error } : { spot }) });
+  to(error ? { error } : { [back.field ?? "spot"]: spot });
 }
