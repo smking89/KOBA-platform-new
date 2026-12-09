@@ -1806,3 +1806,18 @@ model DmReport {
   @@unique([messageId, reporterId])
   @@index([handledAt, createdAt])
 }
+
+/// A KOBA account's Xbox account, proven by signing in with Microsoft. One Xbox account per KOBA account and the
+/// other way round. Its gamertag is the player's verified identity on KOBA servers, rankings and apps.
+model XboxAccount {
+  /// KOBA account id (the Discord user id under the hood).
+  userId   String   @id
+  /// Xbox user id (XUID), never shown to anyone.
+  xuid     String   @unique
+  gamertag String
+  linkedAt DateTime @default(now())
+  /// When the gamertag was last read from Xbox (it changes if the player renames).
+  checkedAt DateTime @default(now())
+
+  @@index([gamertag])
+}

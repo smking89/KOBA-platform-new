@@ -47,7 +47,7 @@ export default function OAuthDocs() {
           <Code>{`curl ${base}/v1/me -H "Authorization: Bearer kbo_…"
 
 { "id": "123…", "username": "Kova", "avatar": "https://cdn.discordapp.com/…",
-  "gamertag": "Kova_US", "rank": { "score": 1218, "tier": "Gold II", "level": 14 } }`}</Code>
+  "gamertag": "Kova_US", "gamertag_verified": true, "rank": { "score": 1218, "tier": "Gold II", "level": 14 } }`}</Code>
           <p>Tokens last an hour. Sign the player in again when it runs out.</p>
         </Section>
       </div>

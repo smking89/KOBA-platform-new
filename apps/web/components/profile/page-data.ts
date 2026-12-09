@@ -65,8 +65,12 @@ async function killsByDay(where: { killer?: object; victim?: object; guildId?: s
 }
 
 export async function playerPage(ownerKey: string): Promise<PageModel> {
-  const links = await prisma.playerLink.findMany({ where: { discordId: ownerKey }, select: { gamertag: true, guildId: true } });
-  const tags = [...new Set(links.map((l) => l.gamertag))];
+  const [links, xbox] = await Promise.all([
+    prisma.playerLink.findMany({ where: { discordId: ownerKey }, select: { gamertag: true, guildId: true } }),
+    prisma.xboxAccount.findUnique({ where: { userId: ownerKey }, select: { gamertag: true } }),
+  ]);
+  // The Xbox-proven gamertag comes first, so it's the one shown at the top.
+  const tags = [...new Set([...(xbox ? [xbox.gamertag] : []), ...links.map((l) => l.gamertag)])];
   const keys = [...new Set(tags.map((t) => t.toLowerCase()))];
   const any = tags.length ? { in: tags, mode: "insensitive" as const } : { in: ["\u0000"] };
   const [ranked, stat, clan] = await Promise.all([
@@ -117,7 +121,7 @@ export async function playerPage(ownerKey: string): Promise<PageModel> {
     { type: "list", title: "My servers", rows: servers, empty: "Servers show here after you link your gamertag on one." },
     { type: "note", title: "Statistics source", text: "Kills, deaths and KOBA Score come from the console of KOBA servers you've linked your gamertag on. Nothing here is typed in by hand." },
   ];
-  return { meta: tags.length ? `Gamertag ${tags[0]} · Rust Console` : "No gamertag linked yet", cards };
+  return { meta: tags.length ? `Gamertag ${tags[0]}${xbox ? " · Xbox verified" : ""} · Rust Console` : "No gamertag linked yet", cards };
 }
 
 export async function clanPage(clanId: string, viewer: string | null): Promise<PageModel> {
