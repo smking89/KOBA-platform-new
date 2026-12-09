@@ -59,4 +59,44 @@ run("koba coins", async () => {
     expect((await kc.kobaCoinSettings()).boostCost).toBe(60);
     await prisma.kobaCoinSettings.deleteMany({});
   });
+  it("a coin pack is credited once, only when Stripe says it's paid", async () => {
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_x";
+    await prisma.kobaCoinPurchase.deleteMany({ where: { userId: { startsWith: "kc-" } } });
+    const calls: unknown[] = [];
+    const stripe = { coinCheckout: async (input: unknown) => (calls.push(input), { id: `cs_${calls.length}`, url: "https://checkout.stripe.com/x" }) };
+    await expect(kc.startCoinPurchase(U, 9, { success: "s", cancel: "c" }, stripe)).rejects.toThrow(/coin packs/);
+    const { purchaseId } = await kc.startCoinPurchase(U, 1, { success: "https://koba.games/me/coins?bought={PURCHASE}", cancel: "c" }, stripe);
+    expect(calls[0]).toMatchObject({ coins: 1100, amountCents: 1000, purchaseId, successUrl: `https://koba.games/me/coins?bought=${purchaseId}` });
+    expect(await kc.kobaCoinBalance(U)).toBe(0); // nothing until paid
+    expect(await kc.markCoinPurchasePaid({ purchaseId, sessionId: "cs_other", paymentIntent: "pi" })).toBeNull(); // wrong session
+    expect(await kc.markCoinPurchasePaid({ purchaseId, sessionId: "cs_1", paymentIntent: "pi", amountTotal: 1 })).toBeNull(); // wrong amount
+    await kc.markCoinPurchasePaid({ purchaseId, sessionId: "cs_1", paymentIntent: "pi", amountTotal: 1000 });
+    await kc.markCoinPurchasePaid({ purchaseId, sessionId: "cs_1", paymentIntent: "pi", amountTotal: 1000 }); // Stripe retried
+    expect(await kc.kobaCoinBalance(U)).toBe(1100);
+    expect((await kc.coinPurchase(U, purchaseId))?.status).toBe("paid");
+  });
+
+  it("a live Stripe key is refused until KOBA_COINS_LIVE=1", () => {
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_x";
+    process.env.STRIPE_SECRET_KEY = "sk_live_x";
+    expect(kc.coinSalesReady().ok).toBe(false);
+    expect(kc.coinSalesReady({ ...process.env, KOBA_COINS_LIVE: "1" }).ok).toBe(true);
+    process.env.STRIPE_SECRET_KEY = "sk_test_x";
+    expect(kc.coinSalesReady().ok).toBe(true);
+  });
+
+  it("staff can reverse a wrong entry once, never below zero", async () => {
+    await kc.grantKobaCoins("kc-staff", U, 300, "mistake");
+    const entry = (await kc.kobaCoinHistory(U, 1))[0]!;
+    await expect(kc.reverseKobaCoinEntry(U, entry.id, "nope")).rejects.toThrow(/staff/);
+    await expect(kc.reverseKobaCoinEntry("kc-staff", entry.id, "")).rejects.toThrow(/why/);
+    await prisma.$transaction((tx) => kc.spendKobaCoins(tx, U, 250, "boost", "kc-b1"));
+    await expect(kc.reverseKobaCoinEntry("kc-staff", entry.id, "mistake")).rejects.toThrow(/already spent/);
+    await kc.grantKobaCoins("kc-staff", U, 250, "top up");
+    expect(await kc.reverseKobaCoinEntry("kc-staff", entry.id, "mistake")).toBe(0);
+    await expect(kc.reverseKobaCoinEntry("kc-staff", entry.id, "again")).rejects.toThrow(/already reversed/);
+    const t = await kc.kobaCoinTotals();
+    expect(t.spent).toBeGreaterThanOrEqual(250);
+  });
 });

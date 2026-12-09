@@ -127,6 +127,36 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
         payment_intent_data: { transfer_group: input.checkoutId, metadata: { checkoutId: input.checkoutId } },
       }),
 
+    /** A KOBA coin pack: paid to KOBA's own account, nothing transferred to anyone. */
+    coinCheckout: (input: { coins: number; amountCents: number; currency: string; purchaseId: string; userId: string; successUrl: string; cancelUrl: string }) =>
+      call<{ id: string; url: string }>(
+        "POST",
+        "/v1/checkout/sessions",
+        {
+          mode: "payment",
+          client_reference_id: input.purchaseId,
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+          metadata: { coinPurchaseId: input.purchaseId, userId: input.userId },
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: input.currency,
+                unit_amount: input.amountCents,
+                product_data: {
+                  name: `${input.coins.toLocaleString("en-US")} KOBA coins`,
+                  description: "For KOBA ads and boosts. Non-refundable, no cash value, can't be cashed out or sent to other players.",
+                },
+              },
+            },
+          ],
+          payment_intent_data: { metadata: { coinPurchaseId: input.purchaseId } },
+        },
+        false,
+        `koba-coins-${input.purchaseId}`,
+      ),
+
     /** The charge behind a payment, to fund seller transfers from. */
     async chargeOf(paymentIntent: string): Promise<string | null> {
       const pi = await call<{ latest_charge?: string | null }>("GET", `/v1/payment_intents/${encodeURIComponent(paymentIntent)}`);

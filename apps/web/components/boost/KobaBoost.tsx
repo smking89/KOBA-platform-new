@@ -200,7 +200,10 @@ function BoostSheet({ title, word, boostKey, status, onClose, onBoosted }: { tit
         ) : null}
         {short ? (
           <p className="mt-3 text-sm font-bold text-koba-gold" role="status">
-            You need {n(status!.cost)} KOBA coins for a boost.
+            You need {n(status!.cost)} KOBA coins for a boost.{" "}
+            <a href="/me/coins" className="text-white underline">
+              Get coins
+            </a>
           </p>
         ) : null}
 
