@@ -29,6 +29,23 @@ async function botGet<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
+/**
+ * Discord servers the bot account is in right now, or null if Discord can't be asked. The database keeps a server's
+ * settings after the bot leaves, so the dashboard checks this rather than trusting old rows.
+ */
+export async function getBotGuildIds(): Promise<Set<string> | null> {
+  const ids = new Set<string>();
+  let after = "0";
+  for (let page = 0; page < 10; page++) {
+    const batch = await botGet<{ id: string }[]>(`/users/@me/guilds?limit=200&after=${after}`);
+    if (!batch) return page === 0 ? null : ids;
+    for (const g of batch) ids.add(g.id);
+    if (batch.length < 200) break;
+    after = batch[batch.length - 1]!.id;
+  }
+  return ids;
+}
+
 /** Roles in the guild, highest first, without @everyone and bot-managed roles. */
 export async function getGuildRoles(guildId: string): Promise<DiscordRole[]> {
   const roles = (await botGet<DiscordRole[]>(`/guilds/${guildId}/roles`)) ?? [];

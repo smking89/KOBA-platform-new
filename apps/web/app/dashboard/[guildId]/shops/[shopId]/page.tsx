@@ -9,8 +9,9 @@ import { getGuildRoles, getTextChannels } from "@/lib/discord";
 import { formatAmount } from "@/lib/format";
 import { addCategory, deleteCategory, deleteShop, updateShop } from "../../actions";
 
-export default async function ShopPage({ params }: { params: Promise<{ guildId: string; shopId: string }> }) {
+export default async function ShopPage({ params, searchParams }: { params: Promise<{ guildId: string; shopId: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { guildId, shopId } = await params;
+  const { saved } = await searchParams;
   const shop = await prisma.shop.findFirst({
     where: { id: shopId, guildId, system: false },
     include: {
@@ -91,8 +92,15 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
         </form>
       </section>
 
-      <form action={updateShop.bind(null, guildId, shop.id)} className="card mt-6 grid gap-4 sm:grid-cols-2">
+      <form id="settings" action={updateShop.bind(null, guildId, shop.id)} className="card mt-6 grid scroll-mt-20 gap-4 sm:grid-cols-2">
         <h2 className="font-bold sm:col-span-2">Shop settings</h2>
+        {saved ? (
+          <p role="status" className="flex items-center gap-2 text-sm font-bold sm:col-span-2">
+            <Icon name="check" size={18} /> Saved.
+          </p>
+        ) : (
+          <p className="text-xs text-muted sm:col-span-2">Changes here apply when you press Save shop at the bottom.</p>
+        )}
         <Field label="Name">
           <input name="name" defaultValue={shop.name} maxLength={60} className="field" />
         </Field>
@@ -118,7 +126,7 @@ export default async function ShopPage({ params }: { params: Promise<{ guildId: 
             ))}
           </select>
         </Field>
-        <Field label="Purchase log channel">
+        <Field label="Purchase log channel" hint={channels.length === 0 ? "KOBAbot can't see any channels in this server. Check it has View Channels, then reload." : "Every purchase from this shop is posted there."}>
           <select name="logChannelId" defaultValue={shop.logChannelId ?? ""} className="field">
             <option value="">No log</option>
             {channels.map((c) => (

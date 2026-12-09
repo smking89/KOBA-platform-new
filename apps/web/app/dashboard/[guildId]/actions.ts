@@ -148,6 +148,7 @@ export async function updateShop(guildId: string, shopId: string, fd: FormData) 
   });
   await audit(guildId, session.userId, "shop.update", shopId);
   revalidatePath(`/dashboard/${guildId}/shops/${shopId}`);
+  redirect(`/dashboard/${guildId}/shops/${shopId}?saved=1#settings`);
 }
 
 export async function deleteShop(guildId: string, shopId: string) {

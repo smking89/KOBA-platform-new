@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@kobabot/core";
+import { getBotGuildIds } from "./discord";
 
 export interface Session {
   userId: string;
@@ -66,5 +67,7 @@ export async function requireGuild(guildId: string) {
   if (!session.guildIds.includes(guildId)) redirect("/dashboard");
   const guild = await prisma.guild.findUnique({ where: { id: guildId } });
   if (!guild) redirect("/dashboard");
+  const botIn = await getBotGuildIds();
+  if (botIn && !botIn.has(guildId)) redirect("/dashboard");
   return { session, guild };
 }

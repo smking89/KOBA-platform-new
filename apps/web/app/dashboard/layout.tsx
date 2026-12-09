@@ -16,6 +16,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </Link>
         <TopTitle />
         <div className="flex items-center justify-end gap-1">
+          <Link href="/me/coins" className="grid size-10 place-items-center text-koba-gold hover:text-white" aria-label="KOBA coins" title="KOBA coins">
+            <Icon name="coin" size={22} />
+          </Link>
           {session.avatar ? <Image src={session.avatar} alt="" width={28} height={28} className="hidden rounded-full sm:block" /> : null}
           <span className="hidden text-sm lg:inline">{session.username}</span>
           <form action="/api/auth/logout" method="post">

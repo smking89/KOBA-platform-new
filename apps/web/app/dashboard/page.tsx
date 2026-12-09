@@ -2,14 +2,16 @@ import Link from "next/link";
 import { prisma } from "@kobabot/core";
 import { Footer } from "@/components/Footer";
 import { Empty, PageHeader } from "@/components/Form";
-import { inviteUrl } from "@/lib/discord";
+import { getBotGuildIds, inviteUrl } from "@/lib/discord";
 import { requireSession } from "@/lib/session";
 
 export const metadata = { title: "Your servers" };
 
 export default async function PickGuild() {
   const session = await requireSession();
-  const guilds = await prisma.guild.findMany({ where: { id: { in: session.guildIds } }, orderBy: { name: "asc" } });
+  const [rows, botIn] = await Promise.all([prisma.guild.findMany({ where: { id: { in: session.guildIds } }, orderBy: { name: "asc" } }), getBotGuildIds()]);
+  // Only servers the bot is in now. Settings stay saved if the bot is removed, and come back when it is added again.
+  const guilds = botIn ? rows.filter((g) => botIn.has(g.id)) : rows;
   return (
     <main className="mx-auto max-w-3xl px-4 py-6">
       <PageHeader
