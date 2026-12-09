@@ -10,7 +10,7 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, notify, playerOrps, prisma, removeOrp } from "@kobabot/core";
+import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
 import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
@@ -34,6 +34,7 @@ export function buildPlayerPanel(guildName: string) {
             line("top", "Top", "leaderboards"),
             line("games", "Games", "coin flip, duels and more"),
             line("server", "ORP", "protect your base while you're offline"),
+            line("warning", "My strikes", "see strikes and appeal them"),
           ].join("\n"),
         ),
     ],
@@ -45,7 +46,7 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "bag"), "Bag", "bag"),
         button(cid("p", "link"), "Link", "link"),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning")),
     ],
   };
 }
@@ -171,6 +172,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
     else if (action === "top") await i.editReply(await leaderboardView(guildId, i.user.id));
     else if (action === "games") await i.editReply(buildGamesPanel());
     else if (action === "orp") await i.editReply(await orpView(guildId, i.user.id));
+    else if (action === "strikes") await i.editReply(await strikesView(guildId, i.user.id));
     else if (action === "orpoff") {
       const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: i.user.id } } });
       const zone = parts[2] ? await prisma.orpZone.findFirst({ where: { id: parts[2], server: { guildId } } }) : null;
@@ -316,4 +318,19 @@ export async function giveLinkRole(i: { guildId: string | null; guild: import("d
   } catch (e) {
     console.warn(`Could not give link role in ${i.guildId}`, e);
   }
+}
+
+/** The player's strikes here, with a link to appeal on the website. */
+async function strikesView(guildId: string, discordId: string) {
+  const strikes = await myStrikes(guildId, discordId);
+  const now = new Date();
+  const counting = strikes.filter((s) => s.status === "active" && (!s.expiresAt || s.expiresAt > now));
+  const lines = counting.length
+    ? counting.map((s) => `**${strikeLabel(s.level)}** · <t:${Math.floor(s.createdAt.getTime() / 1000)}:d> · ${s.reason.slice(0, 150)}${s.appealStatus === "pending" ? " · appeal waiting" : ""}`)
+    : ["You have no strikes that count right now."];
+  const base = process.env.WEB_URL?.replace(/\/+$/, "");
+  return {
+    embeds: [embed().setTitle(`${iconText("warning")}My strikes (${counting.length} of 3)`).setDescription([...lines, "", "First strike is a warning, second a strike, third a ban here."].join("\n"))],
+    components: base ? [new ActionRowBuilder<ButtonBuilder>().addComponents(linkButton(`${base}/me/${guildId}/strikes`, "See proof or appeal", "warning"))] : [],
+  };
 }

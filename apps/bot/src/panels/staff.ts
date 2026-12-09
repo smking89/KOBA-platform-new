@@ -55,6 +55,8 @@ export function buildStaffPanel() {
             line("refund", "Refund", "refund a purchase"),
             line("kick", "Kick / Ban / Mute", "moderate by gamertag"),
             line("say", "Say", "message everyone in-game"),
+            line("clock", "Clock in / out", "start and end your shift (staff added in the dashboard)"),
+            line("warning", "Strike", "warning, strike, then ban (3-strike rule)"),
           ].join("\n"),
         ),
     ],
@@ -70,6 +72,12 @@ export function buildStaffPanel() {
         button(cid("st", "ban"), "Ban", "ban"),
         button(cid("st", "mute"), "Mute voice", "mute"),
         button(cid("st", "say"), "Say in-game", "say"),
+      ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(cid("sh", "in"), "Clock in", "clock", ButtonStyle.Success),
+        button(cid("sh", "out"), "Clock out", "clock"),
+        button(cid("sh", "me"), "My shift", "staff"),
+        button(cid("sh", "strike"), "Strike", "warning", ButtonStyle.Danger),
       ),
     ],
   };

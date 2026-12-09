@@ -61,6 +61,11 @@ model Guild {
   outbox         MessageOutbox[]
   gameSessions GameSession[]
   groupGames   GroupGame[]
+  staffSettings    StaffSettings?
+  staffMembers     StaffMember[]
+  staffRules       StaffRule[]
+  staffAssignments StaffAssignment[]
+  strikes          Strike[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -1351,4 +1356,347 @@ model GroupEntry {
   game GroupGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
   @@unique([gameId, discordId])
+}
+
+// ---------------------------------------------------------------- staff, pay and strikes (koba, 2026-12-09)
+
+/// One Discord's staff programme: who must be where to clock in, the owner's pay terms, and the 3-strike rule.
+model StaffSettings {
+  guildId          String    @id
+  /// Where staff must be to clock in and stay clocked in: server (on a game server), voice (in a Discord voice channel) or either.
+  presence         String    @default("either")
+  /// Clocked-in staff who are on no game server and in no voice channel for this long are clocked out.
+  awayMinutes      Int       @default(15)
+  /// Discord role per staff role: { moderator: "roleId", ... }. KOBAbot adds it on accept and takes it on termination.
+  roleMap          Json      @default("{}")
+  /// The owner accepted the staff pay terms (they pay, they handle tax and contractor rules; KOBA only passes money on).
+  termsVersion     Int       @default(0)
+  termsAcceptedBy  String?
+  termsAcceptedAt  DateTime?
+  currency         String    @default("usd")
+  strikesEnabled   Boolean   @default(false)
+  /// Strikes stop counting after this many days. null = never.
+  strikeExpiryDays Int?
+  /// Third strike bans on every server of this Discord.
+  strikeBan        Boolean   @default(true)
+  updatedAt        DateTime  @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// A person on a Discord's staff. Role: co_owner | head_admin | admin | moderator | support | streamer | partner.
+model StaffMember {
+  id               String    @id @default(cuid())
+  guildId          String
+  discordId        String
+  username         String
+  role             String
+  /// invited | active | terminated | declined
+  status           String    @default("invited")
+  paid             Boolean   @default(false)
+  /// hourly (clocked time), weekly (flat), active (minutes on a game server while clocked in)
+  payType          String    @default("hourly")
+  /// Cents per hour, or per week for weekly pay.
+  rateCents        Int       @default(0)
+  /// Length of one shift. Staff are clocked out when it is up.
+  shiftHours       Float     @default(4)
+  /// Hours a week the owner expects. Shown to the staff member; 0 = none.
+  weeklyHours      Float     @default(0)
+  note             String?
+  /// Set by KOBAbot from voice states: the voice channel this person is in now.
+  voiceChannelId   String?
+  voiceAt          DateTime?
+  /// none | add | remove | done: KOBAbot gives or takes the mapped Discord role.
+  roleSync         String    @default("none")
+  /// Phase 2 (payouts): the staff member's Stripe connected account.
+  stripeAccountId  String?
+  payoutsEnabled   Boolean   @default(false)
+  invitedBy        String
+  invitedAt        DateTime  @default(now())
+  acceptedAt       DateTime?
+  terminatedAt     DateTime?
+  terminatedBy     String?
+  terminatedReason String?
+
+  guild       Guild             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  shifts      StaffShift[]
+  assignments StaffAssignment[]
+
+  @@unique([guildId, discordId])
+  @@index([discordId])
+}
+
+/// One clock-in to clock-out.
+model StaffShift {
+  id            String    @id @default(cuid())
+  guildId       String
+  staffId       String
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  /// Where they were when they clocked in: server | voice
+  startedVia    String
+  /// Minutes on a game server while clocked in (counted each minute by KOBAbot).
+  activeMinutes Int       @default(0)
+  /// Minutes in neither place, in a row. Reset when they come back.
+  awayMinutes   Int       @default(0)
+  lastTickAt    DateTime?
+  /// self | shift_over | away | terminated | owner
+  endedBy       String?
+  /// Worked minutes and pay, fixed when the shift ends.
+  minutes       Int?
+  earnedCents   Int?
+  /// Pay rules copied at clock-in, so a later rate change doesn't rewrite old shifts.
+  paid          Boolean   @default(false)
+  payType       String    @default("hourly")
+  rateCents     Int       @default(0)
+
+  staff StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startedAt])
+  @@index([endedAt])
+}
+
+/// A rule every staff member sees and accepts.
+model StaffRule {
+  id        String   @id @default(cuid())
+  guildId   String
+  title     String
+  body      String   @default("")
+  /// Empty = every role.
+  roles     String[] @default([])
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, order])
+}
+
+/// A task for one staff member, or for everyone on some roles.
+model StaffAssignment {
+  id        String    @id @default(cuid())
+  guildId   String
+  title     String
+  details   String    @default("")
+  staffId   String?
+  /// When staffId is empty: the roles it is for (empty = all).
+  roles     String[]  @default([])
+  dueAt     DateTime?
+  /// open | done | cancelled
+  status    String    @default("open")
+  doneBy    String?
+  doneAt    DateTime?
+  doneNote  String?
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  guild Guild        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  staff StaffMember? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([guildId, status])
+}
+
+/// A strike on a player under a Discord's 3-strike rule: 1 warning, 2 strike, 3 ban on every server.
+model Strike {
+  id              String    @id @default(cuid())
+  guildId         String
+  /// lower-case gamertag
+  key             String
+  gamertag        String
+  discordId       String?
+  /// 1, 2 or 3 at the time it was given
+  level           Int
+  reason          String
+  /// A link or text: clip, screenshot link, chat log.
+  proof           String    @default("")
+  issuedBy        String
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime?
+  /// active | overturned
+  status          String    @default("active")
+  /// none | pending | upheld | overturned
+  appealStatus    String    @default("none")
+  appealText      String?
+  appealAt        DateTime?
+  appealBy        String?
+  appealDecidedBy String?
+  appealDecidedAt DateTime?
+  appealNote      String?
+  /// none | ban | unban | done | ban_failed | unban_failed: KOBAbot sends the ban or unban to every server.
+  banState        String    @default("none")
+  banError        String?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, key])
+  @@index([banState])
+  @@index([discordId])
+}
+
+// ---------------------------------------------------------------- KOBA Pulse
+// The personal discovery feed (core/src/pulse). Things are named by an entity key: "server:<id>", "listing:<id>",
+// "clan:<id>", "player:<discord id>", later "stream:", "creator:", "drop:", "program:", "campaign:".
+
+/// Staff visibility label for one thing. Separate from its score: a high score can't buy its way past a hold or drop.
+model PulseOverride {
+  entityKey  String   @id
+  /// allow | hold | drop
+  visibility String
+  note       String   @default("")
+  staffId    String
+  updatedAt  DateTime @updatedAt
+}
+
+/// A 10-minute boost an owner started on their own thing. Triples exposure, never click order; labelled in the feed.
+model PulseBoost {
+  id        String   @id @default(cuid())
+  entityKey String
+  /// Discord user id of the owner who started it.
+  userId    String
+  /// Extra exposure this one boost gives: 2.5 for an unverified account, 5 for a verified one. Stacked boosts add up.
+  percent   Float    @default(2.5)
+  startsAt  DateTime @default(now())
+  endsAt    DateTime
+
+  @@index([entityKey, endsAt])
+  @@index([userId, startsAt])
+}
+
+/// "Not interested": the player never sees this thing in Pulse again.
+model PulseDismiss {
+  userId    String
+  entityKey String
+  createdAt DateTime @default(now())
+
+  @@id([userId, entityKey])
+}
+
+/// Staff-set action weights for the heavy ranker. One row, id "global".
+model PulseConfig {
+  id        String   @id
+  weights   Json
+  updatedBy String
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- KOBA coins
+// koba's rules (2026-12-09): bought with real money, non-refundable, spent ONLY on KOBA ads and boosts. Never cashed
+// out, never sent to another player, never used for cosmetics (Astro is paid through Stripe). A closed prepaid balance,
+// not a currency. Separate from every server currency.
+
+/// One player's KOBA coin balance. Discord user id.
+model KobaCoinWallet {
+  userId    String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  entries KobaCoinEntry[]
+}
+
+/// Every change to a balance. Positive = coins added (a purchase, or staff), negative = spent (boost, ad).
+model KobaCoinEntry {
+  id           String   @id @default(cuid())
+  userId       String
+  amount       Int
+  balanceAfter Int
+  /// purchase | staff_grant | boost | ad | reversal
+  reason       String
+  refId        String?
+  actorId      String?
+  createdAt    DateTime @default(now())
+
+  wallet KobaCoinWallet @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([reason, refId])
+  @@index([userId, createdAt])
+}
+
+/// A verified KOBA account. Verified accounts get stronger KOBA Boosts (+5% each, up to 10 stacked) than
+/// unverified ones (+2.5% each, up to 3). Kept up to date by recheckVerifiedAccounts, so it can be lost.
+model VerifiedAccount {
+  /// Discord user id.
+  userId     String   @id
+  /// How they were verified: auto (met the rule) | staff (staff override).
+  method     String
+  staffId    String?
+  verifiedAt DateTime @default(now())
+}
+
+/// Staff override for one account: verified true or false whatever the rule says. Delete it to go back to the rule.
+model VerificationOverride {
+  userId    String   @id
+  verified  Boolean
+  staffId   String
+  note      String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+/// The verification rule's numbers, set by KOBA staff (id "global").
+model VerificationConfig {
+  id              String    @id @default("global")
+  /// Followers needed on each counted platform.
+  minFollowers    Int
+  /// How many linked platforms must each have minFollowers.
+  minPlatforms    Int
+  /// KOBA marketplace sales needed in the last 30 days.
+  minMonthlySales Int
+  /// Average KOBA rating needed (1 to 5 stars).
+  minRating       Float
+  /// Reviews needed before the rating counts (so one 5-star review can't qualify).
+  minReviews      Int       @default(10)
+  /// How old the KOBA account must be.
+  minAccountDays  Int       @default(30)
+  /// When everyone was last re-checked (monthly).
+  lastRecheckAt   DateTime?
+  updatedBy       String
+  updatedAt       DateTime  @updatedAt
+}
+
+/// A social account the player linked by signing in (OAuth), never typed in. Follower counts come from the
+/// platform and are refreshed regularly.
+model LinkedSocialAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  /// twitch | kick | youtube | tiktok | x | instagram ...
+  platform       String
+  /// The account's id on that platform.
+  platformUserId String
+  handle         String
+  followers      Int      @default(0)
+  checkedAt      DateTime @default(now())
+  linkedAt       DateTime @default(now())
+
+  @@unique([platform, platformUserId])
+  @@unique([userId, platform])
+}
+
+/// KOBA coin and boost settings, set by KOBA staff (id "global"). Only KOBA sells coins and boosts; server owners
+/// never sell or price them.
+model KobaCoinSettings {
+  id             String   @id @default("global")
+  /// [{ coins, priceCents }]
+  packs          Json
+  /// KOBA coins one 10-minute boost costs (the same for everyone).
+  boostCost      Int
+  /// At most 1 boosted card in every N cards of a feed.
+  boostFeedEvery Int
+  updatedBy      String
+  updatedAt      DateTime @updatedAt
+}
+
+/// One coin pack bought through Stripe Checkout (KOBA's own account). Credited once, when Stripe says it is paid.
+model KobaCoinPurchase {
+  id              String    @id @default(cuid())
+  userId          String
+  coins           Int
+  priceCents      Int
+  currency        String    @default("usd")
+  stripeSessionId String?   @unique
+  paymentIntent   String?
+  /// pending | paid | expired
+  status          String    @default("pending")
+  createdAt       DateTime  @default(now())
+  paidAt          DateTime?
+
+  @@index([userId, createdAt])
 }

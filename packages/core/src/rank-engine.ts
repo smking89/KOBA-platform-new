@@ -34,6 +34,8 @@ const BURST_SHARE = 0.5;
 const HOLD_REPORTS = 5;
 
 const h = (s: string) => createHash("sha256").update(`koba-rank:${s}`).digest("hex").slice(0, 32);
+/** The hashed key a signed-in user's signals are stored under. */
+export const hashActor = (userId: string) => h(`u:${userId}`);
 
 /** /24 for IPv4, /48 for IPv6: one household or one cheap VPS range counts as one network. */
 export function networkOf(ip: string): string {

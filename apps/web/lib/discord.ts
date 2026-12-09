@@ -64,3 +64,14 @@ export async function getGuildStructure(guildId: string): Promise<{ roles: ApiRo
   const [roles, channels] = await Promise.all([get<ApiRole[]>(`/guilds/${guildId}/roles`), get<ApiChannel[]>(`/guilds/${guildId}/channels`)]);
   return roles && channels ? { roles, channels } : null;
 }
+
+/** One member of the guild, or null if they aren't in it (no privileged intent needed). Never cached. */
+export async function getGuildMember(guildId: string, userId: string): Promise<{ id: string; username: string; displayName: string } | null> {
+  const token = process.env.DISCORD_TOKEN;
+  if (!token || !/^\d{5,25}$/.test(userId)) return null;
+  const res = await fetch(`${API}/guilds/${guildId}/members/${userId}`, { headers: { Authorization: `Bot ${token}` }, cache: "no-store" }).catch(() => null);
+  if (!res?.ok) return null;
+  const m = (await res.json()) as { nick?: string | null; user?: { id: string; username: string; global_name?: string | null; bot?: boolean } };
+  if (!m.user || m.user.bot) return null;
+  return { id: m.user.id, username: m.user.username, displayName: m.nick || m.user.global_name || m.user.username };
+}
