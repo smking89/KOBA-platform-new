@@ -45,6 +45,7 @@ export * from "./developer-catalog";
 export * from "./live-events";
 export * from "./console-log";
 export * from "./server-metrics";
+export * from "./wipes";
 export * from "./socials";
 export * from "./profiles";
 export * from "./badges";

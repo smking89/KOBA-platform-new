@@ -63,7 +63,7 @@ export function MessageEditor({
   });
 
   const ingameText = renderInGameText(ingame, values);
-  const preview = renderEmbed(embed, values, { flameUrl: "/flame.png" });
+  const preview = renderEmbed(embed, values, { flameUrl: "/flame.png", wipeMapUrl: "/api/maps/render?seed=11505&size=4500&px=512" });
   const emojiInGame = hasEmoji(ingame);
 
   return (
@@ -167,10 +167,22 @@ export function MessageEditor({
               {!["none", "player", "server-map"].includes(embed.thumbnail) ? (
                 <input value={embed.thumbnail} onChange={(e) => set({ thumbnail: e.target.value })} placeholder="https://…" aria-label="Thumbnail link" className="field" />
               ) : null}
-              <label className="block text-sm font-semibold">
-                Big picture link (optional)
-                <input value={embed.image} onChange={(e) => set({ image: e.target.value })} placeholder="https://…" className="field mt-1.5" />
-              </label>
+              {event.feature === "wipes" ? (
+                <label className="block text-sm font-semibold">
+                  Big picture
+                  <Select value={embed.image === "wipe-map" ? "wipe-map" : embed.image ? "url" : "none"} onChange={(e) => set({ image: e.target.value === "url" ? "https://" : e.target.value === "none" ? "" : e.target.value })} className="field mt-1.5">
+                    <option value="wipe-map">KOBA map of this wipe</option>
+                    <option value="none">None</option>
+                    <option value="url">Picture link</option>
+                  </Select>
+                </label>
+              ) : null}
+              {event.feature !== "wipes" || (embed.image && embed.image !== "wipe-map") ? (
+                <label className="block text-sm font-semibold">
+                  Big picture link (optional)
+                  <input value={embed.image} onChange={(e) => set({ image: e.target.value })} placeholder="https://…" className="field mt-1.5" />
+                </label>
+              ) : null}
               <label className="block text-sm font-semibold">
                 Footer text (optional)
                 <input {...bind("footer")} value={embed.footer} onChange={(e) => set({ footer: e.target.value })} maxLength={150} className="field mt-1.5" />
@@ -219,7 +231,7 @@ function DiscordPreview({ e }: { e: ReturnType<typeof renderEmbed> }) {
               ))}
             </div>
           ) : null}
-          {e.image ? <p className="truncate text-xs text-[#949ba4]">Picture: {e.image}</p> : null}
+          {e.image?.startsWith("/") ? <img src={e.image} alt="KOBA map of this wipe (sample)" width={512} height={512} className="mt-1 w-full max-w-xs rounded" /> : e.image ? <p className="truncate text-xs text-[#949ba4]">Picture: {e.image}</p> : null}
           <p className="pt-1 text-xs text-[#949ba4]">{e.footer}</p>
         </div>
         {e.thumbnail ? <img src={e.thumbnail} alt="" width={64} height={64} className="size-16 shrink-0 rounded object-cover" /> : null}
@@ -230,5 +242,11 @@ function DiscordPreview({ e }: { e: ReturnType<typeof renderEmbed> }) {
 
 function md(s: string) {
   const clean = s.replace(/\\([\\*_~`|>#[\]()])/g, "$1");
-  return clean.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") ? <strong key={i} className="text-white">{part.slice(2, -2)}</strong> : <span key={i}>{part}</span>));
+  // Bold and [links](url), the two bits of Discord markdown the default messages use.
+  return clean.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/g).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={i} className="text-white">{part.slice(2, -2)}</strong>;
+    const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+    if (link) return <span key={i} className="text-[#00a8fc]">{link[1]}</span>;
+    return <span key={i}>{part}</span>;
+  });
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Card, Row } from "./page-data";
 import { CopyButton } from "../tools/CopyButton";
+import { WipeInfo } from "../maps/WipeInfo";
 import { requestToJoinAction } from "@/lib/clan-actions";
 
 /**
@@ -217,6 +218,16 @@ function CardView({ c, preview }: { c: Card; preview?: boolean }) {
             ))}
           </ul>
           {c.names.length ? null : <p className="mt-2 text-sm text-muted">No game servers added yet.</p>}
+        </Shell>
+      );
+    case "wipe":
+      return (
+        <Shell title={c.title} tag={c.servers.length > 1 ? `${c.servers.length} servers` : undefined}>
+          <div className="space-y-4 divide-y divide-line [&>*+*]:pt-4">
+            {c.servers.map((w) => (
+              <WipeInfo key={w.serverId} w={w} preview={preview} />
+            ))}
+          </div>
         </Shell>
       );
     case "note":

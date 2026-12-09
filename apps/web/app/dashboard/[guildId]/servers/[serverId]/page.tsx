@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { heatPoints, liveEvents, prisma, spawnedSummary, storedMonuments, storedSpawned, worldToMap, type HeatRange } from "@kobabot/core";
+import { agoLabel, getMessage, heatPoints, liveEvents, parseSaveCreated, prisma, spawnedSummary, storedMonuments, storedSpawned, worldToMap, type HeatRange } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
@@ -8,6 +8,7 @@ import { PendingButton } from "@/components/PendingButton";
 import { MapCalibrator } from "@/components/MapCalibrator";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LiveMap } from "@/components/maps/LiveMap";
+import { SyncedBadge } from "@/components/maps/WipeInfo";
 import { TzOffsetInput } from "@/components/maps/TzOffsetInput";
 import { addCustomEvent, refreshServerMonuments, removeCustomEvent, setItemDamage } from "./event-actions";
 import { PictureUpload } from "@/components/profile/PictureUpload";
@@ -38,9 +39,14 @@ export default async function ServerMap({
   await requireGuild(guildId);
   const s = await prisma.gameServer.findFirst({
     where: { id: serverId, guildId },
-    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true, spawned: true, seed: true, worldSize: true },
+    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true, spawned: true, seed: true, worldSize: true, lastSyncAt: true },
   });
   if (!s) notFound();
+  const [wipePost, lastWipe] = await Promise.all([
+    getMessage(guildId, "wipe.detected"),
+    prisma.serverWipe.findFirst({ where: { serverId: s.id }, orderBy: { detectedAt: "desc" }, select: { saveCreated: true, announcedAt: true } }),
+  ]);
+  const wipedAt = parseSaveCreated(lastWipe?.saveCreated);
   const range = (RANGES.find((r) => r.id === q.range)?.id ?? "7d") as HeatRange;
   const layer = LAYERS.find((l) => l.id === q.layer)?.id ?? "all";
   const tab = !s.mapSha ? "grid" : q.tab === "grid" || q.tab === "live" ? q.tab : "heat";
@@ -132,7 +138,18 @@ export default async function ServerMap({
             <LiveMap src={src} width={s.mapWidth ?? 1024} height={s.mapHeight ?? 1024} worldSize={s.mapWorldSize} border={s.mapBorder} monuments={pins} events={events} alt={`${s.name} map`} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-soft">
               <span>{s.monumentsAt ? `${pins.length} monuments, read from your server ${s.monumentsAt.toISOString().slice(0, 10)}. KOBA checks again every day.` : "KOBA reads your monuments from the server once it connects."}</span>
-              <form action={refreshServerMonuments.bind(null, guildId, s.id)}>
+              <Link href={`/dashboard/${guildId}/messages/wipes`} className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 py-2">
+          <Icon name="announce" size={20} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-white">Wipe post</span>
+            <span className="block text-xs text-muted">
+              {wipePost.discordEnabled && wipePost.channelId ? "On. Posts the new map and monuments to Discord after each wipe." : "Off. Pick a channel to post the new map and monuments after each wipe."}
+            </span>
+          </span>
+          <span className={`shrink-0 text-xs font-bold ${wipePost.discordEnabled && wipePost.channelId ? "text-koba-green" : "text-muted"}`}>{wipePost.discordEnabled && wipePost.channelId ? "On" : "Off"}</span>
+          <Icon name="next" size={18} />
+        </Link>
+        <form action={refreshServerMonuments.bind(null, guildId, s.id)}>
                 <button className="btn-ghost min-h-10">
                   <Icon name="reset" size={18} /> Read monuments now
                 </button>
@@ -222,7 +239,11 @@ export default async function ServerMap({
         </div>
       </section>
       <section id="monuments" className="card mt-4 scroll-mt-24 space-y-3">
-        <h2 className="font-display text-lg font-bold title-shadow">Monuments this wipe</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-bold title-shadow">Monuments this wipe</h2>
+          {s.lastSyncAt ? <SyncedBadge ago={agoLabel(s.lastSyncAt)} /> : null}
+        </div>
+        {wipedAt ? <p className="text-sm text-soft">Last wipe {agoLabel(wipedAt)} ({lastWipe!.saveCreated} server time). KOBA spots each new wipe from the save time.</p> : null}
         {q.read ? (
           <p className="flex items-center gap-2 text-sm font-semibold text-white" role="status">
             <Icon name="check" size={18} className="text-koba-green" /> Updated just now: {q.read} monuments read from your server.

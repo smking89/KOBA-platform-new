@@ -1,4 +1,4 @@
-import { announceDueEvents, endNativeEvent, entityPosition, foundEntity, OILRIG_FREQUENCIES, parseBroadcasters, parseEventLine, prisma, purgeOldEvents, recordNativeEvent, refreshMonuments, serversNeedingMonuments, type NativeEventType } from "@kobabot/core";
+import { announceDueEvents, announceDueWipes, endNativeEvent, entityPosition, foundEntity, OILRIG_FREQUENCIES, parseBroadcasters, parseEventLine, prisma, purgeOldEvents, recordNativeEvent, refreshMonuments, serversNeedingMonuments, type NativeEventType } from "@kobabot/core";
 import { onConsoleLine, sendCommand } from "./rcon/manager";
 
 /**
@@ -58,5 +58,7 @@ export function startLiveEvents() {
   setInterval(monuments, 15 * 60_000).unref();
 
   setInterval(() => void announceDueEvents().catch((err) => console.error("event announce:", err)), 30_000).unref();
+  // Wipe posts: once a new wipe's seed and monuments are in (or after 30 minutes).
+  setInterval(() => void announceDueWipes().catch((err) => console.error("wipe announce:", err)), 60_000).unref();
   setInterval(() => void purgeOldEvents().catch((err) => console.error("event purge:", err)), 86_400_000).unref();
 }

@@ -14,6 +14,7 @@
 import { prisma } from "./db";
 import { gridRef } from "./maps";
 import { notify } from "./messages";
+import { fillWipe } from "./wipes";
 
 // ---------- Catalog ----------
 
@@ -175,7 +176,8 @@ export async function refreshMonuments(serverId: string, send: (command: string)
   const size = parseConVarInt(await ask("server.worldsize"), "server.worldsize");
   if (failed === 4) throw lastError instanceof Error ? lastError : new Error(String(lastError));
   const worldSize = size !== null && size >= 1000 && size <= 6000 ? size : null;
-  if (seed !== null || worldSize !== null) await prisma.gameServer.update({ where: { id: serverId }, data: { ...(seed !== null ? { seed } : {}), ...(worldSize ? { worldSize } : {}) } });
+  await prisma.gameServer.update({ where: { id: serverId }, data: { lastSyncAt: now, ...(seed !== null ? { seed } : {}), ...(worldSize ? { worldSize } : {}) } });
+  await fillWipe(serverId, { seed, worldSize, spawned });
   if (!found.length && !spawned.length) return { positions: 0, spawned: 0 };
   await prisma.gameServer.update({
     where: { id: serverId },

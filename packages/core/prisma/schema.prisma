@@ -96,6 +96,8 @@ model GameServer {
   /// Seed and world size read from the console (server.seed, server.worldsize), for KOBA's drawn preview.
   seed            Int?
   worldSize       Int?
+  /// Last time KOBA read anything from this server's console (serverinfo or the monument check). Shown as "Synced 2m ago".
+  lastSyncAt      DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -108,8 +110,29 @@ model GameServer {
   orpZones   OrpZone[]
   presence   PlayerPresence[]
   events     ServerEvent[]
+  wipes      ServerWipe[]
 
   @@index([guildId])
+}
+
+/// One wipe of a game server, found when serverinfo's SaveCreatedTime changes. The first one KOBA sees is only a starting point and is never announced.
+model ServerWipe {
+  id          String    @id @default(cuid())
+  serverId    String
+  /// serverinfo SaveCreatedTime as the console prints it ("12/08/2026 06:44:17").
+  saveCreated String
+  seed        Int?
+  worldSize   Int?
+  /// Monuments that spawned this wipe: [{ id, label }], from zones.listmonumentkillzones.
+  spawned     Json?
+  detectedAt  DateTime  @default(now())
+  /// When the wipe post was queued (or skipped). Null = still waiting for the seed and monuments.
+  announcedAt DateTime?
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, saveCreated])
+  @@index([announcedAt])
 }
 
 /// A live event on a server's map: a native one KOBA saw in the console (cargo, heli, oil rig...) or a custom one an owner made.

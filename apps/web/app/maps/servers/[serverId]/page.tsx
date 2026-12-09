@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { liveEvents, prisma, storedMonuments } from "@kobabot/core";
+import { liveEvents, prisma, storedMonuments, wipeViews } from "@kobabot/core";
+import { WipeInfo } from "@/components/maps/WipeInfo";
 import { Icon } from "@/components/Icon";
 import { LiveMap } from "@/components/maps/LiveMap";
 import { MapsShell } from "@/components/maps/MapsShell";
@@ -24,6 +25,7 @@ export default async function ServerLiveMap({ params }: { params: Promise<{ serv
   const s = await load((await params).serverId);
   if (!s) notFound();
   const events = (await liveEvents(s.id)).filter((e) => e.live || e.source === "custom");
+  const [wipe] = await wipeViews([s.id]);
   return (
     <MapsShell active="/maps/servers" title={s.name} intro={`${s.guild.name} · ${s.mapWorldSize / 1000}k map. Monuments and events update on their own.`}>
       <Link href="/maps/servers" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm text-soft hover:text-white">
@@ -42,6 +44,12 @@ export default async function ServerLiveMap({ params }: { params: Promise<{ serv
           alt={`${s.name} map`}
         />
       </div>
+      {wipe ? (
+        <section className="card mt-4">
+          <h2 className="mb-3 font-display text-lg font-bold title-shadow">This wipe</h2>
+          <WipeInfo w={wipe} showName={false} />
+        </section>
+      ) : null}
     </MapsShell>
   );
 }

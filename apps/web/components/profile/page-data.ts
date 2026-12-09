@@ -1,5 +1,5 @@
 import "server-only";
-import { clanLeaderboard, effectivePlan, isOfficialGuild, clanOfPlayer, earnedBadges, getClan, levelProgress, memberScores, prisma, rankBadge, REGION_LABEL, type Badge, type ProfileKind } from "@kobabot/core";
+import { wipeViews, type WipeView, clanLeaderboard, effectivePlan, isOfficialGuild, clanOfPlayer, earnedBadges, getClan, levelProgress, memberScores, prisma, rankBadge, REGION_LABEL, type Badge, type ProfileKind } from "@kobabot/core";
 import type { AutoLink } from "./ProfileView";
 
 /**
@@ -18,6 +18,7 @@ export type Card =
   | { type: "achievements"; title: string; items: { title: string; detail: string; pct: number }[] }
   | { type: "recruit"; title: string; text: string; clanId: string; canRequest: boolean; requested: boolean; member: boolean }
   | { type: "connect"; title: string; names: string[] }
+  | { type: "wipe"; title: string; servers: WipeView[] }
   | { type: "note"; title: string; text: string };
 
 export type PageModel = { meta?: string; autoLinks?: AutoLink[]; cards: Card[] };
@@ -188,6 +189,7 @@ export async function serverPage(guildId: string): Promise<PageModel> {
     prisma.rankScore.count({ where: { entityType: "server", held: false } }),
   ]);
   const place = rating ? (await prisma.rankScore.count({ where: { entityType: "server", held: false, score: { gt: rating.score } } })) + 1 : 0;
+  const wipes = await wipeViews(ids);
   const kills = stat._sum.kills ?? 0;
   const deaths = stat._sum.deaths ?? 0;
   const lv = levelProgress(kills * 2 + seen * 25 + linked * 50);
@@ -207,6 +209,7 @@ export async function serverPage(guildId: string): Promise<PageModel> {
       { type: "stats", title: "Live server performance", tag: online ? "Online" : undefined, items: [{ label: "Online now", value: n(online) }, { label: "Players seen", value: n(seen) }, { label: "Linked players", value: n(linked) }, { label: "Kills", value: n(kills) }, { label: "Average K/D", value: kd(kills, deaths) }, { label: "Game servers", value: n(servers.length) }] },
       { type: "badges", title: "Server badges", badges, hint: "" },
       { type: "connect", title: "Connect to the server", names: servers.map((s) => s.name) },
+      ...(wipes.length ? [{ type: "wipe" as const, title: "This wipe", servers: wipes }] : []),
       { type: "bars", title: "PvP kills", tag: "Last 7 days", bars: days.map((d) => ({ label: d.label, value: d.kills, text: String(d.kills) })), empty: "Daily kills show up once the killfeed is running." },
       {
         type: "achievements", title: "Server achievements", items: [

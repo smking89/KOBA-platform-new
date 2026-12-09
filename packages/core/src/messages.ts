@@ -94,7 +94,7 @@ export interface RenderedMessage {
   discord: { channelId: string; embed: ReturnType<typeof renderEmbed> } | null;
 }
 
-export function renderMessage(m: ResolvedMessage, values: Values, opts: { mapUrl?: string | null; flameUrl?: string | null; pick?: (n: number) => number } = {}): RenderedMessage {
+export function renderMessage(m: ResolvedMessage, values: Values, opts: { mapUrl?: string | null; flameUrl?: string | null; wipeMapUrl?: string | null; pick?: (n: number) => number } = {}): RenderedMessage {
   let ingame: string | null = null;
   if (m.ingameEnabled && m.ingameTemplate.trim()) {
     const text = renderInGameText(m.ingameTemplate, values, opts.pick);
@@ -108,10 +108,10 @@ export function renderMessage(m: ResolvedMessage, values: Values, opts: { mapUrl
  * Sends an event's messages: renders them with the owner's settings and queues them for the bot.
  * Anything (bot, dashboard, payment webhook) can call this; the bot delivers within a few seconds.
  */
-export async function notify(guildId: string, key: string, values: Values, opts: { serverIds?: string[]; mapUrl?: string | null } = {}) {
+export async function notify(guildId: string, key: string, values: Values, opts: { serverIds?: string[]; mapUrl?: string | null; wipeMapUrl?: string | null } = {}) {
   const m = await getMessage(guildId, key);
   if (!m.event.live && !m.custom) return null;
-  const r = renderMessage(m, values, { mapUrl: opts.mapUrl, flameUrl: flameUrl() });
+  const r = renderMessage(m, values, { mapUrl: opts.mapUrl, wipeMapUrl: opts.wipeMapUrl, flameUrl: flameUrl() });
   if (!r.ingame && !r.discord) return null;
   return prisma.messageOutbox.create({
     data: {

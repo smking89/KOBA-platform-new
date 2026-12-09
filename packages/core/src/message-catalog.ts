@@ -27,7 +27,7 @@ export interface EmbedConfig {
   fields: EmbedField[];
   /** "none", "player" (gamertag avatar is not available on console, so the KOBA flame), "server-map" or an https URL. */
   thumbnail: string;
-  /** https URL or empty. */
+  /** https URL, "wipe-map" (KOBA's map picture of this wipe, wipe posts only) or empty. */
   image: string;
   /** Shown before the KOBA footer line. */
   footer: string;
@@ -57,6 +57,7 @@ export const MESSAGE_FEATURES = [
   { id: "orp", label: "ORP", icon: "shield" },
   { id: "raids", label: "Raids", icon: "raid" },
   { id: "events", label: "Events", icon: "flag" },
+  { id: "wipes", label: "Wipes", icon: "map" },
   { id: "giveaways", label: "Giveaways", icon: "gift" },
   { id: "games", label: "Games", icon: "games" },
   { id: "levels", label: "Levels and battle pass", icon: "rank" },
@@ -177,6 +178,13 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
     "{EventName} is over. Winner: <#F5B700>{Winner}</#F5B700>!",
     embed("Event over", "**{Winner}** won **{EventName}**", GOLD), { live: false }),
 
+  // Wipes
+  ev("wipe.detected", "wipes", "New wipe", "KOBA sees the server's save change, reads the seed, size and the monuments that spawned, then posts the map.",
+    [SERVER, P("Seed", "11505"), P("Size", "4500"), P("Monuments", "Launch Site, Airfield, Large Oil Rig, Oil Rig ×2"), P("MonumentCount", "18"), P("MapLink", "https://koba.games/maps?seed=11505&size=4500")],
+    "<#F80801><b>{ServerName} has wiped!</b></#F80801> Seed {Seed}, size {Size}. Good luck out there.",
+    { ...embed("{ServerName} has wiped", "Fresh map: seed **{Seed}**, size **{Size}**.\n[Open the map]({MapLink})", RED, [field("Monuments ({MonumentCount})", "{Monuments}", false)]), image: "wipe-map" },
+    { discordOn: true }),
+
   // Giveaways
   ev("giveaway.start", "giveaways", "Giveaway starts", "A giveaway opens for entries.", [P("Prize", "VIP for 30 days"), P("EndsAt", "Friday 20:00")],
     "Giveaway: <#F5B700>{Prize}</#F5B700>! Enter in Discord before {EndsAt}.",
@@ -267,7 +275,7 @@ export interface RenderedEmbed {
 
 const KOBA_FOOTER = "© 2026 KOBA. All rights reserved.";
 
-export function renderEmbed(cfg: EmbedConfig, values: Values, opts: { mapUrl?: string | null; flameUrl?: string | null; pick?: (n: number) => number } = {}): RenderedEmbed {
+export function renderEmbed(cfg: EmbedConfig, values: Values, opts: { mapUrl?: string | null; flameUrl?: string | null; wipeMapUrl?: string | null; pick?: (n: number) => number } = {}): RenderedEmbed {
   const safe = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, discordValue(v)]));
   const f = (s: string, max: number) => fill(s, safe, opts.pick).slice(0, max);
   const thumb = cfg.thumbnail === "server-map" ? (opts.mapUrl ?? null) : cfg.thumbnail === "player" ? (opts.flameUrl ?? null) : isHttps(cfg.thumbnail) ? cfg.thumbnail : null;
@@ -277,7 +285,7 @@ export function renderEmbed(cfg: EmbedConfig, values: Values, opts: { mapUrl?: s
     color: parseInt((/^#[0-9a-f]{6}$/i.test(cfg.color) ? cfg.color : RED).slice(1), 16),
     fields: cfg.fields.slice(0, 6).map((x) => ({ name: f(x.name, 256) || "​", value: f(x.value, 1024) || "​", inline: x.inline })),
     thumbnail: thumb,
-    image: isHttps(cfg.image) ? cfg.image : null,
+    image: cfg.image === "wipe-map" ? (opts.wipeMapUrl ?? null) : isHttps(cfg.image) ? cfg.image : null,
     footer: cfg.footer.trim() ? `${f(cfg.footer, 150)} · ${KOBA_FOOTER}` : KOBA_FOOTER,
   };
 }
@@ -305,7 +313,7 @@ export function checkMessage(event: MessageEvent, ingame: string, cfg: EmbedConf
   if (cfg.fields.length > 6) return "Use at most 6 fields.";
   if (!/^#[0-9a-f]{6}$/i.test(cfg.color)) return "Pick a colour like #F80801.";
   if (cfg.thumbnail && !["none", "player", "server-map"].includes(cfg.thumbnail) && !isHttps(cfg.thumbnail)) return "The thumbnail must be an https link.";
-  if (cfg.image && !isHttps(cfg.image)) return "The image must be an https link.";
+  if (cfg.image && !isHttps(cfg.image) && !(cfg.image === "wipe-map" && event.feature === "wipes")) return "The image must be an https link.";
   if (!cfg.title.trim() && !cfg.description.trim()) return "Give the embed a title or a description.";
   return null;
 }

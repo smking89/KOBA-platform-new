@@ -271,6 +271,18 @@ Sellers get paid through their own Stripe account after the kit is delivered. If
 Players see it on the server's page under [KOBA Maps servers](/maps/servers) while ranking is on. Seed previews drawn by KOBA Maps are approximate, so real pins only go on your uploaded map.`,
       },
       {
+        slug: "wipe-sync",
+        title: "Wipe sync and wipe posts",
+        summary: "KOBA spots each wipe, reads the new seed and monuments, and posts the map to Discord.",
+        keywords: "wipe sync save seed world size monuments spawned discord post synced",
+        body: `KOBA reads \`serverinfo\` every 5 minutes. When the save time changes, the server has wiped. KOBA then reads \`server.seed\`, \`server.worldsize\` and \`zones.listmonumentkillzones\` (the monuments that spawned this wipe).
+
+- **Wipe post**: turn it on under **Messages > Wipes > New wipe** and pick a channel. It posts the seed, size, the monuments that spawned and KOBA's drawing of the map with them marked. It goes out once the monuments are read, or after 30 minutes with what KOBA has.
+- **This wipe** on your public server page shows when it wiped, the seed and size, the monument list and a **Synced 2m ago** badge (the last time KOBA read your console).
+
+The first save KOBA sees is only a starting point, so nothing is posted until the next wipe. KOBA's map is its own drawing from the seed, so it is approximate.`,
+      },
+      {
         slug: "map-builder",
         title: "Map builder",
         summary: "Describe a map in a few words and get the world generation boot commands.",
