@@ -10,6 +10,7 @@ import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel } from "./panels/games";
+import { STAFF_COMMANDS, extraCommandData, handleExtraCommand, isExtraCommand } from "./commands-extra";
 import { PRIVATE, dashboardUrl, embed, formatAmount, isStaff, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -78,11 +79,12 @@ export const commandData = [
         .addStringOption((o) => o.setName("currency").setDescription("Currency").setRequired(true).setAutocomplete(true))
         .addIntegerOption((o) => o.setName("amount").setDescription("Amount").setRequired(true).setMinValue(1)),
     ),
-].map((c) => c.setDMPermission(false).toJSON());
+].map((c) => c.setDMPermission(false).toJSON()).concat(extraCommandData);
 
 export async function handleCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   try {
+    if (isExtraCommand(i.commandName)) return void (await handleExtraCommand(i, () => helpView(i)));
     switch (i.commandName) {
       case "help":
         await i.reply({ ...(await helpView(i)), ...PRIVATE });
@@ -193,19 +195,34 @@ async function helpView(i: ChatInputCommandInteraction) {
   const player: string[] = [];
   const team: string[] = [];
   for (const c of commandData) {
-    const adminOnly = c.default_member_permissions != null && c.name !== "staff";
+    const staffCmd = STAFF_COMMANDS.has(c.name);
+    const adminOnly = c.default_member_permissions != null && !staffCmd;
     if (adminOnly && !admin) continue;
-    if (c.name === "staff" && !staff) continue;
-    const list = adminOnly || c.name === "staff" ? team : player;
+    if (staffCmd && !staff) continue;
+    const list = adminOnly || staffCmd ? team : player;
     const subs = ((c.options ?? []) as Opt[]).filter((o) => o.type === 1);
     if (subs.length) for (const sub of subs) list.push(`\`/${c.name} ${sub.name}\` · ${sub.description}`);
     else list.push(`\`/${c.name}\` · ${c.description}`);
   }
   const e = embed()
     .setTitle("KOBAbot commands")
-    .setDescription("The panels and buttons do the same things. Type `/` and pick KOBAbot to see these in Discord.")
-    .addFields({ name: "Players", value: player.join("\n").slice(0, 1024) });
-  if (team.length) e.addFields({ name: "Staff and admins", value: team.join("\n").slice(0, 1024) });
+    .setDescription("The panels and buttons do the same things. Type `/` and pick KOBAbot to see these in Discord.");
+  for (const [name, lines] of [["Players", player], ["Staff and admins", team]] as const) {
+    // Embed fields hold 1024 characters, so long lists continue in another field.
+    let chunk: string[] = [];
+    let first = true;
+    const flush = () => {
+      if (!chunk.length) return;
+      e.addFields({ name: first ? name : `${name} (more)`, value: chunk.join("\n") });
+      first = false;
+      chunk = [];
+    };
+    for (const line of lines) {
+      if ([...chunk, line].join("\n").length > 1024) flush();
+      chunk.push(line);
+    }
+    flush();
+  }
   return { embeds: [e] };
 }
 
