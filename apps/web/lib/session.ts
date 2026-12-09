@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@kobabot/core";
 import { getBotGuildIds } from "./discord";
+import { cookieDomain } from "./cookie-domain";
 
 export interface Session {
   userId: string;
@@ -35,8 +36,7 @@ export async function createSession(session: Session) {
     sameSite: "lax",
     path: "/",
     maxAge: MAX_AGE,
-    // COOKIE_DOMAIN=.koba.games shares the sign-in with developer.koba.games.
-    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
+    ...(cookieDomain() ? { domain: cookieDomain() } : {}),
   });
 }
 
@@ -52,7 +52,9 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export async function clearSession() {
-  (await cookies()).delete({ name: COOKIE, path: "/", ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}) });
+  const jar = await cookies();
+  const domain = cookieDomain();
+  jar.delete({ name: COOKIE, path: "/", ...(domain ? { domain } : {}) });
 }
 
 export async function requireSession(next?: string): Promise<Session> {
