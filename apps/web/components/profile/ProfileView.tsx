@@ -1,3 +1,4 @@
+import { KobaBoost } from "@/components/boost/KobaBoost";
 import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -56,12 +57,15 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
   const H = preview ? "h2" : "h1";
   return (
     <div className="mx-auto w-full max-w-md min-w-0">
+      <div data-boost-card className="relative rounded-[22px]">
       {/* No colour is painted behind an uploaded banner, so see-through pictures stay see-through. */}
       {banner ? (
         <img src={banner} alt="" width={1500} height={500} fetchPriority="high" className="block aspect-[3/1] w-full rounded-[22px] object-cover" />
       ) : (
         <div className="aspect-[3/1] w-full rounded-[22px] bg-[linear-gradient(135deg,#f80801,#7a1060_55%,#17224d)]" />
       )}
+        {!preview && p.ownerKey ? <KobaBoost boostKey={`${p.kind}:${p.ownerKey}`} title={p.name} className="absolute top-2 right-2" /> : null}
+      </div>
 
       <div className="-mt-14 text-center">
         <span className="mx-auto block size-28 overflow-hidden rounded-full border-4 border-koba-black bg-koba-black shadow-[0_10px_24px_-10px_rgba(0,0,0,.9)]">

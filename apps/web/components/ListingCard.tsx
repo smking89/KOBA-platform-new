@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KitCover } from "./KitCover";
+import { KobaBoost } from "./boost/KobaBoost";
 import { BuyButtons } from "./market/BuyButtons";
 
 export interface ListingCardData {
@@ -27,8 +28,12 @@ export function price(cents: number, currency: string) {
 export function ListingCard({ l }: { l: ListingCardData }) {
   const items = (Array.isArray(l.items) ? l.items : []) as { shortname: string; amount?: number }[];
   return (
-    <div className="card relative flex h-full flex-col items-stretch gap-3 text-left">
-      <KitCover id={l.id} coverSha={l.coverSha} items={items} title={l.title} />
+    <div data-boost-card className="card relative flex h-full flex-col items-stretch gap-3 text-left">
+      <div className="relative">
+        <KitCover id={l.id} coverSha={l.coverSha} items={items} title={l.title} />
+        {/* Above the card link, top right of the picture, so it never blocks opening the kit. */}
+        <KobaBoost boostKey={`listing:${l.id}`} title={l.title} className="absolute top-2 right-2 z-10" />
+      </div>
       <div className="flex-1">
         <Link href={`/market/${l.id}`} className="font-display text-base font-bold leading-tight after:absolute after:inset-0 after:content-['']">
           {l.title}
