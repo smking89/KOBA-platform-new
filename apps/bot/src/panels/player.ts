@@ -1,3 +1,4 @@
+import { rolesCommand } from "./community";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -37,6 +38,7 @@ export function buildPlayerPanel(guildName: string) {
             line("warning", "My strikes", "see strikes and appeal them"),
             line("lfg", "LFG", "find people to play with"),
             line("ticket", "Support", "open a private ticket with staff"),
+            line("player", "Roles", "pick pings, platform and more"),
           ].join("\n"),
         ),
     ],
@@ -49,7 +51,7 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "link"), "Link", "link"),
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning"), button(cid("lfg", "browse"), "LFG", "lfg")),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket"), button(cid("p", "roles"), "Roles", "player")),
     ],
   };
 }
@@ -162,6 +164,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
       await i.showModal(linkModal());
       return;
     }
+    if (action === "roles") return void (await rolesCommand(i));
     if (action === "claim") {
       await i.deferUpdate();
       await claimFlow(i, guildId);
