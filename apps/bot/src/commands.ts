@@ -16,6 +16,8 @@ import { buildLfgPanel, lfgCommand } from "./panels/lfg";
 import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
 import { nukeCommand } from "./panels/nuke";
 import { passCommand } from "./panels/pass";
+import { mention } from "./command-ids";
+import { bioCommand } from "./panels/bio";
 import { licenseCommand, partnerCommand } from "./panels/business";
 import { networkCommand } from "./panels/network";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
@@ -249,7 +251,7 @@ export const commandData = [
     .addSubcommand((s) =>
       s
         .setName("license")
-        .setDescription("KOBAbot Pro or Max licence keys")
+        .setDescription("KOBAbot Pro or Max license keys")
         .addStringOption((o) =>
           o
             .setName("action")
@@ -257,7 +259,7 @@ export const commandData = [
             .setRequired(true)
             .addChoices({ name: "Activate on this server", value: "activate" }, { name: "Take off its server", value: "release" }, { name: "Give to someone", value: "transfer" }, { name: "My keys", value: "status" }),
         )
-        .addStringOption((o) => o.setName("key").setDescription("The licence key").setMaxLength(24))
+        .addStringOption((o) => o.setName("key").setDescription("The license key").setMaxLength(24))
         .addUserOption((o) => o.setName("user").setDescription("Who gets it (Give to someone)")),
     )
     .addSubcommand((s) =>
@@ -266,7 +268,8 @@ export const commandData = [
         .setDescription("Partnerships with other servers")
         .addStringOption((o) => o.setName("action").setDescription("What to do").setRequired(true).addChoices({ name: "Request", value: "request" }, { name: "See all", value: "status" })),
     )
-    .addSubcommand((s) => s.setName("network").setDescription("Partner networks: shared currency, approve new servers")),
+    .addSubcommand((s) => s.setName("network").setDescription("Partner networks: shared currency, approve new servers"))
+    .addSubcommand((s) => s.setName("bio").setDescription("Get a bot description with clickable commands to paste")),
   new SlashCommandBuilder()
     .setName("post")
     .setDescription("Post a KOBAbot panel in this channel")
@@ -462,6 +465,8 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await licenseCommand(i));
     case "partner":
       return void (await partnerCommand(i));
+    case "bio":
+      return void (await bioCommand(i));
     case "network":
       return void (await networkCommand(i, "admin"));
   }
@@ -567,17 +572,27 @@ async function helpView(i: ChatInputCommandInteraction) {
     if (c.name === "nuke" && !owner) continue;
     const list = staffCmd ? groups.Staff : adminOnly ? groups.Admins : groups.Players;
     const subs = ((c.options ?? []) as Opt[]).filter((o) => o.type === 1);
-    if (subs.length) for (const sub of subs) list.push(`\`/${c.name} ${sub.name}\` · ${sub.description}`);
-    else list.push(`\`/${c.name}\` · ${c.description}`);
+    if (subs.length) for (const sub of subs) list.push(`${mention(`${c.name} ${sub.name}`)} · ${sub.description}`);
+    else list.push(`${mention(c.name)} · ${c.description}`);
   }
-  const e = embed().setTitle("KOBAbot commands").setDescription("The panels and buttons do the same things. You only see the commands you can use.");
+  // Clickable mentions make lines longer, so the list spills into more embeds (6000 characters each).
+  const embeds = [embed().setTitle("KOBAbot commands").setDescription("Tap a command to use it. The panels and buttons do the same things. You only see the commands you can use.")];
+  let size = 200;
+  const add = (name: string, value: string) => {
+    if (size + name.length + value.length > 5500 && embeds.length < 10) {
+      embeds.push(embed());
+      size = 0;
+    }
+    embeds[embeds.length - 1]!.addFields({ name, value });
+    size += name.length + value.length;
+  };
   for (const [name, lines] of Object.entries(groups)) {
     // Embed fields hold 1024 characters, so long lists continue in another field.
     let chunk: string[] = [];
     let first = true;
     const flush = () => {
       if (!chunk.length) return;
-      e.addFields({ name: first ? name : `${name} (more)`, value: chunk.join("\n") });
+      add(first ? name : `${name} (more)`, chunk.join("\n"));
       first = false;
       chunk = [];
     };
@@ -587,7 +602,7 @@ async function helpView(i: ChatInputCommandInteraction) {
     }
     flush();
   }
-  return { embeds: [e] };
+  return { embeds };
 }
 
 async function findCurrency(guildId: string, value: string) {

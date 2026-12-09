@@ -27,7 +27,7 @@ import {
 } from "@kobabot/core";
 import { PRIVATE, audit, button, cid, embed, linkButton } from "../ui";
 
-/** KOBAbot licence keys (/admin license) and server partnerships (/admin partner). */
+/** KOBAbot license keys (/admin license) and server partnerships (/admin partner). */
 
 const PLAN = { pro: "Pro", max: "Max" } as Record<string, string>;
 const until = (d: Date | null) => (d ? `until <t:${Math.floor(d.getTime() / 1000)}:D>` : "lifetime");
@@ -44,9 +44,9 @@ export async function licenseCommand(i: ChatInputCommandInteraction) {
     const names = new Map((await prisma.guild.findMany({ where: { id: { in: mine.map((l) => l.guildId!).filter(Boolean) } }, select: { id: true, name: true } })).map((g) => [g.id, g.name]));
     const g = await prisma.guild.findUnique({ where: { id: i.guildId! }, select: { plan: true, planStatus: true } });
     const lines = mine.map((l) => `\`${l.key}\` · ${PLAN[l.tier]} · ${until(l.expiresAt)} · ${l.guildId ? `on **${names.get(l.guildId) ?? l.guildId}**` : "not on a server"}`);
-    return void (await i.reply({ embeds: [embed().setTitle("Licences").setDescription(`This server: **${g?.plan === "basic" ? "Basic" : PLAN[g?.plan ?? ""] ?? g?.plan}**${g?.planStatus === "active" ? "" : g?.plan === "basic" ? "" : ` (${g?.planStatus})`}\n\n**Your keys**\n${lines.join("\n") || "None yet."}`)], ...PRIVATE }));
+    return void (await i.reply({ embeds: [embed().setTitle("Licenses").setDescription(`This server: **${g?.plan === "basic" ? "Basic" : PLAN[g?.plan ?? ""] ?? g?.plan}**${g?.planStatus === "active" ? "" : g?.plan === "basic" ? "" : ` (${g?.planStatus})`}\n\n**Your keys**\n${lines.join("\n") || "None yet."}`)], ...PRIVATE }));
   }
-  if (!key) throw new UserError("key", "Type the licence key.");
+  if (!key) throw new UserError("key", "Type the license key.");
   if (action === "activate") {
     requireOwner(i);
     const l = await activateLicense(key, i.user.id, i.guildId!);
@@ -56,15 +56,15 @@ export async function licenseCommand(i: ChatInputCommandInteraction) {
   if (action === "release") {
     const l = await releaseLicense(key, i.user.id);
     await audit(i.guildId!, i.user.id, "license.release", l.key.slice(-4));
-    return void (await i.reply({ embeds: [embed().setDescription("Licence taken off its server. It's still yours to use elsewhere.")], ...PRIVATE }));
+    return void (await i.reply({ embeds: [embed().setDescription("License taken off its server. It's still yours to use elsewhere.")], ...PRIVATE }));
   }
   if (action === "transfer") {
     const to = i.options.getUser("user");
-    if (!to) throw new UserError("user", "Pick who gets the licence.");
+    if (!to) throw new UserError("user", "Pick who gets the license.");
     if (to.bot) throw new UserError("bot", "Pick a person, not a bot.");
     const l = await transferLicense(key, i.user.id, to.id);
     await audit(i.guildId!, i.user.id, "license.transfer", to.id, { key: l.key.slice(-4) });
-    return void (await i.reply({ embeds: [embed().setDescription(`Licence handed to <@${to.id}>. They can activate it on a server they own.`)], ...PRIVATE, allowedMentions: { parse: [] } }));
+    return void (await i.reply({ embeds: [embed().setDescription(`License handed to <@${to.id}>. They can activate it on a server they own.`)], ...PRIVATE, allowedMentions: { parse: [] } }));
   }
 }
 
@@ -165,7 +165,7 @@ export async function handlePartnerButton(i: ButtonInteraction, parts: string[])
 
 export function startBusinessLoop(_client: Client<true>) {
   setInterval(() => {
-    void expireLicenses().catch((err) => console.error("licence expiry:", err));
+    void expireLicenses().catch((err) => console.error("license expiry:", err));
     void expirePartnerships().catch((err) => console.error("partner expiry:", err));
   }, 300_000).unref();
 }

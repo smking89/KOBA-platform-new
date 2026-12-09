@@ -1,11 +1,11 @@
-/** Licence keys and partnerships. Skipped when TEST_DATABASE_URL is not set. */
+/** License keys and partnerships. Skipped when TEST_DATABASE_URL is not set. */
 import { beforeEach, describe, expect, it } from "vitest";
 
 const url = process.env.TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
 const run = url ? describe : describe.skip;
 
-run("licences and partners", async () => {
+run("licenses and partners", async () => {
   const { prisma } = await import("../src/db");
   const L = await import("../src/licenses");
   const P = await import("../src/partners");
@@ -39,7 +39,7 @@ run("licences and partners", async () => {
     expect(await plan(A)).toBe("basic");
   });
 
-  it("keeps the best licence and stops a revoked one", async () => {
+  it("keeps the best license and stops a revoked one", async () => {
     const [pro] = await L.createLicenses("staff-test", { tier: "pro", days: null, count: 1 });
     const [max] = await L.createLicenses("staff-test", { tier: "max", days: 10, count: 1 });
     await L.activateLicense(pro!, "u1", A);

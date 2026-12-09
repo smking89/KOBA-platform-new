@@ -27,7 +27,7 @@ export default async function Staff({ searchParams }: { searchParams: Promise<{ 
       {error ? <p role="alert" className="card mb-3 text-sm">{error}</p> : null}
       {saved ? <p className="card mb-3 text-sm">Saved.</p> : null}
       <p className="card mb-3 text-sm">
-        KOBAbot Pro and Max keys: <a href={devUrl("/staff/licenses")} className="font-semibold text-koba-gold hover:text-white">Licence keys</a>
+        KOBAbot Pro and Max keys: <a href={devUrl("/staff/licenses")} className="font-semibold text-koba-gold hover:text-white">License keys</a>
       </p>
       <form className="card mb-4 flex gap-2">
         <input name="q" defaultValue={term} placeholder="App name, app id or owner's Discord id" className="field flex-1" aria-label="Search apps" />

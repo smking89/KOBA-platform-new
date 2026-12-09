@@ -5,9 +5,9 @@ import { Select } from "@/components/Select";
 import { requireDevSession } from "@/lib/dev-session";
 import { createLicensesAction, revokeLicenseAction } from "../actions";
 
-export const metadata = { title: "Licence keys" };
+export const metadata = { title: "License keys" };
 
-/** KOBA staff only (STAFF_USER_IDS): make and revoke KOBAbot Pro/Max licence keys. */
+/** KOBA staff only (STAFF_USER_IDS): make and revoke KOBAbot Pro/Max license keys. */
 export default async function Licenses({ searchParams }: { searchParams: Promise<{ q?: string; error?: string; saved?: string; made?: string }> }) {
   const s = await requireDevSession("/staff/licenses");
   if (!isDevStaff(s.userId)) notFound();
@@ -19,7 +19,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
     take: 100,
   });
   return (
-    <DevShell active="/apps" title="Licence keys" intro="Make KOBAbot Pro or Max keys. Server owners activate a key with /admin license in Discord; it then belongs to their Discord account.">
+    <DevShell active="/apps" title="License keys" intro="Make KOBAbot Pro or Max keys. Server owners activate a key with /admin license in Discord; it then belongs to their Discord account.">
       {error ? <p role="alert" className="card mb-3 text-sm">{error}</p> : null}
       {saved ? <p className="card mb-3 text-sm">Saved.</p> : null}
       {made ? (
