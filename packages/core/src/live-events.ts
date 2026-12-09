@@ -71,7 +71,9 @@ const MONUMENT_LABELS: [RegExp, string][] = [
   [/water.?treatment/i, "Water Treatment Plant"],
   [/train.?yard/i, "Train Yard"],
   [/dome|sphere.?tank/i, "The Dome"],
-  [/satellite|radtown|radar/i, "Satellite Dish"],
+  [/radtown_small|sewer/i, "Sewer Branch"],
+  [/satellite|radar/i, "Satellite Dish"],
+  [/radtown/i, "Radtown"],
   [/junkyard/i, "Junkyard"],
   [/bandit|swamp_c/i, "Bandit Camp"],
   [/compound|outpost/i, "Outpost"],
@@ -153,13 +155,94 @@ export function storedMonuments(raw: unknown): ServerMonument[] {
   return raw.filter((m): m is ServerMonument => !!m && typeof m === "object" && typeof (m as ServerMonument).label === "string" && Number.isFinite((m as ServerMonument).x) && Number.isFinite((m as ServerMonument).z));
 }
 
-/** Asks the server for its monuments and saves them. Returns how many were found. */
-export async function refreshMonuments(serverId: string, send: (command: string) => Promise<string>, now = new Date()): Promise<number> {
-  const output = await send("world.monuments");
-  const found = mapMonuments(parseMonuments(output));
-  if (!found.length) return 0;
-  await prisma.gameServer.update({ where: { id: serverId }, data: { monuments: found as unknown as object[], monumentsAt: now } });
-  return found.length;
+/**
+ * Asks the server for its monuments and saves them: positions from `world.monuments` (when the console has it), and
+ * which monuments spawned from `zones.listmonumentkillzones`. Returns how many of each were found.
+ */
+export async function refreshMonuments(serverId: string, send: (command: string) => Promise<string>, now = new Date()): Promise<{ positions: number; spawned: number }> {
+  const found = mapMonuments(parseMonuments(await send("world.monuments").catch(() => "")));
+  const spawned = parseKillZones(await send("zones.listmonumentkillzones").catch(() => ""));
+  if (!found.length && !spawned.length) return { positions: 0, spawned: 0 };
+  await prisma.gameServer.update({
+    where: { id: serverId },
+    data: { ...(found.length ? { monuments: found as unknown as object[] } : {}), ...(spawned.length ? { spawned: spawned as unknown as object[] } : {}), monumentsAt: now },
+  });
+  return { positions: found.length, spawned: spawned.length };
+}
+
+/**
+ * Exact names for `zones.listmonumentkillzones` ids, in G-Portal's wording where it has one. Checked against koba's
+ * G-Portal test server output (2026-12-09). Numbers on the end (lighthouse_2, gas_station_1_3) are extra copies.
+ */
+const KILLZONE_NAMES: [RegExp, string][] = [
+  [/^harbor_1$/, "Large Harbour"],
+  [/^harbor_2$/, "Small Harbour"],
+  [/^oilrig_1$/, "Large Oil Rig"],
+  [/^oilrig_2$/, "Oil Rig"],
+  [/^underwater_lab/, "Underwater Lab"],
+  [/^desert_military_base_(?:a|1)$/, "Abandoned Military Base A"],
+  [/^desert_military_base_(?:b|2)$/, "Abandoned Military Base B"],
+  [/^desert_military_base_(?:c|3)$/, "Abandoned Military Base C"],
+  [/^desert_military_base_(?:d|4)$/, "Abandoned Military Base D"],
+  [/^arctic_research_base/, "Arctic Research Base"],
+  [/^launch_site/, "Launch Site"],
+  [/^airfield/, "Airfield"],
+  [/^military_tunnel/, "Military Tunnel"],
+  [/^trainyard/, "Train Yard"],
+  [/^water_treatment_plant/, "Water Treatment Plant"],
+  [/^powerplant/, "Power Plant"],
+  [/^junkyard/, "Junkyard"],
+  [/^radtown_small/, "Sewer"],
+  [/^radtown/, "Radtown"],
+  [/^mining_quarry_a/, "Sulfur Quarry"],
+  [/^mining_quarry_b/, "Stone Quarry"],
+  [/^mining_quarry_c/, "HQM Quarry"],
+  [/^sphere_tank/, "Dome"],
+  [/^satellite_dish/, "Satellite Dish"],
+  [/^water_well_([a-e])/, "Water Well $1"],
+  [/^lighthouse/, "Lighthouse"],
+  [/^gas_station/, "Oxum's Gas Station"],
+  [/^supermarket/, "Abandoned Supermarket"],
+  [/^cargoship/, "Cargo Ship"],
+  [/^compound|^outpost/, "Outpost"],
+  [/^bandit|^swamp_c/, "Bandit Camp"],
+  [/^warehouse/, "Mining Outpost"],
+  [/^fishing_village/, "Fishing Village"],
+  [/^stables|^ranch/, "Ranch"],
+  [/^large_barn|^stables_b/, "Large Barn"],
+];
+export type SpawnedMonument = { id: string; label: string };
+
+/**
+ * Reads `zones.listmonumentkillzones`: "Name [launch_site_1] Enabled [True]" per monument. Works on the console log
+ * form too, with its log prefix and line breaks written as \n. Gives names only: this command has no positions.
+ */
+export function parseKillZones(output: string): SpawnedMonument[] {
+  const out: SpawnedMonument[] = [];
+  for (const m of output.matchAll(/Name \[([^\]]+)\]\s*Enabled \[(\w+)\]/gi)) {
+    const id = m[1]!.trim().toLowerCase();
+    let label = "";
+    for (const [re, name] of KILLZONE_NAMES) {
+      const hit = re.exec(id);
+      if (hit) {
+        label = name.replace("$1", (hit[1] ?? "").toUpperCase());
+        break;
+      }
+    }
+    out.push({ id, label: label || monumentLabel(id) });
+  }
+  return out;
+}
+
+/** Spawned monuments as "Name" or "Name ×3", sorted by name. */
+export function spawnedSummary(list: SpawnedMonument[]): string[] {
+  const counts = new Map<string, number>();
+  for (const m of list) counts.set(m.label, (counts.get(m.label) ?? 0) + 1);
+  return [...counts].sort((a, b) => a[0].localeCompare(b[0])).map(([l, n]) => (n > 1 ? `${l} ×${n}` : l));
+}
+
+export function storedSpawned(raw: unknown): SpawnedMonument[] {
+  return Array.isArray(raw) ? raw.filter((m): m is SpawnedMonument => !!m && typeof m === "object" && typeof (m as SpawnedMonument).label === "string") : [];
 }
 
 /** Servers whose monuments are missing or older than a day (a wipe can change the map). */

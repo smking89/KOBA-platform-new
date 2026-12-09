@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { heatPoints, liveEvents, prisma, storedMonuments, worldToMap, type HeatRange } from "@kobabot/core";
+import { heatPoints, liveEvents, prisma, spawnedSummary, storedMonuments, storedSpawned, worldToMap, type HeatRange } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
@@ -37,7 +37,7 @@ export default async function ServerMap({
   await requireGuild(guildId);
   const s = await prisma.gameServer.findFirst({
     where: { id: serverId, guildId },
-    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true },
+    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true, spawned: true },
   });
   if (!s) notFound();
   const range = (RANGES.find((r) => r.id === q.range)?.id ?? "7d") as HeatRange;
@@ -47,6 +47,7 @@ export default async function ServerMap({
   const points = src && tab === "heat" ? await heatPoints(s.id, range, layer) : [];
   const cal = { worldSize: s.mapWorldSize, border: s.mapBorder };
   const events = src && tab === "live" ? await liveEvents(s.id) : [];
+  const spawned = spawnedSummary(storedSpawned(s.spawned));
   const pins = storedMonuments(s.monuments).map(({ label, x, z }) => ({ label, x, z }));
   const SAVED: Record<string, string> = { map: "Map saved. Now line up the grid.", grid: "Grid saved.", event: "Event saved.", deleted: "Event deleted.", monuments: `Found ${q.n ?? "the"} monuments.`, damageoff: "Item damage is off until the server restarts.", damageon: "Item damage is back on." };
   const href = (p: Record<string, string>) => `?${new URLSearchParams({ tab, range, layer, ...p })}`;
@@ -218,6 +219,28 @@ export default async function ServerMap({
             <button className="btn-ghost w-full">Turn it back on</button>
           </form>
         </div>
+      </section>
+      <section className="card mt-4 space-y-3">
+        <h2 className="font-display text-lg font-bold title-shadow">Monuments this wipe</h2>
+        {spawned.length ? (
+          <>
+            <p className="text-sm text-soft">What spawned on your server, read from the console{s.monumentsAt ? ` on ${s.monumentsAt.toISOString().slice(0, 10)}` : ""}. Check it against the monuments you picked in your host panel.</p>
+            <ul className="flex flex-wrap gap-2">
+              {spawned.map((m) => (
+                <li key={m} className="rounded-full border border-line px-3 py-1.5 text-sm text-white">
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-soft">KOBA reads which monuments spawned once your server is connected. After a wipe, press Read monuments now.</p>
+        )}
+        <form action={refreshServerMonuments.bind(null, guildId, s.id)}>
+          <button className="btn-ghost min-h-10">
+            <Icon name="reset" size={18} /> Read monuments now
+          </button>
+        </form>
       </section>
     </>
   );

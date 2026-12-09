@@ -45,7 +45,7 @@ export async function refreshServerMonuments(guildId: string, serverId: string) 
   let result: Record<string, string>;
   try {
     const n = await refreshMonuments(serverId, (cmd) => rcon.send(cmd));
-    result = n ? { saved: "monuments", n: String(n) } : { error: "The server didn't list any monuments. Check that your RCON login is the owner login." };
+    result = n.positions || n.spawned ? { saved: "monuments", n: String(n.positions || n.spawned) } : { error: "The server didn't list any monuments. Check that your RCON login is the owner login." };
   } catch (err) {
     result = { error: `Couldn't reach the server: ${err instanceof Error ? err.message : String(err)}` };
   } finally {

@@ -91,6 +91,8 @@ model GameServer {
   /// Real monument positions from the console's `world.monuments`: [{ name, label, x, y, z }]. Refreshed on connect and each wipe.
   monuments       Json?
   monumentsAt     DateTime?
+  /// Monuments that spawned this wipe, from `zones.listmonumentkillzones` (names, no positions): [{ id, label }].
+  spawned         Json?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

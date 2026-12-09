@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as le from "../src/live-events";
 import { cleanCustomEvent, entityPosition, mapMonuments, monumentLabel, parseBroadcasters, parseEventLine, parseMonuments } from "../src/live-events";
 
 describe("monuments", () => {
@@ -64,5 +65,15 @@ describe("custom events", () => {
     expect(() => cleanCustomEvent({ title: "" }, 3500, now)).toThrow(/name/);
     expect(() => cleanCustomEvent({ title: "x", minutes: 2 }, 3500, now)).toThrow(/5 minutes/);
     expect(() => cleanCustomEvent({ title: "x", startsAt: "2027-06-01T00:00:00Z" }, 3500, now)).toThrow(/30 days/);
+  });
+  it("reads which monuments spawned from zones.listmonumentkillzones (koba's G-Portal paste)", () => {
+    const real = String.raw`12/08/2026 21:40:02:LOG: Name [harbor_1] Enabled [True]\nName [harbor_2] Enabled [True]\nName [oilrig_1] Enabled [True]\nName [oilrig_2] Enabled [True]\nName [underwater_lab] Enabled [True]\nName [desert_military_base_3] Enabled [True]\nName [arctic_research_base_a] Enabled [True]\nName [launch_site_1] Enabled [True]\nName [airfield_1] Enabled [True]\nName [military_tunnel] Enabled [True]\nName [trainyard_1] Enabled [True]\nName [water_treatment_plant_1] Enabled [True]\nName [powerplant_1] Enabled [True]\nName [junkyard_1] Enabled [True]\nName [radtown_small_3] Enabled [True]\nName [mining_quarry_c] Enabled [True]\nName [sphere_tank] Enabled [True]\nName [satellite_dish] Enabled [True]\nName [mining_quarry_b] Enabled [True]\nName [mining_quarry_a] Enabled [True]\nName [water_well_b] Enabled [True]\nName [lighthouse] Enabled [True]\nName [lighthouse_2] Enabled [True]\nName [radtown_1] Enabled [True]\nName [gas_station_1] Enabled [True]\nName [gas_station_1_2] Enabled [True]\nName [gas_station_1_3] Enabled [True]\nName [supermarket_1] Enabled [True]\nName [supermarket_1_2] Enabled [True]\nName [supermarket_1_3] Enabled [True]\nName [cargoshipdynamic2] Enabled [True]\n`;
+    const list = le.parseKillZones(real);
+    expect(list).toHaveLength(31);
+    expect(le.spawnedSummary(list)).toEqual([
+      "Abandoned Military Base C", "Abandoned Supermarket ×3", "Airfield", "Arctic Research Base", "Cargo Ship", "Dome", "HQM Quarry", "Junkyard",
+      "Large Harbour", "Large Oil Rig", "Launch Site", "Lighthouse ×2", "Military Tunnel", "Oil Rig", "Oxum's Gas Station ×3", "Power Plant",
+      "Radtown", "Satellite Dish", "Sewer", "Small Harbour", "Stone Quarry", "Sulfur Quarry", "Train Yard", "Underwater Lab", "Water Treatment Plant", "Water Well B",
+    ]);
   });
 });

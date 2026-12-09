@@ -51,10 +51,13 @@ run("live events", async () => {
   });
 
   it("saves monuments from the console", async () => {
-    const n = await le.refreshMonuments(serverId, async (cmd) => (cmd === "world.monuments" ? "launch_site_1 (100, 0, 200)\nairfield_1 (-300, 0, 50)" : ""));
-    expect(n).toBe(2);
+    const n = await le.refreshMonuments(serverId, async (cmd) =>
+      cmd === "world.monuments" ? "launch_site_1 (100, 0, 200)\nairfield_1 (-300, 0, 50)" : "Name [launch_site_1] Enabled [True]\nName [oilrig_1] Enabled [True]",
+    );
+    expect(n).toEqual({ positions: 2, spawned: 2 });
     const s = await prisma.gameServer.findUnique({ where: { id: serverId } });
     expect(le.storedMonuments(s?.monuments).map((m) => m.label)).toEqual(["Launch Site", "Airfield"]);
-    expect(await le.refreshMonuments(serverId, async () => "Unknown command")).toBe(0);
+    expect(le.storedSpawned(s?.spawned).map((m) => m.label)).toEqual(["Launch Site", "Large Oil Rig"]);
+    expect(await le.refreshMonuments(serverId, async () => "Unknown command")).toEqual({ positions: 0, spawned: 0 });
   });
 });
