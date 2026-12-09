@@ -35,6 +35,8 @@ export function buildPlayerPanel(guildName: string) {
             line("games", "Games", "coin flip, duels and more"),
             line("server", "ORP", "protect your base while you're offline"),
             line("warning", "My strikes", "see strikes and appeal them"),
+            line("lfg", "LFG", "find people to play with"),
+            line("ticket", "Support", "open a private ticket with staff"),
           ].join("\n"),
         ),
     ],
@@ -46,7 +48,8 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "bag"), "Bag", "bag"),
         button(cid("p", "link"), "Link", "link"),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning"), button(cid("lfg", "browse"), "LFG", "lfg")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket")),
     ],
   };
 }

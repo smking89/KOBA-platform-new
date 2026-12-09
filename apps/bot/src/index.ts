@@ -18,6 +18,9 @@ import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUser
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
 import { closeAll, sendCommand } from "./rcon/manager";
 import { ensureGuild } from "./ui";
+import { handleLfgButton, handleLfgModal, startLfgExpiry } from "./panels/lfg";
+import { handleNukeButton, handleNukeModal } from "./panels/nuke";
+import { handleTicketButton, handleTicketModal, handleTicketSelect } from "./panels/tickets";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -40,6 +43,7 @@ client.once(Events.ClientReady, async (c) => {
   startLiveEvents();
   startServerSensor();
   startStaffLoop(c);
+  startLfgExpiry(c);
 });
 
 // Staff clock-in counts a Discord voice channel as being present.
@@ -108,6 +112,9 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "su") return handleSetupButton(i, parts);
     if (parts[0] === "g") return handleGamesButton(i, parts);
     if (parts[0] === "a") return handleArcadeButton(i, parts);
+    if (parts[0] === "lfg") return handleLfgButton(i, parts);
+    if (parts[0] === "tk") return handleTicketButton(i, parts);
+    if (parts[0] === "nk") return handleNukeButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
@@ -119,6 +126,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "su") return handleSetupSelect(i);
     if (parts[0] === "g") return handleGamesSelect(i, parts);
     if (parts[0] === "a") return handleArcadeSelect(i, parts);
+    if (parts[0] === "tk") return handleTicketSelect(i);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);
@@ -126,6 +134,9 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "sh") return handleShiftModal(i, parts);
     if (parts[0] === "g") return handleGamesModal(i, parts);
     if (parts[0] === "a") return handleArcadeModal(i, parts);
+    if (parts[0] === "lfg") return handleLfgModal(i, parts);
+    if (parts[0] === "tk") return handleTicketModal(i, parts);
+    if (parts[0] === "nk") return handleNukeModal(i, parts);
   }
 });
 

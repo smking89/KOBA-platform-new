@@ -58,6 +58,12 @@ export async function getTextChannels(guildId: string): Promise<DiscordChannel[]
   return channels.filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position);
 }
 
+/** Channel categories, in sidebar order. */
+export async function getCategories(guildId: string): Promise<DiscordChannel[]> {
+  const channels = (await botGet<DiscordChannel[]>(`/guilds/${guildId}/channels`)) ?? [];
+  return channels.filter((c) => c.type === 4).sort((a, b) => a.position - b.position);
+}
+
 export function inviteUrl(guildId?: string) {
   const params = new URLSearchParams({
     client_id: process.env.DISCORD_CLIENT_ID ?? "",
