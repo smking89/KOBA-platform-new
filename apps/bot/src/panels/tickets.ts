@@ -217,9 +217,9 @@ export async function handleTicketModal(i: ModalSubmitInteraction, parts: string
 /** /ticket open. */
 export const supportCommand = (i: ChatInputCommandInteraction) => startTicket(i);
 
-/** /ticket close | add | remove, used inside a ticket channel. */
-export async function ticketCommand(i: ChatInputCommandInteraction) {
-  const sub = i.options.getSubcommand();
+/** /ticket close, and /staff ticket-add | ticket-remove, used inside a ticket channel. */
+export async function ticketCommand(i: ChatInputCommandInteraction, action?: "add" | "remove") {
+  const sub = action ?? i.options.getSubcommand();
   const t = await ticketHere(i);
   const staff = await isStaff(i.guildId!, i.member, i.memberPermissions);
   if (sub === "close") {

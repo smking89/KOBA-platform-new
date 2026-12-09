@@ -109,9 +109,7 @@ export const commandData = [
     .setName("ticket")
     .setDescription("Support tickets")
     .addSubcommand((s) => s.setName("open").setDescription("Open a private ticket with staff"))
-    .addSubcommand((s) => s.setName("close").setDescription("Close this ticket (inside a ticket)"))
-    .addSubcommand((s) => s.setName("add").setDescription("Staff: let someone see this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true)))
-    .addSubcommand((s) => s.setName("remove").setDescription("Staff: remove someone from this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true))),
+    .addSubcommand((s) => s.setName("close").setDescription("Close this ticket (inside a ticket)")),
 
   new SlashCommandBuilder().setName("roles").setDescription("Pick roles for yourself: pings, platform, region and more"),
 
@@ -152,7 +150,9 @@ export const commandData = [
         .addUserOption((o) => o.setName("user").setDescription("Discord member"))
         .addStringOption((o) => o.setName("gamertag").setDescription("Or their gamertag").setMaxLength(32)),
     )
-    .addSubcommand((s) => s.setName("blacklist").setDescription("Players banned by the 3-strike rule")),
+    .addSubcommand((s) => s.setName("blacklist").setDescription("Players banned by the 3-strike rule"))
+    .addSubcommand((s) => s.setName("ticket-add").setDescription("Let someone see this ticket (inside a ticket)").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true)))
+    .addSubcommand((s) => s.setName("ticket-remove").setDescription("Remove someone from this ticket (inside a ticket)").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true))),
 
   // ── Admins ──
   new SlashCommandBuilder()
@@ -334,6 +334,9 @@ async function staffCommand(i: ChatInputCommandInteraction) {
       e.addFields({ name: `Active strikes (${strikes.length})`, value: strikes.length ? strikes.map(strikeLine).join("\n").slice(0, 1024) : "None" });
       return void (await i.reply({ embeds: [e], ...PRIVATE, allowedMentions: { parse: [] } }));
     }
+    case "ticket-add":
+    case "ticket-remove":
+      return void (await ticketCommand(i, sub === "ticket-add" ? "add" : "remove"));
     case "blacklist": {
       const now = new Date();
       const rows = await prisma.strike.findMany({ where: { guildId, level: 3, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, orderBy: { createdAt: "desc" }, take: 50 });
