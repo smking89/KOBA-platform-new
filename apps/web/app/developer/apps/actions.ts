@@ -96,7 +96,7 @@ export async function requestGrantAction(appId: string, fd: FormData) {
 export async function createWebhookAction(appId: string, _prev: SecretState, fd: FormData): Promise<SecretState> {
   const s = await requireDevSession(`/apps/${appId}`);
   try {
-    const { secret } = await createWebhook(s.userId, appId, { url: fd.get("url"), events: fd.getAll("events") });
+    const { secret } = await createWebhook(s.userId, appId, { url: fd.get("url"), events: fd.getAll("events"), follow: fd.get("follow") });
     revalidatePath(appPath(appId));
     return { secret, note: "Signing secret for this webhook. Copy it now; you'll need it to check signatures." };
   } catch (e) {

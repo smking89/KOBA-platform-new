@@ -280,7 +280,9 @@ Players see it on the server's page under [KOBA Maps servers](/maps/servers) whi
 - **Wipe post**: turn it on under **Messages > Wipes > New wipe** and pick a channel. It posts the seed, size, the monuments that spawned and KOBA's drawing of the map with them marked. It goes out once the monuments are read, or after 30 minutes with what KOBA has.
 - **This wipe** on your public server page shows when it wiped, the seed and size, the monument list and a **Synced 2m ago** badge (the last time KOBA read your console).
 
-The first save KOBA sees is only a starting point, so nothing is posted until the next wipe. KOBA's map is its own drawing from the seed, so it is approximate.`,
+The first save KOBA sees is only a starting point, so nothing is posted until the next wipe. KOBA's map is its own drawing from the seed, so it is approximate.
+
+Want wipes from other servers too, or on your website? KOBA's [Wipe Alerts]({dev}/official/wipe-alerts) app follows any KOBA server and posts its wipes in any Discord channel, or sends them to your site.`,
       },
       {
         slug: "map-builder",
@@ -361,8 +363,10 @@ KOBA's free [log parser generator](/tools/parser) and [terrain editor](/tools/te
         slug: "developers",
         title: "For developers",
         summary: "APIs, webhooks, Login with KOBA and SDKs live on KOBA Developers.",
-        keywords: "api developer sdk webhook oauth",
-        body: `Building a bot or website? Everything is on [KOBA Developers]({dev}/): free API keys, the [API reference]({dev}/reference) with Try it, [webhooks]({dev}/webhooks), [Login with KOBA]({dev}/oauth) and [JavaScript and Python SDKs]({dev}/sdks).`,
+        keywords: "api developer sdk webhook oauth official apps widget embed iframe live map wipe alerts rankings leaderboard",
+        body: `Building a bot or website? Everything is on [KOBA Developers]({dev}/): free API keys, the [API reference]({dev}/reference) with Try it, [webhooks]({dev}/webhooks), [Login with KOBA]({dev}/oauth) and [JavaScript and Python SDKs]({dev}/sdks).
+
+No coding needed for KOBA's [official apps]({dev}/official): the **Live Map** widget (your map, this wipe's monuments and live events on any site), **Wipe Alerts** (wipes posted to any Discord channel) and the **Rankings** widget (top players, clans or servers). Pick your options, copy one line and paste it on your site.`,
       },
     ],
   },

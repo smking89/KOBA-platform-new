@@ -41,10 +41,13 @@ export const WEBHOOK_EVENTS: { id: WebhookEvent; label: string; live: boolean; s
   { id: "market.order", label: "One of your marketplace kits was paid for (goes to the seller's own apps)", live: true, sample: { orderId: "ord_1", listingId: "lst_1", gamertag: "Kova_US", amountCents: 499, currency: "usd" } },
   { id: "rank.change", label: "A player's KOBA Score changed", live: false, sample: { gamertag: "Kova_US", points: 18, score: 1218, tier: "Gold II" } },
   { id: "stream.live", label: "A linked streamer went live", live: false, sample: { platform: "twitch", channel: "kova_tv", title: "Wipe day!" } },
-  { id: "server.wipe", label: "A server wiped", live: false, sample: { serverId: "srv_1", seed: 1203214132, size: 4000 } },
+  { id: "server.wipe", label: "A server wiped (public: follow any KOBA server, no approval needed)", live: true, sample: { serverId: "srv_1", serverName: "KOBA EU 2x", seed: 1203214132, size: 4000, wipedAt: "2026-12-08T18:00:00.000Z", monuments: ["Launch Site", "Oil Rig", "Airfield"], mapImageUrl: "https://koba.games/api/maps/wipe/cmwipe1", mapLink: "https://koba.games/maps?seed=1203214132&size=4000" } },
   { id: "giveaway.end", label: "A giveaway ended", live: false, sample: { giveawayId: "gw_1", winners: ["Kova_US"] } },
   { id: "ping", label: "Test event from the portal", live: true, sample: { hello: "from KOBA" } },
 ];
+
+/** Events anyone can follow for a server (Webhook.guildIds). Everything else needs the owner's "events" approval. */
+export const PUBLIC_EVENTS: WebhookEvent[] = ["server.wipe"];
 
 export const RATE_LIMITS = {
   /** Requests a minute per app. */
@@ -91,6 +94,11 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     ],
   },
   {
+    id: "maps-server", group: "Maps", method: "GET", path: "/v1/maps/servers/{serverId}", scope: "maps:read",
+    summary: "A KOBA server's map for live map widgets: picture URL and calibration, real monument positions, live events (cargo, heli, oil rig…) and this wipe with a \"synced\" time.",
+    params: [{ name: "serverId", in: "path", type: "string", required: true, hint: "Game server id (from /v1/servers/{guildId})" }],
+  },
+  {
     id: "items", group: "Catalog", method: "GET", path: "/v1/items", scope: "catalog:read",
     summary: "Console items with shortnames, categories and picture URLs.",
     params: [
@@ -114,8 +122,12 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     id: "rankings", group: "Rankings", method: "GET", path: "/v1/rankings", scope: "rankings:read",
-    summary: "The global KOBA Score leaderboard.",
-    params: [{ name: "limit", in: "query", type: "number", hint: "1 to 100", example: "10" }],
+    summary: "KOBA leaderboards: players by KOBA Score (default), clans (members' scores added up) or servers (KOBA's server rating).",
+    params: [
+      { name: "type", in: "query", type: "string", hint: "players, clans or servers", example: "players" },
+      { name: "limit", in: "query", type: "number", hint: "1 to 100", example: "10" },
+      { name: "region", in: "query", type: "string", hint: "Clans only: na, eu, oce or asia-sa", example: "" },
+    ],
   },
   {
     id: "ranking-player", group: "Rankings", method: "GET", path: "/v1/rankings/{gamertag}", scope: "rankings:read",
@@ -136,6 +148,14 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     id: "servers", group: "Servers", method: "GET", path: "/v1/servers/{guildId}", scope: "servers:read",
     summary: "Public info for a Discord server running KOBAbot and its game servers.",
     params: [{ name: "guildId", in: "path", type: "string", required: true, hint: "Discord server id", example: "999" }],
+  },
+  {
+    id: "servers-wipes", group: "Servers", method: "GET", path: "/v1/servers/{guildId}/wipes", scope: "servers:read",
+    summary: "Each game server's current wipe (seed, size, monuments that spawned, when KOBA last synced) and recent wipes. For live wipe pushes, use the server.wipe webhook.",
+    params: [
+      { name: "guildId", in: "path", type: "string", required: true, hint: "Discord server id", example: "999" },
+      { name: "history", in: "query", type: "number", hint: "Past wipes per game server, 0 to 20", example: "5" },
+    ],
   },
   {
     id: "servers-announce", group: "Servers", method: "POST", path: "/v1/servers/{guildId}/announcements", scope: "servers:write",

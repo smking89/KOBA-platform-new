@@ -174,7 +174,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
             {hooks.map((h) => (
               <li key={h.id} className="space-y-1.5 py-2.5">
                 <code className="block break-all text-white">{h.url}</code>
-                <p className="flex flex-wrap gap-1">{h.events.map((e) => <Pill key={e}>{e}</Pill>)}</p>
+                <p className="flex flex-wrap gap-1">{h.events.map((e) => <Pill key={e}>{e}</Pill>)}{h.guildIds.length ? <Pill tone="gold">follows {h.guildIds.length} server{h.guildIds.length === 1 ? "" : "s"}</Pill> : null}</p>
                 {!locked ? (
                   <div className="flex flex-wrap gap-2">
                     <form action={testWebhookAction.bind(null, appId, h.id)}>
@@ -190,8 +190,11 @@ export default async function AppPage({ params, searchParams }: { params: Promis
           </ul>
           {!locked ? (
             <SecretForm action={createWebhookAction.bind(null, appId)} submit="Add webhook" className="border-t border-line pt-3">
-              <Field label="HTTPS URL">
+              <Field label="HTTPS URL" hint="A Discord channel webhook link gets a ready-made Discord message instead of JSON.">
                 <input name="url" type="url" required placeholder="https://your.site/koba-hook" className="field" />
+              </Field>
+              <Field label="Servers to follow for wipes (optional)" hint="Discord server ids, separated by commas. Wipes are public, so these need no approval.">
+                <input name="follow" placeholder="123456789012345678, …" className="field" />
               </Field>
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {WEBHOOK_EVENTS.filter((e) => e.id !== "ping").map((e) => (

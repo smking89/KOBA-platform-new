@@ -13,6 +13,7 @@ export const DEV_NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/webhooks", label: "Webhooks", icon: "webhook" },
   { href: "/oauth", label: "Login with KOBA", icon: "lock" },
   { href: "/sdks", label: "SDKs", icon: "terminal" },
+  { href: "/official", label: "Official apps", icon: "verified" },
   { href: "/apps", label: "Your apps", icon: "key" },
 ];
 

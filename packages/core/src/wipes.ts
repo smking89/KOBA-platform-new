@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { notify } from "./messages";
 import { type SpawnedMonument, spawnedSummary, storedSpawned } from "./live-events";
+import { emitEvent } from "./developer";
 
 /**
  * Wipe sync. serverinfo's SaveCreatedTime changes when a server wipes. KOBA records the wipe, the next monument
@@ -87,6 +88,18 @@ export async function announceDueWipes(now = new Date()) {
       },
       { serverIds: [w.server.id], wipeMapUrl: w.seed && w.worldSize ? wipeMapUrl(w.id) : null },
     ).catch(() => null);
+    // Wipe Alerts: apps and Discord webhooks following this server get the same news (never throws).
+    const wipedAt = parseSaveCreated(w.saveCreated);
+    await emitEvent(w.server.guildId, "server.wipe", {
+      serverId: w.server.id,
+      serverName: w.server.name,
+      seed: w.seed,
+      size: w.worldSize,
+      wipedAt: (wipedAt ?? w.detectedAt).toISOString(),
+      monuments: summary,
+      mapImageUrl: w.seed && w.worldSize ? wipeMapUrl(w.id) : null,
+      mapLink: wipeMapLink(w.seed, w.worldSize, w.server.id) || null,
+    });
     sent++;
   }
   return sent;

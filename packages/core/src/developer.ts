@@ -6,7 +6,7 @@ import { prisma } from "./db";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { UserError } from "./errors";
 import { effectivePlan, hasPaidPlan } from "./map-mark";
-import { API_SCOPES, OAUTH_SCOPES, OWNER_SCOPES, RATE_LIMITS, WEBHOOK_EVENTS, type ApiScope, type WebhookEvent } from "./developer-catalog";
+import { API_SCOPES, OAUTH_SCOPES, OWNER_SCOPES, PUBLIC_EVENTS, RATE_LIMITS, WEBHOOK_EVENTS, type ApiScope, type WebhookEvent } from "./developer-catalog";
 
 /*
  * developer.koba.games: apps, API keys, owner grants, webhooks, "Login with KOBA", usage and staff controls.
@@ -277,15 +277,36 @@ export function cleanEvents(raw: unknown): WebhookEvent[] {
   return ok;
 }
 
-/** Adds a webhook and returns its signing secret once. */
-export async function createWebhook(ownerId: string, appId: string, input: { url: unknown; events: unknown }) {
+export const MAX_FOLLOWED_SERVERS = 25;
+
+/**
+ * Discord server ids a webhook follows for public events (wipes). Accepts an array or text with commas, spaces or
+ * new lines. Only servers running KOBAbot with at least one game server count.
+ */
+export async function cleanFollow(raw: unknown): Promise<string[]> {
+  const parts = (Array.isArray(raw) ? raw.map(String) : String(raw ?? "").split(/[\s,]+/)).map((s) => s.trim()).filter(Boolean);
+  const ids = [...new Set(parts)];
+  if (!ids.length) return [];
+  if (ids.some((id) => !/^\d{5,25}$/.test(id))) throw new UserError("follow", "Servers to follow must be Discord server ids (numbers).");
+  if (ids.length > MAX_FOLLOWED_SERVERS) throw new UserError("follow", `A webhook can follow up to ${MAX_FOLLOWED_SERVERS} servers.`);
+  const found = await prisma.guild.findMany({ where: { id: { in: ids }, servers: { some: { enabled: true } } }, select: { id: true } });
+  const known = new Set(found.map((g) => g.id));
+  const missing = ids.filter((id) => !known.has(id));
+  if (missing.length) throw new UserError("follow", `No server running KOBAbot has the id ${missing[0]}.`);
+  return ids;
+}
+
+/** Adds a webhook and returns its signing secret once. `follow` = Discord servers to get public events (wipes) from. */
+export async function createWebhook(ownerId: string, appId: string, input: { url: unknown; events: unknown; follow?: unknown }) {
   await ownedApp(ownerId, appId, { forChange: true });
   if ((await prisma.webhook.count({ where: { appId } })) >= MAX_WEBHOOKS_PER_APP) throw new UserError("limit", `An app can have up to ${MAX_WEBHOOKS_PER_APP} webhooks.`);
   const url = cleanUrl(input.url, "Webhook URL");
   if (!url) throw new UserError("url", "Add the URL KOBA should send events to.");
+  const events = cleanEvents(input.events);
+  const guildIds = await cleanFollow(input.follow);
   const secret = token("whsec_", 24);
-  const hook = await prisma.webhook.create({ data: { appId, url, events: cleanEvents(input.events), secretEnc: encryptSecret(secret) } });
-  await devAudit(ownerId, "webhook.create", appId, { webhookId: hook.id, events: hook.events });
+  const hook = await prisma.webhook.create({ data: { appId, url, events, guildIds, secretEnc: encryptSecret(secret) } });
+  await devAudit(ownerId, "webhook.create", appId, { webhookId: hook.id, events: hook.events, guildIds });
   return { hook, secret };
 }
 
@@ -313,8 +334,11 @@ function payloadFor(event: WebhookEvent, guildId: string | null, data: Record<st
  */
 export async function emitEvent(guildId: string, event: WebhookEvent, data: Record<string, unknown>) {
   try {
+    const approved = { app: { status: "active", grants: { some: { guildId, status: "approved", scopes: { has: "events" } } } } } satisfies Prisma.WebhookWhereInput;
+    // Public events (wipes) also go to webhooks that follow this server; the facts are on its public page anyway.
+    const following = { guildIds: { has: guildId }, app: { status: "active" } } satisfies Prisma.WebhookWhereInput;
     const hooks = await prisma.webhook.findMany({
-      where: { active: true, events: { has: event }, app: { status: "active", grants: { some: { guildId, status: "approved", scopes: { has: "events" } } } } },
+      where: { active: true, events: { has: event }, OR: PUBLIC_EVENTS.includes(event) ? [approved, following] : [approved] },
       select: { id: true },
     });
     if (!hooks.length) return 0;
@@ -392,7 +416,8 @@ export async function deliverWebhooks(opts: { limit?: number; fetcher?: typeof f
       await prisma.webhookDelivery.update({ where: { id: d.id }, data: { status: "failed", lastError: "Webhook off or app suspended" } });
       continue;
     }
-    const body = JSON.stringify(d.payload);
+    const discord = isDiscordWebhook(d.webhook.url);
+    const body = JSON.stringify(discord ? discordBody(d.event, d.payload as unknown as WebhookPayload) : d.payload);
     let code: number | null = null;
     let error: string | null = null;
     try {
@@ -422,6 +447,65 @@ export async function deliverWebhooks(opts: { limit?: number; fetcher?: typeof f
     }
   }
   return sent;
+}
+
+// ---------------------------------------------------------------- Discord webhooks
+
+/** A Discord channel webhook (Server Settings > Integrations > Webhooks). KOBA sends it a ready-made message instead of raw JSON. */
+export function isDiscordWebhook(url: string) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /^(?:(?:ptb|canary)\.)?discord(?:app)?\.com$/.test(u.hostname) && /^\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+\/?$/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
+type WebhookPayload = { id: string; type: string; guildId: string | null; createdAt: string; data: Record<string, unknown> };
+
+const KOBA_RED = 0xe8343b;
+const str = (v: unknown, max = 1000) => (v == null || v === "" ? null : String(v).slice(0, max));
+
+/**
+ * The Discord message for an event: an embed with KOBA's name and flame. Wipes get the map picture and monuments;
+ * other events list their fields. Mentions are switched off so a payload can never ping @everyone.
+ */
+export function discordBody(event: string, p: WebhookPayload, base = process.env.WEB_URL) {
+  const root = (base ?? "").replace(/\/$/, "");
+  const d = p.data ?? {};
+  const label = WEBHOOK_EVENTS.find((e) => e.id === event)?.label ?? event;
+  const embed: Record<string, unknown> = { color: KOBA_RED, timestamp: p.createdAt, footer: { text: "KOBA Wipe Alerts · koba.games" } };
+  if (event === "server.wipe") {
+    const name = str(d.serverName, 200) ?? "A KOBA server";
+    embed.title = `${name} just wiped`;
+    const link = str(d.mapLink, 500);
+    if (link?.startsWith("https://")) embed.url = link;
+    const monuments = Array.isArray(d.monuments) ? d.monuments.map(String) : [];
+    embed.description = monuments.length ? `**Monuments this wipe (${monuments.length})**\n${monuments.join(", ").slice(0, 1500)}` : "KOBA will list the monuments once it reads them from the server.";
+    embed.fields = [
+      { name: "Seed", value: str(d.seed, 20) ?? "unknown", inline: true },
+      { name: "Size", value: str(d.size, 20) ?? "unknown", inline: true },
+    ];
+    const img = str(d.mapImageUrl, 500);
+    if (img?.startsWith("https://")) embed.image = { url: img };
+  } else if (event === "ping") {
+    embed.title = "KOBA test message";
+    embed.description = "Your webhook works. Wipes will show up here like this.";
+    embed.footer = { text: "KOBA · koba.games" };
+  } else {
+    embed.title = label;
+    embed.fields = Object.entries(d)
+      .filter(([, v]) => v != null && typeof v !== "object")
+      .slice(0, 10)
+      .map(([k, v]) => ({ name: k.slice(0, 60), value: String(v).slice(0, 200), inline: true }));
+    embed.footer = { text: "KOBA · koba.games" };
+  }
+  return {
+    username: "KOBA",
+    ...(root.startsWith("https://") ? { avatar_url: `${root}/flame.png` } : {}),
+    embeds: [embed],
+    allowed_mentions: { parse: [] },
+  };
 }
 
 /** Deliveries older than 30 days are deleted. */
