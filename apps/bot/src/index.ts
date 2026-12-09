@@ -26,6 +26,7 @@ import { handleTicketButton, handleTicketModal, handleTicketSelect } from "./pan
 import { handlePassButton } from "./panels/pass";
 import { handleNetworkButton, handleNetworkModal } from "./panels/network";
 import { handlePartnerButton, handlePartnerModal, startBusinessLoop } from "./panels/business";
+import { setCommandIds } from "./command-ids";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -81,7 +82,8 @@ async function registerCommands(c: Client<true>) {
     );
   }
   try {
-    const saved = (await rest.put(Routes.applicationCommands(appId), { body: commandData })) as { name: string }[];
+    const saved = (await rest.put(Routes.applicationCommands(appId), { body: commandData })) as { id: string; name: string }[];
+    setCommandIds(saved);
     console.log(`[commands] registered ${saved.length} slash commands: ${saved.map((x) => "/" + x.name).join(" ")}`);
   } catch (err) {
     console.error("[commands] could not register slash commands:", err);

@@ -3,7 +3,7 @@ import { prisma } from "./db";
 import { UserError } from "./errors";
 
 /**
- * KOBAbot licence keys. KOBA staff make them (Pro or Max, for N days or lifetime). A key belongs to
+ * KOBAbot license keys. KOBA staff make them (Pro or Max, for N days or lifetime). A key belongs to
  * the Discord account that activates it, gives its plan to one server at a time, can be moved to
  * another server, released, or handed to another account.
  */
@@ -31,7 +31,7 @@ export async function createLicenses(staffId: string, input: { tier: string; day
   return keys;
 }
 
-/** Sets a server's plan from the best active licence on it, or back to Basic when none is left. */
+/** Sets a server's plan from the best active license on it, or back to Basic when none is left. */
 export async function syncGuildPlan(guildId: string, now = new Date()) {
   const ls = (await prisma.license.findMany({ where: { guildId } })).filter((l) => licenseActive(l, now));
   const best = ls.sort((a, b) => RANK[b.tier as "pro"] - RANK[a.tier as "pro"] || (a.expiresAt ? 0 : -1) - (b.expiresAt ? 0 : -1))[0];
@@ -42,7 +42,7 @@ export async function syncGuildPlan(guildId: string, now = new Date()) {
 
 async function ownedKey(key: string, userId: string) {
   const l = await prisma.license.findUnique({ where: { key: cleanLicenseKey(key) } });
-  if (!l || l.revokedAt) throw new UserError("key", "That licence key isn't valid.");
+  if (!l || l.revokedAt) throw new UserError("key", "That license key isn't valid.");
   if (l.ownerId && l.ownerId !== userId) throw new UserError("owner", "That key belongs to another Discord account.");
   return l;
 }
@@ -50,8 +50,8 @@ async function ownedKey(key: string, userId: string) {
 /** Activates a key on a server (the caller must own the server). Also moves an already-used key here. */
 export async function activateLicense(key: string, userId: string, guildId: string, now = new Date()) {
   const l = await ownedKey(key, userId);
-  if (!licenseActive(l, now)) throw new UserError("expired", "That licence has run out.");
-  if (l.guildId === guildId) throw new UserError("same", "That licence is already on this server.");
+  if (!licenseActive(l, now)) throw new UserError("expired", "That license has run out.");
+  if (l.guildId === guildId) throw new UserError("same", "That license is already on this server.");
   const first = !l.ownerId;
   const moved = await prisma.license.updateMany({
     where: { id: l.id, ownerId: l.ownerId, guildId: l.guildId },
@@ -66,7 +66,7 @@ export async function activateLicense(key: string, userId: string, guildId: stri
 /** Takes a key off its server; the key stays with the account. */
 export async function releaseLicense(key: string, userId: string) {
   const l = await ownedKey(key, userId);
-  if (!l.ownerId || !l.guildId) throw new UserError("free", "That licence isn't on a server.");
+  if (!l.ownerId || !l.guildId) throw new UserError("free", "That license isn't on a server.");
   await prisma.license.update({ where: { id: l.id }, data: { guildId: null } });
   await syncGuildPlan(l.guildId);
   return l;
@@ -95,7 +95,7 @@ export async function revokeLicense(key: string) {
   return l;
 }
 
-/** Drops servers back to Basic when their licence runs out. Run every few minutes. */
+/** Drops servers back to Basic when their license runs out. Run every few minutes. */
 export async function expireLicenses(now = new Date()) {
   const due = await prisma.license.findMany({ where: { guildId: { not: null }, revokedAt: null, expiresAt: { lte: now } }, take: 200 });
   for (const g of new Set(due.map((l) => l.guildId!))) await syncGuildPlan(g, now);
