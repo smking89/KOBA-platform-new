@@ -27,6 +27,7 @@ run("pulse", async () => {
     await prisma.pulseOverride.deleteMany({ where: { staffId: "pl-staff" } });
     await prisma.kobaCoinWallet.deleteMany({ where: { userId: { startsWith: "pl-" } } });
     await prisma.verifiedAccount.deleteMany({ where: { userId: { startsWith: "pl-" } } });
+    await prisma.verificationOverride.deleteMany({ where: { userId: { startsWith: "pl-" } } });
 
     await prisma.guild.create({ data: { id: G, name: "Pulse test" } });
     const server = await prisma.gameServer.create({ data: { guildId: G, name: "Main", host: "h", rconPort: 1, rconPasswordEnc: "x" } });
@@ -112,8 +113,8 @@ run("pulse", async () => {
     await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/Verified accounts can stack up to 10/);
     expect(await coins.kobaCoinBalance("pl-other")).toBe(pulse.BOOST_COST_COINS - 1); // the refused one cost nothing
 
-    await expect(accounts.setAccountVerified("pl-me", "pl-me", true)).rejects.toThrow(/staff/);
-    await accounts.setAccountVerified("pl-staff", "pl-me", true, "test");
+    await expect(accounts.setVerificationOverride("pl-me", "pl-me", true)).rejects.toThrow(/staff/);
+    await accounts.setVerificationOverride("pl-staff", "pl-me", true, "test");
     await coins.grantKobaCoins("pl-staff", "pl-me", pulse.BOOST_COST_COINS * 11, "test");
     let last;
     for (let i = 0; i < 10; i++) last = await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now });

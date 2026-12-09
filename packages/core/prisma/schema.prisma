@@ -1432,12 +1432,54 @@ model KobaCoinEntry {
 }
 
 /// A verified KOBA account. Verified accounts get stronger KOBA Boosts (+5% each, up to 10 stacked) than
-/// unverified ones (+2.5% each, up to 3). Set by KOBA staff for now; Xbox sign-in can verify later.
+/// unverified ones (+2.5% each, up to 3). Kept up to date by recheckVerifiedAccounts, so it can be lost.
 model VerifiedAccount {
   /// Discord user id.
   userId     String   @id
-  /// How they were verified: staff | xbox.
+  /// How they were verified: auto (met the rule) | staff (staff override).
   method     String
   staffId    String?
   verifiedAt DateTime @default(now())
+}
+
+/// Staff override for one account: verified true or false whatever the rule says. Delete it to go back to the rule.
+model VerificationOverride {
+  userId    String   @id
+  verified  Boolean
+  staffId   String
+  note      String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+/// The verification rule's numbers, set by KOBA staff (id "global").
+model VerificationConfig {
+  id              String   @id @default("global")
+  /// Followers needed on each counted platform.
+  minFollowers    Int
+  /// How many linked platforms must each have minFollowers.
+  minPlatforms    Int
+  /// KOBA marketplace sales needed in the last 30 days.
+  minMonthlySales Int
+  /// Average KOBA rating needed (1 to 5 stars).
+  minRating       Float
+  updatedBy       String
+  updatedAt       DateTime @updatedAt
+}
+
+/// A social account the player linked by signing in (OAuth), never typed in. Follower counts come from the
+/// platform and are refreshed regularly.
+model LinkedSocialAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  /// twitch | kick | youtube | tiktok | x | instagram ...
+  platform       String
+  /// The account's id on that platform.
+  platformUserId String
+  handle         String
+  followers      Int      @default(0)
+  checkedAt      DateTime @default(now())
+  linkedAt       DateTime @default(now())
+
+  @@unique([platform, platformUserId])
+  @@unique([userId, platform])
 }

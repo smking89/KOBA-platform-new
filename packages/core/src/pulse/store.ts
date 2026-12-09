@@ -19,7 +19,10 @@ export const BOOST_RULES = {
   unverified: { percent: 2.5, maxStack: 3 },
   verified: { percent: 5, maxStack: 10 },
 } as const;
-/** What one 10-minute boost costs in KOBA coins (koba: coins pay for ads and boosts). Placeholder until koba sets it. */
+/**
+ * What one 10-minute boost costs in KOBA coins. Only KOBA sells boosts (koba): server owners never sell or price them,
+ * so the price is a platform setting, not a per-server one. Placeholder until koba sets it.
+ */
 export const BOOST_COST_COINS = Number(process.env.PULSE_BOOST_COST_COINS) || 100;
 
 const ENTITY_KEY = /^(server|listing|clan|player|stream|creator|drop|program|campaign):[A-Za-z0-9_-]{1,64}$/;
