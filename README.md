@@ -112,6 +112,8 @@ Every attempt goes to `UploadLog`, and refused ones also go to the server's audi
 
 ## Games (`/play`)
 
+`/play` opens the Games panel, and every game, solo or multiplayer, starts from its buttons. There are no per-game commands.
+
 Virtual currency only. Owners set currencies, min/max bet, cooldown, allowed channels, a 24-hour loss limit and a house edge (0 to 20%, taken from winnings only) per game in the dashboard.
 
 | Game | How it pays | Paid back before the edge |

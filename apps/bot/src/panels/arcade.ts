@@ -8,7 +8,6 @@ import {
   TextInputStyle,
   type ButtonBuilder,
   type ButtonInteraction,
-  type ChatInputCommandInteraction,
   type Client,
   type MessageComponentInteraction,
   type ModalSubmitInteraction,
@@ -99,7 +98,8 @@ import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
 export const ARCADE_GAMES = ["crash", "mines", "scratch", "tower", "minefield", "defuse", "range", "lootbox", "itemspin", "ticket", "lastcard", "jackpot", "raffle", "heist", "trivia"] as const;
 export type ArcadeGame = (typeof ARCADE_GAMES)[number];
 export const isArcade = (g: string | undefined): g is ArcadeGame => (ARCADE_GAMES as readonly string[]).includes(g ?? "");
-const GROUP = new Set(["jackpot", "raffle", "heist", "trivia"]);
+export const GROUP_GAMES = ["jackpot", "raffle", "heist", "trivia"] as const satisfies readonly ArcadeGame[];
+const GROUP = new Set<string>(GROUP_GAMES);
 
 export const ARCADE_NAMES: Record<ArcadeGame, string> = {
   crash: "Crash",
@@ -675,26 +675,14 @@ export async function handleArcadeModal(i: ModalSubmitInteraction, parts: string
 }
 
 /** The Games panel's list of every arcade game. */
+/** The list of solo games that don't have their own button on the Games panel. */
 export function arcadeMenu() {
   return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId(cid("a", "pick"))
-      .setPlaceholder("More games")
-      .addOptions(ARCADE_GAMES.map((g) => ({ label: ARCADE_NAMES[g], value: g, description: ARCADE_BLURBS[g] }))),
+      .setPlaceholder("More solo games")
+      .addOptions(ARCADE_GAMES.filter((g) => !GROUP.has(g)).map((g) => ({ label: ARCADE_NAMES[g], value: g, description: ARCADE_BLURBS[g] }))),
   );
-}
-
-/** /play game: opens any game by name. */
-export async function playArcadeCommand(i: ChatInputCommandInteraction) {
-  const game = i.options.getString("name", true);
-  if (!isArcade(game)) throw new UserError("bad_game", "Pick a game from the list.");
-  const { rules, currencies } = await playable(i.guildId!, game);
-  if (game === "itemspin") {
-    if (currencies.length === 1) return void (await i.reply({ ...itemSpinIntro(currencies[0]!, rules.minBet), ...PRIVATE }));
-    return void (await i.reply({ ...picker(game, currencies, `Each spin costs ${formatAmount(rules.minBet)}. What do you pay with?`), ...PRIVATE }));
-  }
-  if (currencies.length === 1) return void (await i.showModal(betModal(game, currencies[0]!, rules.minBet, rules.maxBet)));
-  await i.reply({ ...picker(game, currencies, "What do you want to bet?"), ...PRIVATE });
 }
 
 /**

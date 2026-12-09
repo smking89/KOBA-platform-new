@@ -35,11 +35,12 @@ import {
 } from "@kobabot/core";
 import { iconText, type IconName } from "../icons";
 import { CASINO_STEPS, handleCasinoButton, handleCasinoModal, handleCasinoSelect } from "./casino";
-import { ARCADE_GAMES, ARCADE_NAMES, arcadeMenu } from "./arcade";
+import { ARCADE_BLURBS, ARCADE_GAMES, ARCADE_NAMES, GROUP_GAMES, arcadeMenu } from "./arcade";
 import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
 
 /**
- * Games, all under /play and the Games panel. Virtual currency only.
+ * Games: /play opens the Games panel, and every solo and multiplayer game starts from it.
+ * There are no per-game slash commands. Virtual currency only.
  * customIds: kb:g:<step>:<args>.
  */
 const COIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/games");
@@ -54,19 +55,23 @@ const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? 
 const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards", wheel: "wheel", roulette: "roulette", plinko: "plinko" };
 
 export function buildGamesPanel() {
-  const ready = GAMES.filter((g) => g.ready && !(ARCADE_GAMES as readonly string[]).includes(g.id));
+  const ready = GAMES.filter((g) => g.ready && g.id !== "duel" && !(ARCADE_GAMES as readonly string[]).includes(g.id));
+  const solo = ARCADE_GAMES.filter((g) => !(GROUP_GAMES as readonly string[]).includes(g));
   return {
     embeds: [
       embed()
         .setTitle(`${iconText("games")}Games`)
         .setDescription(
           [
-            "Play with your server currency. Only you see your solo games.",
+            "Play with your server currency. Pick a game below.",
             "",
+            "**Solo** (only you see these)",
             ...ready.map((g) => `${iconText(GAME_ICON[g.id] ?? "games")}**${g.name}** ${g.blurb}`),
+            `More in the list: ${solo.map((g) => ARCADE_NAMES[g]).join(", ")}.`,
             "",
-            `**More games** in the list below: ${ARCADE_GAMES.map((g) => ARCADE_NAMES[g]).join(", ")}.`,
-            "Jackpot, raffle, heist and trivia are posted in the channel for everyone to join.",
+            "**Multiplayer** (posted in the channel for others to join)",
+            `${iconText("duel")}**Duel** one on one, winner takes both bets`,
+            ...GROUP_GAMES.map((g) => `${iconText(g)}**${ARCADE_NAMES[g]}** ${ARCADE_BLURBS[g]}`),
           ].join("\n"),
         ),
     ],
@@ -82,8 +87,11 @@ export function buildGamesPanel() {
         button(cid("g", "go", "roulette"), "Roulette", "roulette", ButtonStyle.Danger),
         button(cid("g", "go", "plinko"), "Peg Drop", "plinko", ButtonStyle.Danger),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("g", "du"), "Duel a player", "duel", ButtonStyle.Danger)),
       arcadeMenu(),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(cid("g", "du"), "Duel", "duel", ButtonStyle.Danger),
+        ...GROUP_GAMES.map((g) => button(cid("a", "go", g), ARCADE_NAMES[g], g, ButtonStyle.Danger)),
+      ),
     ],
   };
 }
@@ -347,37 +355,3 @@ export function startDuelExpiry(client: Client<true>) {
     }
   }, 30_000);
 }
-
-/** /play coinflip and /play duel, the slash-command backup to the panel. */
-export async function playCoinflipCommand(i: import("discord.js").ChatInputCommandInteraction) {
-  const currencyId = i.options.getString("currency", true);
-  const bet = i.options.getInteger("bet", true);
-  const side = (i.options.getString("side", true) === "tails" ? "tails" : "heads") as CoinSide;
-  await i.deferReply(PRIVATE);
-  const r = await playCoinflip({ guildId: i.guildId!, discordId: i.user.id, currencyId, bet, pick: side, channelId: i.channelId });
-  await i.editReply({
-    embeds: [
-      embed()
-        .setTitle(r.won ? `${sideLabel(r.result)}. You win!` : `${sideLabel(r.result)}. You lose.`)
-        .setThumbnail(`attachment://coin-${r.result}.png`)
-        .setDescription(`${r.won ? `You won ${amount(r.currency, r.payout - bet)}.` : `You lost ${amount(r.currency, bet)}.`}\nBalance: ${amount(r.currency, r.balance)}`),
-    ],
-    files: [await coinFile(i.guildId!, r.result)],
-    components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button(cid("g", "cfp", currencyId, String(bet), "heads"), "Again: Heads", "heads"),
-        button(cid("g", "cfp", currencyId, String(bet), "tails"), "Again: Tails", "tails"),
-      ),
-    ],
-  });
-}
-
-export async function playDuelCommand(i: import("discord.js").ChatInputCommandInteraction) {
-  const opponent = i.options.getUser("opponent", true);
-  if (opponent.bot) throw new UserError("bot", "Pick a player, not a bot.");
-  if (!i.channel?.isSendable()) throw new UserError("channel", "I can't post in this channel.");
-  await i.deferReply(PRIVATE);
-  const duel = await postDuel(i, opponent.id, i.options.getString("currency", true), i.options.getInteger("bet", true));
-  await i.editReply({ embeds: [embed().setDescription(`${iconText("check")}Duel posted. ${amount(duel.currency, duel.bet)} is held until it ends.`)] });
-}
-
