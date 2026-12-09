@@ -16,6 +16,10 @@ export interface Email {
   text: string;
   html?: string;
   replyTo?: string;
+  /** Sender, when not EMAIL_FROM, e.g. "KOBA Support <support@koba.games>". */
+  from?: string;
+  /** Extra headers, e.g. In-Reply-To and References so a reply lands in the same thread. */
+  headers?: Record<string, string>;
   /** Resend refuses a second send with the same key for 24 hours, so a retry never mails twice. */
   idempotencyKey?: string;
 }
@@ -39,12 +43,13 @@ export async function sendEmail(mail: Email, env: Record<string, string | undefi
       ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
     },
     body: JSON.stringify({
-      from: env.EMAIL_FROM,
+      from: mail.from ?? env.EMAIL_FROM,
       to,
       subject: mail.subject.slice(0, 200),
       text: mail.text,
       ...(mail.html ? { html: mail.html } : {}),
       ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+      ...(mail.headers ? { headers: mail.headers } : {}),
     }),
   });
   const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };

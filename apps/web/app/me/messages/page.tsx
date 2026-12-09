@@ -30,9 +30,14 @@ export default async function Messages({ searchParams }: { searchParams: Promise
         <h1 className="font-display text-2xl font-bold uppercase">Messages</h1>
         <div className="flex gap-2">
           {isDevStaff(s.userId) ? (
-            <Link href="/me/messages/reports" className="btn-ghost min-h-11 px-4">
-              Reports
-            </Link>
+            <>
+              <Link href="/me/mail" className="btn-ghost min-h-11 px-4">
+                KOBA mail
+              </Link>
+              <Link href="/me/messages/reports" className="btn-ghost min-h-11 px-4">
+                Reports
+              </Link>
+            </>
           ) : null}
           <Link href="/me/messages/settings" className="btn-ghost min-h-11 px-4" aria-label="Message settings">
             <Icon name="settings" size={20} />

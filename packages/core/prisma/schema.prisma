@@ -1821,3 +1821,46 @@ model XboxAccount {
 
   @@index([gamertag])
 }
+
+/// An email sent to a @koba.games address (support@, admin@, creator@, partner@, biz@, safety@, legal@), received
+/// through Resend's inbound webhook. KOBA staff read and answer them on the site, one tab per mailbox.
+model StaffMail {
+  id          String   @id @default(cuid())
+  /// Resend's id for the received email, so a webhook retry never stores it twice.
+  resendId    String   @unique
+  /// support | admin | creator | partner | biz | safety | legal
+  mailbox     String
+  /// The @koba.games address it was sent to (an unknown one like hello@ lands in support).
+  address     String
+  fromEmail   String
+  fromName    String   @default("")
+  subject     String   @default("")
+  /// Plain text only. HTML is turned into text, so nothing from an email runs on the site.
+  text        String   @default("")
+  /// [{ filename, size }]: names only; the files stay in Resend.
+  attachments Json     @default("[]")
+  messageId   String?
+  /// SPF/DKIM/DMARC said the sender is who they claim to be.
+  authOk      Boolean  @default(true)
+  /// open | closed
+  status      String   @default("open")
+  closedBy    String?
+  receivedAt  DateTime @default(now())
+
+  replies StaffMailReply[]
+
+  @@index([mailbox, status, receivedAt])
+}
+
+model StaffMailReply {
+  id        String   @id @default(cuid())
+  mailId    String
+  staffId   String
+  text      String
+  resendId  String?
+  createdAt DateTime @default(now())
+
+  mail StaffMail @relation(fields: [mailId], references: [id], onDelete: Cascade)
+
+  @@index([mailId, createdAt])
+}
