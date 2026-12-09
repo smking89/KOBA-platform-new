@@ -84,5 +84,6 @@ describe("custom events", () => {
     // koba's G-Portal paste, 2026-12-09.
     expect(le.parseConVarInt(`12/08/2026 21:46:54:LOG: Executing console system command 'server.worldsize'.\n12/08/2026 21:46:54:LOG: server.worldsize: "4500"`, "server.worldsize")).toBe(4500);
     expect(le.parseConVarInt("12/08/2026 21:47:12:LOG: Command 'status' not found", "status")).toBeNull();
+    expect(le.parseConVarInt(`12/08/2026 21:46:31:LOG: Executing console system command 'server.seed'.\n12/08/2026 21:46:31:LOG: server.seed: "11505"`, "server.seed")).toBe(11505);
   });
 });
