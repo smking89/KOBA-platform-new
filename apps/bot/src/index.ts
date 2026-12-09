@@ -23,6 +23,8 @@ import { handleBountyButton, handleBountyModal, handleRivalButton, startRewardsL
 import { handleGiveawayButton, handlePollButton, handleRoleMenuButton, startCommunityLoop } from "./panels/community";
 import { handleNukeButton, handleNukeModal } from "./panels/nuke";
 import { handleTicketButton, handleTicketModal, handleTicketSelect } from "./panels/tickets";
+import { handlePassButton } from "./panels/pass";
+import { handlePartnerButton, handlePartnerModal, startBusinessLoop } from "./panels/business";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -48,6 +50,7 @@ client.once(Events.ClientReady, async (c) => {
   startLfgExpiry(c);
   startCommunityLoop(c);
   startRewardsLoop(c);
+  startBusinessLoop(c);
 });
 
 // Staff clock-in counts a Discord voice channel as being present.
@@ -124,6 +127,8 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "rm") return handleRoleMenuButton(i, parts);
     if (parts[0] === "bt") return handleBountyButton(i, parts);
     if (parts[0] === "rv") return handleRivalButton(i, parts);
+    if (parts[0] === "bp") return handlePassButton(i, parts);
+    if (parts[0] === "pt") return handlePartnerButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
@@ -147,6 +152,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "tk") return handleTicketModal(i, parts);
     if (parts[0] === "nk") return handleNukeModal(i, parts);
     if (parts[0] === "bt") return handleBountyModal(i);
+    if (parts[0] === "pt") return handlePartnerModal(i);
   }
 });
 

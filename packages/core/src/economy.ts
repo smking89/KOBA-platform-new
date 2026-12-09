@@ -1,6 +1,7 @@
 import type { Currency, Wallet } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 import { UserError } from "./errors";
+import { addPassXp } from "./pass";
 
 export type LedgerReason =
   | "starting"
@@ -21,7 +22,8 @@ export type LedgerReason =
   | "voucher"
   | "bounty_place"
   | "bounty_win"
-  | "bounty_refund";
+  | "bounty_refund"
+  | "battlepass";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);
@@ -99,6 +101,8 @@ export async function applyChange(
       note: opts.note,
     },
   });
+  // Every game played earns battle pass XP (a no-op when the pass is off).
+  if (reason === "game_bet") await addPassXp(currency.guildId, discordId, "game", tx);
   return updated;
 }
 
@@ -159,6 +163,7 @@ export async function claimDaily(guildId: string, discordId: string, now = new D
       full.push(currency);
     });
   }
+  if (paid.length) await addPassXp(guildId, discordId, "daily").catch(() => null);
   return { paid, waiting, full };
 }
 

@@ -19,6 +19,8 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/giveaways", label: "Giveaways", icon: "gift", hint: "Prizes, winners, entry role" },
   { href: "/polls", label: "Polls", icon: "chat", hint: "Questions with vote buttons" },
   { href: "/roles", label: "Self-assign roles", icon: "users", hint: "Role menus players pick from" },
+  { href: "/pass", label: "Battle pass", icon: "rank", hint: "Seasons, XP and tier rewards" },
+  { href: "/partners", label: "Partnerships", icon: "users", hint: "Team up with other servers" },
   { href: "/rewards", label: "Referrals, codes and bounties", icon: "tag", hint: "Invite rewards, redeem codes, bounty rules" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now and timed announcements" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },

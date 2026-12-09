@@ -15,6 +15,8 @@ import { buildGamesPanel } from "./panels/games";
 import { buildLfgPanel, lfgCommand } from "./panels/lfg";
 import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
 import { nukeCommand } from "./panels/nuke";
+import { passCommand } from "./panels/pass";
+import { licenseCommand, partnerCommand } from "./panels/business";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
@@ -78,7 +80,9 @@ export const commandData = [
     .addSubcommand((s) => s.setName("rank").setDescription("Your rank, level, XP and prestige"))
     .addSubcommand((s) => s.setName("strikes").setDescription("Your strikes on this server"))
     .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)"))
-    .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24))),
+    .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24)))
+    .addSubcommand((s) => s.setName("pass").setDescription("Your battle pass: tier, XP and rewards to claim"))
+    .addSubcommand((s) => s.setName("badges").setDescription("Badges you've earned")),
   new SlashCommandBuilder()
     .setName("shop")
     .setDescription("Shops and the marketplace")
@@ -239,6 +243,26 @@ export const commandData = [
         .addRoleOption((o) => o.setName("role").setDescription("Role to give"))
         .addIntegerOption((o) => o.setName("uses").setDescription("How many people can use it (default 1)").setMinValue(1).setMaxValue(100000))
         .addIntegerOption((o) => o.setName("days").setDescription("Expires after this many days").setMinValue(1).setMaxValue(365)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("license")
+        .setDescription("KOBAbot Pro or Max licence keys")
+        .addStringOption((o) =>
+          o
+            .setName("action")
+            .setDescription("What to do")
+            .setRequired(true)
+            .addChoices({ name: "Activate on this server", value: "activate" }, { name: "Take off its server", value: "release" }, { name: "Give to someone", value: "transfer" }, { name: "My keys", value: "status" }),
+        )
+        .addStringOption((o) => o.setName("key").setDescription("The licence key").setMaxLength(24))
+        .addUserOption((o) => o.setName("user").setDescription("Who gets it (Give to someone)")),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("partner")
+        .setDescription("Partnerships with other servers")
+        .addStringOption((o) => o.setName("action").setDescription("What to do").setRequired(true).addChoices({ name: "Request", value: "request" }, { name: "See all", value: "status" })),
     ),
   new SlashCommandBuilder()
     .setName("post")
@@ -341,6 +365,9 @@ async function meCommand(i: ChatInputCommandInteraction) {
       return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
     case "redeem":
       return void (await redeemCommand(i));
+    case "pass":
+    case "badges":
+      return void (await passCommand(i, i.options.getSubcommand() as "pass" | "badges"));
   }
 }
 
@@ -426,6 +453,10 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await pollCommand(i));
     case "voucher":
       return void (await voucherCommand(i));
+    case "license":
+      return void (await licenseCommand(i));
+    case "partner":
+      return void (await partnerCommand(i));
   }
 }
 
