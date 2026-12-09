@@ -11,7 +11,7 @@ import { afterEdge, checkBetRules, checkPlayerLimits, getGameRules, loadCurrency
  * The owner's house edge only comes off the profit, as with every other game.
  */
 
-interface BetInput {
+export interface BetInput {
   guildId: string;
   discordId: string;
   currencyId: string;
@@ -34,7 +34,7 @@ async function returnStake(tx: Tx, currency: Currency, discordId: string, amount
 }
 
 /** Pays a finished round: the stake part directly, the profit through the max-balance cap. */
-async function settle(tx: Tx, currency: Currency, discordId: string, bet: number, payout: number, refId: string, game: string) {
+export async function settle(tx: Tx, currency: Currency, discordId: string, bet: number, payout: number, refId: string, game: string) {
   let paid = 0;
   let wallet = await getOrCreateWallet(tx, currency, discordId);
   if (payout > 0) {
@@ -50,7 +50,7 @@ async function settle(tx: Tx, currency: Currency, discordId: string, bet: number
   return { paid, balance: wallet.balance };
 }
 
-async function playInstant<O extends object>(game: GameId, opts: BetInput, resolve: () => { mult: number; outcome: O }) {
+export async function playInstant<O extends object>(game: GameId, opts: BetInput, resolve: () => { mult: number; outcome: O }) {
   const now = opts.now ?? new Date();
   const rules = await getGameRules(opts.guildId, game);
   checkBetRules(rules, { amount: opts.bet, currencyId: opts.currencyId, channelId: opts.channelId });
@@ -59,7 +59,7 @@ async function playInstant<O extends object>(game: GameId, opts: BetInput, resol
     await checkPlayerLimits(tx, opts.guildId, game, opts.discordId, currency.id, opts.bet, rules, now);
     await applyChange(tx, currency, opts.discordId, -opts.bet, "game_bet", { note: game });
     const { mult, outcome } = resolve();
-    const gross = Math.floor((opts.bet * mult) / 100);
+    const gross = Math.floor((opts.bet * mult) / 100 + 1e-6);
     const payout = withEdge(opts.bet, gross, rules.houseEdgePct);
     const round = await tx.gameRound.create({
       data: { guildId: opts.guildId, game, discordId: opts.discordId, currencyId: currency.id, bet: opts.bet, payout: 0, outcome: { ...outcome, mult } },

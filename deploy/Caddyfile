@@ -1,11 +1,11 @@
 # HTTPS certificates are automatic. Point each domain's DNS A record at the VPS first.
-koba.games, www.koba.games {
+{$SITE_HOSTS} {
 	encode zstd gzip
 	reverse_proxy web:3000
 }
 
 # Developer portal and public API: served by the same web app (proxy.ts routes by host).
-developer.koba.games {
+{$DEV_HOSTS} {
 	encode zstd gzip
 	reverse_proxy web:3000
 }

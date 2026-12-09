@@ -188,6 +188,7 @@ export async function saveGameSettings(guildId: string, game: string, fd: FormDa
     houseEdgePct: n("houseEdgePct", 0, 0, 20),
     cooldownSeconds: n("cooldownSeconds", 5, 0, 3600),
     dailyLossLimit: lossRaw === "" ? null : n("dailyLossLimit", 0, 1, 1_000_000_000),
+    ...(game === "itemspin" ? { options: { explosives: fd.get("explosives") === "on", tier3: fd.get("tier3") === "on" } } : {}),
   };
   await prisma.gameSetting.upsert({ where: { guildId_game: { guildId, game } }, create: { guildId, game, ...data }, update: data });
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "games.update", target: game, details: data } });

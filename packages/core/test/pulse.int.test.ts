@@ -15,7 +15,7 @@ run("pulse", async () => {
 
   beforeAll(async () => {
     await prisma.guild.deleteMany({ where: { id: G } });
-    await prisma.publicProfile.deleteMany({ where: { ownerKey: { startsWith: "pl-" } } });
+    await prisma.publicProfile.deleteMany({ where: { OR: [{ ownerKey: { startsWith: "pl-" } }, { slug: { startsWith: "pl-" } }] } });
     await prisma.clan.deleteMany({ where: { nameKey: { startsWith: "pl " } } });
     await prisma.rankedPlayer.deleteMany({ where: { key: { startsWith: "pl_" } } });
     await prisma.marketSeller.deleteMany({ where: { id: { startsWith: "pl-" } } });

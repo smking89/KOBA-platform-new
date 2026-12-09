@@ -1,6 +1,9 @@
 # Production: one VPS runs everything. Start with: docker compose -f deploy/compose.yml up -d --build
 # Secrets live only in /opt/koba/.env on the server (copy .env.example and fill it in).
 name: koba
+# Logs rotate at 20 MB x 5 per container, so the live console in the bot's log can't fill the disk.
+x-logs: &logs
+  logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
 services:
   db:
     image: postgres:16
@@ -16,8 +19,11 @@ services:
       interval: 10s
       retries: 10
 
+  # The virus scanner needs about 2 GB of RAM. On a 4 GB test server leave it off: uploads are then refused
+  # (never accepted unscanned). Turn it on with: docker compose --profile scan up -d
   clamav:
     image: clamav/clamav:stable
+    profiles: ["scan"]
     restart: unless-stopped
     volumes:
       - clamav-db:/var/lib/clamav
@@ -31,6 +37,7 @@ services:
     depends_on: { db: { condition: service_healthy } }
 
   web:
+    <<: *logs
     build: { context: .., target: app }
     restart: unless-stopped
     env_file: ../.env
@@ -41,9 +48,10 @@ services:
       TRUSTED_PROXY_HOPS: "1"
     working_dir: /app/apps/web
     command: ["pnpm", "exec", "next", "start", "-p", "3000"]
-    depends_on: { migrate: { condition: service_completed_successfully }, clamav: { condition: service_started } }
+    depends_on: { migrate: { condition: service_completed_successfully } }
 
   bot:
+    <<: *logs
     build: { context: .., target: app }
     restart: unless-stopped
     env_file: ../.env
@@ -59,6 +67,10 @@ services:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
+    # Which names get HTTPS. A test server sets SITE_HOSTS=beta.koba.games and DEV_HOSTS=developer-beta.koba.games in .env.
+    environment:
+      SITE_HOSTS: "${SITE_HOSTS:-koba.games, www.koba.games}"
+      DEV_HOSTS: "${DEV_HOSTS:-developer.koba.games}"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

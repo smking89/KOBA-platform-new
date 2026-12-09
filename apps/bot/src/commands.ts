@@ -11,6 +11,7 @@ import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
 import { playCasinoCommand, type CasinoGame } from "./panels/casino";
+import { ARCADE_GAMES, ARCADE_NAMES, playArcadeCommand } from "./panels/arcade";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -67,7 +68,7 @@ export const commandData = [
     .addSubcommand((s) =>
       s
         .setName("plinko")
-        .setDescription("Drop a ball for up to 18x")
+        .setDescription("Peg Drop: drop a ball for up to 18x")
         .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
         .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
     )
@@ -95,6 +96,12 @@ export const commandData = [
             ),
         )
         .addIntegerOption((o) => o.setName("number").setDescription("Or one number, 0 to 36, for 36x (overrides pick)").setMinValue(0).setMaxValue(36)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("game")
+        .setDescription("Open any other game: crash, mines, tower, loot box, jackpot, trivia and more")
+        .addStringOption((o) => o.setName("name").setDescription("Which game").setRequired(true).addChoices(...ARCADE_GAMES.map((g) => ({ name: ARCADE_NAMES[g], value: g })))),
     )
     .addSubcommand((s) =>
       s
@@ -170,6 +177,7 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         const sub = i.options.getSubcommand();
         if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
         else if (sub === "coinflip") await playCoinflipCommand(i);
+        else if (sub === "game") await playArcadeCommand(i);
         else if (["dice", "slots", "blackjack", "wheel", "roulette", "plinko"].includes(sub)) await playCasinoCommand(i, sub as CasinoGame);
         else await playDuelCommand(i);
         return;
@@ -258,7 +266,7 @@ export async function handleAutocomplete(i: AutocompleteInteraction) {
   const where = { guildId: i.guildId!, name: { contains: q, mode: "insensitive" as const } };
   const rows =
     focused.name === "shop"
-      ? await prisma.shop.findMany({ where, take: 25, orderBy: { name: "asc" } })
+      ? await prisma.shop.findMany({ where: { ...where, system: false }, take: 25, orderBy: { name: "asc" } })
       : await prisma.currency.findMany({ where: { ...where, archived: false }, take: 25, orderBy: { name: "asc" } });
   await i.respond(rows.map((r) => ({ name: r.name, value: r.id }))).catch(() => {});
 }

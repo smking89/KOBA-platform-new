@@ -81,7 +81,7 @@ export async function heatPoints(serverId: string, range: HeatRange, layer: "pvp
 
 /** Pro/Max: the owner's own map watermark. Scanned and redrawn as PNG like every upload. */
 export async function saveMapMark(ctx: Omit<UploadContext, "purpose"> & { guildId: string }, bytes: Uint8Array) {
-  const g = await prisma.guild.findUnique({ where: { id: ctx.guildId }, select: { plan: true, planStatus: true, planLifetime: true } });
+  const g = await prisma.guild.findUnique({ where: { id: ctx.guildId }, select: { id: true, plan: true, planStatus: true, planLifetime: true } });
   if (!g || !hasPaidPlan(g)) throw new UserError("plan", "Your own watermark comes with Pro and Max.");
   const checked = await checkUpload({ ...ctx, purpose: "map-mark" }, bytes, "image");
   if (checked.kind !== "image") throw new UserError("mark_type", "Only pictures can be used.");
@@ -90,7 +90,7 @@ export async function saveMapMark(ctx: Omit<UploadContext, "purpose"> & { guildI
 
 /** The watermark a guild's maps use: their own on a paid plan, otherwise none (the KOBA mark is drawn). */
 export async function guildMapMark(guildId: string) {
-  const g = await prisma.guild.findUnique({ where: { id: guildId }, select: { plan: true, planStatus: true, planLifetime: true, mapMark: true, mapMarkOpacity: true, mapMarkSize: true, mapMarkPos: true } });
+  const g = await prisma.guild.findUnique({ where: { id: guildId }, select: { id: true, plan: true, planStatus: true, planLifetime: true, mapMark: true, mapMarkOpacity: true, mapMarkSize: true, mapMarkPos: true } });
   if (!g?.mapMark || !hasPaidPlan(g)) return undefined;
   return { png: Buffer.from(g.mapMark), style: cleanMark({ opacity: g.mapMarkOpacity, size: g.mapMarkSize, position: g.mapMarkPos }) };
 }

@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { MAX_LINKS, MEDIA_HINT, PROFILE_PATH, SOCIALS, profileLinks, type PublicProfile, type Socials } from "@kobabot/core";
+import { isOfficialGuild, MAX_LINKS, MEDIA_HINT, PROFILE_PATH, SOCIALS, profileLinks, type PublicProfile, type Socials } from "@kobabot/core";
 import { removeProfileMediaAction, saveProfileAction, uploadProfileMediaAction } from "@/lib/profile-actions";
 import { Icon } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
 import { ProfileView, mediaSrc } from "./ProfileView";
+import { KeepDraft, PictureUpload } from "./PictureUpload";
 import type { ProfileExtras } from "./profile-page";
 
-const fileClass = "field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white";
 
 /**
  * Edit a public page, laid out like the old koba.games editor: the live preview first (beside the form on wide
@@ -16,7 +16,7 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar,
   const socials = (p.socials ?? {}) as Socials;
   const url = `${PROFILE_PATH[kind]}${p.slug}`;
   const links = profileLinks(p);
-  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials, links };
+  const card = { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials, links, verified: kind === "server" && isOfficialGuild(ownerKey) };
   const rows = links.length < MAX_LINKS ? [...links, { label: "", url: "" }] : links;
   const avatar = mediaSrc(card, "avatar") ?? fallbackAvatar ?? null;
   const banner = mediaSrc(card, "banner");
@@ -62,12 +62,7 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar,
                   <p className="text-xs text-muted">{MEDIA_HINT[which]}</p>
                 </div>
               </div>
-              <form action={uploadProfileMediaAction.bind(null, kind, ownerKey, which)} className="flex flex-col gap-2 sm:flex-row">
-                <input name="file" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-label={`${which} picture`} className={`${fileClass} min-w-0 sm:flex-1`} />
-                <button className="btn-primary shrink-0">
-                  <Icon name="upload" size={18} /> Upload
-                </button>
-              </form>
+              <PictureUpload action={uploadProfileMediaAction.bind(null, kind, ownerKey, which)} label={mediaSrc(card, which) ? `Change ${which}` : `Upload ${which}`} />
               {mediaSrc(card, which) ? (
                 <form action={removeProfileMediaAction.bind(null, kind, ownerKey, which)}>
                   <button className="text-xs text-muted underline">Remove {which}</button>
@@ -78,7 +73,8 @@ export function ProfileEditor({ p, kind, ownerKey, saved, error, fallbackAvatar,
         })}
         <p className="px-1 text-xs text-muted">Every picture is virus-scanned and redrawn before it shows. See-through PNG and GIF pictures stay see-through.</p>
 
-        <form action={saveProfileAction.bind(null, kind, ownerKey)} className="card space-y-3">
+        <form id="profile-form" action={saveProfileAction.bind(null, kind, ownerKey)} className="card space-y-3">
+          <KeepDraft />
           <h2 className="font-bold">About</h2>
           <label className="block text-sm">
             Name

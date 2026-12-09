@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const jar = await cookies();
   const expected = jar.get("kobabot_oauth_state")?.value;
   jar.delete("kobabot_oauth_state");
-  if (!code || !state || state !== expected) return NextResponse.redirect(new URL("/?error=login", req.url));
+  if (!code || !state || state !== expected) return NextResponse.redirect(new URL("/?error=login", process.env.WEB_URL ?? req.url));
 
   const tokenRes = await fetch(`${API}/oauth2/token`, {
     method: "POST",
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       redirect_uri: `${process.env.WEB_URL}/api/auth/callback`,
     }),
   });
-  if (!tokenRes.ok) return NextResponse.redirect(new URL("/?error=login", req.url));
+  if (!tokenRes.ok) return NextResponse.redirect(new URL("/?error=login", process.env.WEB_URL ?? req.url));
   const { access_token } = (await tokenRes.json()) as { access_token: string };
   const auth = { Authorization: `Bearer ${access_token}` };
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     fetch(`${API}/users/@me`, { headers: auth }),
     fetch(`${API}/users/@me/guilds`, { headers: auth }),
   ]);
-  if (!userRes.ok || !guildsRes.ok) return NextResponse.redirect(new URL("/?error=login", req.url));
+  if (!userRes.ok || !guildsRes.ok) return NextResponse.redirect(new URL("/?error=login", process.env.WEB_URL ?? req.url));
   const user = (await userRes.json()) as { id: string; username: string; global_name?: string; avatar: string | null };
   const guilds = (await guildsRes.json()) as { id: string; owner: boolean; permissions: string }[];
 
@@ -50,5 +50,5 @@ export async function GET(req: NextRequest) {
   });
   const next = safeNext(jar.get("kobabot_next")?.value ?? null);
   jar.delete("kobabot_next");
-  return NextResponse.redirect(new URL(next ?? "/dashboard", req.url));
+  return NextResponse.redirect(new URL(next ?? "/dashboard", process.env.WEB_URL ?? req.url));
 }

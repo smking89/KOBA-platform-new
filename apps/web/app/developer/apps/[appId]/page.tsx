@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { RATE_LIMITS, UserError, hasPaidPlan, ownedApp, prisma, usageFor } from "@kobabot/core";
+import { RATE_LIMITS, UserError, effectivePlan, hasPaidPlan, ownedApp, prisma, usageFor } from "@kobabot/core";
 import { API_SCOPES, OWNER_SCOPES, WEBHOOK_EVENTS } from "@kobabot/core/developer-catalog";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Field } from "@/components/Form";
@@ -43,7 +43,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
   const guildNames = new Map((await prisma.guild.findMany({ where: { id: { in: grants.map((g) => g.guildId) } }, select: { id: true, name: true } })).map((g) => [g.id, g.name]));
   const paidGuilds = guilds.filter(hasPaidPlan);
   const boost = guilds.find((g) => g.id === app.boostGuildId);
-  const limit = boost && hasPaidPlan(boost) ? (boost.plan === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro) : RATE_LIMITS.free;
+  const limit = boost && hasPaidPlan(boost) ? (effectivePlan(boost) === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro) : RATE_LIMITS.free;
   const peak = Math.max(1, ...usage.byDay.map((d) => d.count + d.limited));
   const locked = app.status === "suspended";
 
@@ -249,7 +249,7 @@ export default async function AppPage({ params, searchParams }: { params: Promis
                 <option value="">Free ({RATE_LIMITS.free}/min)</option>
                 {paidGuilds.map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.name} ({g.plan === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro}/min)
+                    {g.name} ({effectivePlan(g) === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro}/min)
                   </option>
                 ))}
               </select>

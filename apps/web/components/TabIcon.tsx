@@ -15,15 +15,15 @@ const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number
     lines: "M2 8.6h20M8 8.6 9 2.8M16 8.6 15 2.8M10 22v-5.5h4V22",
   },
   money: {
-    body: "M12 2c5 0 9 1.7 9 4v3.2c0 2.3-4 4-9 4s-9-1.7-9-4V6c0-2.3 4-4 9-4Zm-9 11.2c2 1.5 5.4 2.3 9 2.3s7-.8 9-2.3V18c0 2.3-4 4-9 4s-9-1.7-9-4Z",
-    lines: "M3.8 6.6c1.8 1.4 4.9 2.1 8.2 2.1s6.4-.7 8.2-2.1",
+    body: "M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19Z",
+    lines: "M12 6.2a5.8 5.8 0 1 1 0 11.6 5.8 5.8 0 0 1 0-11.6ZM12 9v6",
   },
   sales: {
     body: "M5.2 2h13.6c.7 0 1.2.5 1.2 1.2V22l-2.7-1.8-2.6 1.8-2.7-1.8-2.7 1.8-2.6-1.8L4 22V3.2C4 2.5 4.5 2 5.2 2Z",
     lines: "M8 7.2h8M8 11h8M8 14.8h4.6",
   },
   more: {
-    body: "M3 4.2C3 3.5 3.5 3 4.2 3h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H4.2C3.5 11 3 10.5 3 9.8Zm10 0c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2h-5.6c-.7 0-1.2-.5-1.2-1.2Zm-10 10c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H4.2C3.5 21 3 20.5 3 19.8Zm10 0c0-.7.5-1.2 1.2-1.2h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2h-5.6c-.7 0-1.2-.5-1.2-1.2Z",
+    body: "M7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm10 0a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM7 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm10 0a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z",
   },
   market: {
     body: "M8 7.2V6.4a4 4 0 0 1 8 0v.8h3a1.2 1.2 0 0 1 1.2 1.1l1.1 12.4c.1.7-.5 1.3-1.2 1.3H3.9c-.7 0-1.3-.6-1.2-1.3L3.8 8.3A1.2 1.2 0 0 1 5 7.2Zm2.2 0h3.6v-.8a1.8 1.8 0 0 0-3.6 0Z",
@@ -55,16 +55,21 @@ const BAR = { fill: "#0a0f26", line: "#25336b" };
 const PAD = 4.5;
 const VIEW = 24 + PAD * 2;
 const GAP = 2.8;
+/** Shapes are drawn at 84% so they sit inside the bar's bump with room around them, as in the Rivals app. */
+const SCALE = 0.84;
 
 /** `edge`: pixels from the icon's top where the bar starts; above it, the bar's line traces the icon. */
-export function TabIcon({ name, active, size = 52, edge }: { name: TabIconName; active: boolean; size?: number; edge?: number }) {
+export function TabIcon({ name, active, size = 56, edge }: { name: TabIconName; active: boolean; size?: number; edge?: number }) {
   const icon = SHAPES[name];
   const look = active ? FILL.active : FILL.idle;
   const id = `tab-${name}-${active ? "on" : "off"}`;
   const unit = VIEW / size;
-  const cut = edge === undefined ? 0 : Math.min(1, Math.max(0, (edge * unit) / VIEW));
+  // Where the bar starts, in the shape's own (scaled) units.
+  const local = edge === undefined ? 0 : (-PAD + edge * unit - 12 * (1 - SCALE)) / SCALE;
+  const cut = edge === undefined ? 0 : Math.min(1, Math.max(0, (local + PAD) / VIEW));
   return (
     <svg viewBox={`${-PAD} ${-PAD} ${VIEW} ${VIEW}`} width={size} height={size} aria-hidden overflow="visible">
+      <g transform={`translate(${12 * (1 - SCALE)} ${12 * (1 - SCALE)}) scale(${SCALE})`}>
       <defs>
         <linearGradient id={`f-${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={look.stops[0]} />
@@ -91,6 +96,7 @@ export function TabIcon({ name, active, size = 52, edge }: { name: TabIconName; 
       <rect x="-1" y="-1" width="26" height="9.5" fill="rgba(255,255,255,0.3)" clipPath={`url(#c-${id})`} />
       {icon.lines ? <path d={icon.lines} fill="none" stroke={look.cut} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" clipPath={`url(#c-${id})`} /> : null}
       {icon.dots?.map(([cx, cy, r]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} fill={look.cut} />)}
+      </g>
     </svg>
   );
 }

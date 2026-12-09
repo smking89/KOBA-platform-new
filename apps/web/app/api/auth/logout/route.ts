@@ -3,5 +3,5 @@ import { clearSession } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   await clearSession();
-  return NextResponse.redirect(new URL("/", req.url), { status: 303 });
+  return NextResponse.redirect(new URL("/", process.env.WEB_URL ?? req.url), { status: 303 });
 }

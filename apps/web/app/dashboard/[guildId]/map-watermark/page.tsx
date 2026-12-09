@@ -1,6 +1,7 @@
 import { MARK_LIMITS, MARK_POSITIONS, MARK_POSITION_LABELS, cleanMark, hasPaidPlan } from "@kobabot/core";
 import { PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
+import { PictureUpload } from "@/components/profile/PictureUpload";
 import { requireGuild } from "@/lib/session";
 import { removeMarkAction, saveMarkStyleAction, uploadMarkAction } from "./actions";
 
@@ -44,13 +45,10 @@ export default async function MapWatermark({ params, searchParams }: { params: P
             <>
               <section className="card space-y-3">
                 <h2 className="font-bold">Your mark</h2>
-                <form action={uploadMarkAction.bind(null, guildId)} className="space-y-2">
-                  <input name="file" type="file" accept="image/png,image/webp,image/svg+xml,image/jpeg" required aria-label="Watermark picture" className="field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" />
-                  <p className="text-xs text-muted">A PNG with a see-through background works best. Every upload is virus-scanned.</p>
-                  <button className="btn-primary w-full">
-                    <Icon name="upload" size={18} /> Upload
-                  </button>
-                </form>
+                <div className="space-y-2">
+              <PictureUpload action={uploadMarkAction.bind(null, guildId)} label="Upload your mark" accept="image/png,image/webp,image/svg+xml,image/jpeg" />
+              <p className="text-xs text-muted">A PNG with a see-through background works best. Every upload is virus-scanned.</p>
+            </div>
                 {guild.mapMarkSha ? (
                   <form action={removeMarkAction.bind(null, guildId)}>
                     <button className="btn-ghost w-full">Use the KOBA mark instead</button>

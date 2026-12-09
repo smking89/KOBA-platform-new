@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { UserError } from "./errors";
-import { hasPaidPlan } from "./map-mark";
+import { effectivePlan, hasPaidPlan } from "./map-mark";
 import { API_SCOPES, OAUTH_SCOPES, OWNER_SCOPES, RATE_LIMITS, WEBHOOK_EVENTS, type ApiScope, type WebhookEvent } from "./developer-catalog";
 
 /*
@@ -162,9 +162,9 @@ export class ApiError extends Error {
 
 async function appLimit(app: { boostGuildId: string | null }) {
   if (!app.boostGuildId) return RATE_LIMITS.free;
-  const g = await prisma.guild.findUnique({ where: { id: app.boostGuildId }, select: { plan: true, planStatus: true, planLifetime: true } });
+  const g = await prisma.guild.findUnique({ where: { id: app.boostGuildId }, select: { id: true, plan: true, planStatus: true, planLifetime: true } });
   if (!g || !hasPaidPlan(g)) return RATE_LIMITS.free;
-  return g.plan === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro;
+  return effectivePlan(g) === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro;
 }
 
 /** Checks a Bearer key or token. Throws ApiError with the status to send. */

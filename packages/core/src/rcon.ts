@@ -21,6 +21,8 @@ export interface WebRconOptions {
   timeoutMs?: number;
   /** Called for every console line the server pushes (kills, chat, joins). Used by feeds later. */
   onMessage?: (msg: RconMessage) => void;
+  /** Called each time the connection opens (for logs). */
+  onOpen?: () => void;
   /** For tests: supply a socket factory. */
   connect?: (url: string) => WebSocket;
 }
@@ -45,6 +47,7 @@ export class WebRcon {
       this.ws = ws;
       ws.once("open", () => {
         this.opening = null;
+        this.opts.onOpen?.();
         resolve();
       });
       ws.once("error", (err) => {

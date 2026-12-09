@@ -16,7 +16,7 @@ export default async function ItemPage({
   const { guildId, shopId, itemId } = await params;
   const isNew = itemId === "new";
   const shop = await prisma.shop.findFirst({
-    where: { id: shopId, guildId },
+    where: { id: shopId, guildId, system: false },
     include: { categories: { orderBy: { sortOrder: "asc" } } },
   });
   if (!shop) notFound();

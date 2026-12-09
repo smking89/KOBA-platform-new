@@ -15,6 +15,8 @@ export const ICON_NAMES = [
   "post", "warning", "weapons", "ammo", "attire", "construction", "deployables", "tools", "medical",
   "food", "resources", "components", "electrical", "traps", "misc", "player", "clock", "games", "duel", "heads", "tails",
   "dice", "slots", "cards", "hit", "stand", "double", "wheel", "roulette", "plinko",
+  "crash", "mines", "gem", "scratch", "tower", "minefield", "defuse", "range", "lootbox", "itemspin", "ticket",
+  "jackpot", "raffle", "trivia", "heist", "lastcard", "cashout",
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 

@@ -107,6 +107,10 @@ import {
   BookOpen,
   TerminalWindow,
   Pulse,
+  Pause,
+  Play,
+  ArrowLineDown,
+  Broom,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AmmoIcon, SkullIcon } from "./CustomIcons";
@@ -230,6 +234,10 @@ const ICONS = {
   book: BookOpen,
   terminal: TerminalWindow,
   pulse: Pulse,
+  pause: Pause,
+  play: Play,
+  bottom: ArrowLineDown,
+  clear: Broom,
 } satisfies Record<string, PhosphorIcon | typeof SkullIcon>;
 
 export type IconName = keyof typeof ICONS;

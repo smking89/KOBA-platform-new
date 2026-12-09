@@ -19,6 +19,8 @@ export type ProfileCard = {
   links: ProfileLink[];
   /** Discord user id, guild id or clan id. */
   ownerKey?: string;
+  /** The blue checkmark: only the official KOBA server (KOBA_OFFICIAL_GUILD_ID), set on the server, never by a user. */
+  verified?: boolean;
 };
 
 /** A button KOBA adds itself (e.g. a game server's live map), shown after the owner's own buttons. */
@@ -73,6 +75,7 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
         </span>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <H className="font-display text-[26px] leading-tight font-bold [overflow-wrap:anywhere] text-white title-shadow">{p.name}</H>
+          {p.verified ? <img src="/verified.png" alt="Verified" title="Official KOBA" width={24} height={24} className="size-6 shrink-0" /> : null}
           <span className="rounded-full border border-koba-gold/60 px-2.5 py-0.5 font-display text-[11px] font-bold tracking-[0.08em] text-koba-gold uppercase">{KIND_CHIP[p.kind]}</span>
         </div>
         <p className="mt-0.5 font-mono text-sm text-muted">@{p.slug}</p>

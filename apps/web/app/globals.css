@@ -35,20 +35,19 @@ body {
   font-family: var(--font-sans);
 }
 
-/* The app's background: navy with a soft blue glow (small WebP), and a woven texture tiled at 1:1 on top. */
+/* The app's background: the KOBA Rivals picture (deep navy, a soft blue glow in the middle and its woven texture,
+   as one image), so KOBA and Rivals look the same. Wide screens get the wide one. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    url("/bg/weave.png") 0 0 / 60px 60px repeat,
-    url("/bg/bg-tall.webp") center / cover no-repeat;
+  background: url("/bg/bg-tall.webp") center / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
   body::before {
-    background-image: url("/bg/weave.png"), url("/bg/bg-wide.webp");
+    background-image: url("/bg/bg-wide.webp");
   }
 }
 

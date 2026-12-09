@@ -20,7 +20,7 @@ export async function buildSetupPanel(guildId: string) {
   const [servers, currencies, shops, guild] = await Promise.all([
     prisma.gameServer.count({ where: { guildId, enabled: true } }),
     prisma.currency.count({ where: { guildId, archived: false } }),
-    prisma.shop.findMany({ where: { guildId }, select: { panelMessageId: true, _count: { select: { items: true } } } }),
+    prisma.shop.findMany({ where: { guildId, system: false }, select: { panelMessageId: true, _count: { select: { items: true } } } }),
     prisma.guild.findUnique({ where: { id: guildId } }),
   ]);
   const step = (done: boolean, text: string) => `${done ? iconText("check") : iconText("clock")}${done ? `~~${text}~~` : `**${text}**`}`;

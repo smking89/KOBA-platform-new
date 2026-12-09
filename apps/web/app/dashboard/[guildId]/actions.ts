@@ -158,7 +158,7 @@ export async function deleteShop(guildId: string, shopId: string) {
 }
 
 async function ownShop(guildId: string, shopId: string) {
-  return prisma.shop.findFirstOrThrow({ where: { id: shopId, guildId } });
+  return prisma.shop.findFirstOrThrow({ where: { id: shopId, guildId, system: false } });
 }
 
 /** Touching the shop makes the bot refresh its posted panel. */

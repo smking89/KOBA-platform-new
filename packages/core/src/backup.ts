@@ -134,6 +134,7 @@ export async function exportBackup(guildId: string, maps: NameMaps, layout: Layo
       servers: { orderBy: { name: "asc" } },
       currencies: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { server: true } },
       shops: {
+        where: { system: false },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
         include: {
           server: true,

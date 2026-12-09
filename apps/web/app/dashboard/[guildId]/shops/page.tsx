@@ -9,7 +9,7 @@ export const metadata = { title: "Shops" };
 export default async function Shops({ params }: { params: Promise<{ guildId: string }> }) {
   const { guildId } = await params;
   const shops = await prisma.shop.findMany({
-    where: { guildId },
+    where: { guildId, system: false },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     include: { _count: { select: { items: true } } },
   });

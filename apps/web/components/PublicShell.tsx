@@ -44,8 +44,8 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
           const on = active === n.href;
           return (
             <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`flex flex-col items-center font-display text-[11.5px] font-bold ${on ? "text-koba-red" : "text-koba-gold"}`}>
-              <span className={`-mt-7 grid size-[52px] place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
-                <TabIcon name={n.tab} active={on} edge={on ? 20 : 17} />
+              <span className={`-mt-[30px] grid size-14 place-items-center transition-transform duration-200 ${on ? "-translate-y-[3px]" : ""}`}>
+                <TabIcon name={n.tab} active={on} edge={on ? 22 : 19} />
               </span>
               {n.short}
             </Link>

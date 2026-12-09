@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { profileBySlug, profileLinks, profileSocials, type ProfileKind } from "@kobabot/core";
+import { isOfficialGuild, profileBySlug, profileLinks, profileSocials, type ProfileKind } from "@kobabot/core";
 import type { ProfileCard, ProfileExtrasView } from "./ProfileView";
 import { pageFor } from "./page-data";
 
@@ -7,7 +7,7 @@ import { pageFor } from "./page-data";
 export async function loadProfile(kind: ProfileKind, slug: string): Promise<ProfileCard | null> {
   const p = await profileBySlug(kind, slug);
   if (!p) return null;
-  return { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), links: profileLinks(p), ownerKey: p.ownerKey };
+  return { id: p.id, kind, slug: p.slug, name: p.name, about: p.about, avatarSha: p.avatarSha, bannerSha: p.bannerSha, socials: profileSocials(p), links: profileLinks(p), ownerKey: p.ownerKey, verified: kind === "server" && isOfficialGuild(p.ownerKey) };
 }
 
 export function profileMeta(p: ProfileCard | null, what: string): Metadata {

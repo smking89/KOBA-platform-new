@@ -12,30 +12,30 @@ datasource db {
 
 /// A Discord server (guild) that installed KOBAbot.
 model Guild {
-  id             String   @id // Discord guild id
-  name           String
-  iconUrl        String?
-  staffRoleIds   String[] @default([])
+  id           String   @id // Discord guild id
+  name         String
+  iconUrl      String?
+  staffRoleIds String[] @default([])
   /// Role given to members who link their gamertag.
-  linkRoleId     String?
+  linkRoleId   String?
   /// Where shop purchases and staff actions are logged.
-  logChannelId   String?
+  logChannelId String?
   /// Server modules turned on (see core/src/modules.ts) and role colours picked in the wizard.
-  modules        String[] @default([])
-  roleColors     Json?
+  modules      String[] @default([])
+  roleColors   Json?
   /// KOBAbot plan for this server: basic | pro | max. Set by billing; paid perks check planActive too.
-  plan           String   @default("basic")
+  plan         String   @default("basic")
   /// active | trialing | past_due | canceled | none
-  planStatus     String   @default("none")
-  planLifetime   Boolean  @default(false)
+  planStatus   String   @default("none")
+  planLifetime Boolean  @default(false)
   /// Pro/Max: the owner's own map watermark (scanned PNG) and how it's drawn.
   mapMark        Bytes?
   mapMarkSha     String?
   mapMarkOpacity Float    @default(0.35)
   mapMarkSize    Float    @default(0.18)
   mapMarkPos     String   @default("bottom-right")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   servers        GameServer[]
   currencies     Currency[]
@@ -59,33 +59,35 @@ model Guild {
   announcements  Announcement[]
   messages       MessageSetting[]
   outbox         MessageOutbox[]
+  gameSessions GameSession[]
+  groupGames   GroupGame[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
 model GameServer {
-  id              String    @id @default(cuid())
+  id              String   @id @default(cuid())
   guildId         String
   name            String
   host            String
   rconPort        Int
   /// Encrypted with ENCRYPTION_KEY (see core/src/crypto.ts). Never sent to the browser.
   rconPasswordEnc String
-  enabled         Boolean   @default(true)
+  enabled         Boolean  @default(true)
   /// Kills here count toward the global KOBA Score. Off for creative and boosted test servers.
-  ranked          Boolean   @default(true)
+  ranked          Boolean  @default(true)
   /// The owner's map picture (checked by the upload scanner, redrawn as WebP). Shown on cards and heatmaps.
   mapImage        Bytes?
   mapSha          String?
   mapWidth        Int?
   mapHeight       Int?
   /// Calibration: map size in meters, and the empty border around the map as a share of the picture (0–0.3).
-  mapWorldSize    Int       @default(3500)
-  mapBorder       Float     @default(0)
+  mapWorldSize    Int      @default(3500)
+  mapBorder       Float    @default(0)
   /// Real monument positions from the console's `world.monuments`: [{ name, label, x, y, z }]. Refreshed on connect and each wipe.
   monuments       Json?
   monumentsAt     DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   guild      Guild            @relation(fields: [guildId], references: [id], onDelete: Cascade)
   currencies Currency[]
@@ -225,6 +227,8 @@ model Shop {
   /// true = deliver right after purchase; false = put in the player's bag to claim later.
   autoDeliver    Boolean  @default(false)
   enabled        Boolean  @default(true)
+  /// KOBA's own hidden shop that holds game prizes (item spin). Never listed or edited.
+  system         Boolean  @default(false)
   sortOrder      Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -440,6 +444,8 @@ model GameSetting {
   channelIds      String[] @default([])
   /// Most a player can lose in this game per currency in 24 hours. null = no limit.
   dailyLossLimit  Int?
+  /// Game-specific switches, e.g. item spin's { explosives, tier3 }.
+  options         Json     @default("{}")
   updatedAt       DateTime @updatedAt
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
@@ -850,19 +856,19 @@ model MarketSeller {
 
 /// A kit for sale on the public marketplace.
 model MarketListing {
-  id           String    @id @default(cuid())
+  id           String   @id @default(cuid())
   sellerId     String
   claimId      String
   title        String
-  description  String    @default("")
+  description  String   @default("")
   kitName      String
   /// [{ shortname, amount, condition, container }]
   items        Json
   priceCents   Int
-  currency     String    @default("usd")
-  hashtags     String[]  @default([])
-  status       String    @default("live") /// live | hidden | removed
-  sales        Int       @default(0)
+  currency     String   @default("usd")
+  hashtags     String[] @default([])
+  status       String   @default("live") /// live | hidden | removed
+  sales        Int      @default(0)
   /// Seller-uploaded cover picture, scanned and re-encoded to PNG.
   cover        Bytes?
   coverSha     String?
@@ -871,8 +877,8 @@ model MarketListing {
   autoImageKey String?
   /// When the made picture was stored. It holds Rust item art, so it is kept at most an hour (koba, 2026-12-08).
   autoImageAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   seller MarketSeller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   claim  ServerClaim   @relation(fields: [claimId], references: [id], onDelete: Cascade)
@@ -1084,12 +1090,12 @@ model AppGrant {
 
 /// Requests per app, day and endpoint, for the usage dashboard.
 model ApiUsage {
-  appId   String
-  day     DateTime @db.Date
-  route   String
-  count   Int      @default(0)
+  appId String
+  day   DateTime @db.Date
+  route String
+  count Int      @default(0)
   /// Requests turned away by the rate limit.
-  limited Int      @default(0)
+  limited Int    @default(0)
 
   app DevApp @relation(fields: [appId], references: [id], onDelete: Cascade)
 
@@ -1135,7 +1141,7 @@ model WebhookDelivery {
 
 /// "Login with KOBA" authorization codes (PKCE), single use, 5 minutes.
 model OAuthCode {
-  hash          String    @id
+  hash          String   @id
   appId         String
   userId        String
   username      String
@@ -1180,26 +1186,26 @@ model DevAudit {
 
 /// A public page for a player, a server (Discord guild) or a clan: avatar, banner, about and social links.
 model PublicProfile {
-  id        String   @id @default(cuid())
+  id         String   @id @default(cuid())
   /// "player", "server" or "clan"
-  kind      String
+  kind       String
   /// Player: Discord user id. Server: guild id. Clan: clan id.
-  ownerKey  String
-  slug      String   @unique
-  name      String
-  about     String   @default("")
+  ownerKey   String
+  slug       String   @unique
+  name       String
+  about      String   @default("")
   /// Redrawn WebP (animated if the upload was an animated GIF).
-  avatar    Bytes?
-  avatarSha String?
-  banner    Bytes?
-  bannerSha String?
+  avatar     Bytes?
+  avatarSha  String?
+  banner     Bytes?
+  bannerSha  String?
   /// { x, kick, twitch, tiktok, youtube, instagram, snapchat, facebook, discord, website }: full https links.
-  socials   Json     @default("{}")
+  socials    Json     @default("{}")
   /// Link buttons, Linktree style, in order: [{ label, url }] (up to 12).
-  links     Json     @default("[]")
-  published Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  links      Json     @default("[]")
+  published  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([kind, ownerKey])
 }
@@ -1240,6 +1246,111 @@ model ClanMember {
   clan   Clan   @relation(fields: [clanId], references: [id], onDelete: Cascade)
 
   @@index([clanId])
+}
+
+/// Recent console lines from each game server (pushed over RCON, plus commands typed in the dashboard console).
+/// Kept for 24 hours, for the dashboard's live console and for testing parsers against real output.
+model ConsoleLine {
+  id        Int      @id @default(autoincrement())
+  serverId  String
+  /// Rust's message type (Generic, Warning, Error, Chat), or "command" / "reply" for the dashboard console.
+  type      String   @default("Generic")
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([serverId, id])
+  @@index([createdAt])
+}
+
+/// Server health from RCON `serverinfo`, every 5 minutes. Kept 7 days; cleared when the server wipes.
+model ServerMetric {
+  id          Int      @id @default(autoincrement())
+  serverId    String
+  players     Int?
+  maxPlayers  Int?
+  queued      Int?
+  entities    Int?
+  fps         Float?
+  memoryMb    Int?
+  /// The save's creation time from serverinfo: when it changes, the server wiped.
+  saveCreated String?
+  createdAt   DateTime @default(now())
+
+  @@index([serverId, createdAt])
+}
+
+/// A solo game that takes more than one move (scratch card, mines, tower, crash, UNO...). The bet is
+/// taken when it starts; `state` holds the board, which the player never sees whole until it ends.
+model GameSession {
+  id         String     @id @default(cuid())
+  guildId    String
+  game       String
+  discordId  String
+  channelId  String?
+  currencyId String
+  bet        Int
+  state      Json
+  status     HandStatus @default(PLAYING)
+  payout     Int        @default(0)
+  /// Bumped on every move, so a double click or an old button can't move twice.
+  version    Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  expiresAt  DateTime
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, discordId, game, status])
+  @@index([status, expiresAt])
+}
+
+enum GroupStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+/// A game many players join in one channel: jackpot, raffle, heist or trivia.
+model GroupGame {
+  id         String      @id @default(cuid())
+  guildId    String
+  game       String
+  channelId  String
+  messageId  String?
+  hostId     String
+  currencyId String
+  /// Entry price (raffle ticket, trivia and heist entry). 0 for jackpot, where each player picks.
+  entry      Int         @default(0)
+  /// Game data: the trivia question, the heist target, the drawn result.
+  state      Json        @default("{}")
+  status     GroupStatus @default(OPEN)
+  winnerId   String?
+  payout     Int         @default(0)
+  createdAt  DateTime    @default(now())
+  endsAt     DateTime
+  resolvedAt DateTime?
+
+  guild   Guild        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  entries GroupEntry[]
+
+  @@index([status, endsAt])
+  @@index([guildId, channelId, game, status])
+}
+
+model GroupEntry {
+  id        String   @id @default(cuid())
+  gameId    String
+  discordId String
+  /// What this player put in (jackpot bet, or tickets x price).
+  amount    Int
+  /// Raffle tickets, or the trivia answer picked (0-3).
+  pick      Int      @default(0)
+  payout    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  game GroupGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, discordId])
 }
 
 // ---------------------------------------------------------------- KOBA Pulse

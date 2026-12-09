@@ -9,7 +9,7 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
   const [servers, currencies, shops, items, links, salesToday, failed] = await Promise.all([
     prisma.gameServer.count({ where: { guildId } }),
     prisma.currency.count({ where: { guildId, archived: false } }),
-    prisma.shop.count({ where: { guildId } }),
+    prisma.shop.count({ where: { guildId, system: false } }),
     prisma.shopItem.count({ where: { shop: { guildId } } }),
     prisma.playerLink.count({ where: { guildId } }),
     prisma.purchase.count({ where: { guildId, createdAt: { gte: since }, status: { not: "REFUNDED" } } }),

@@ -1,4 +1,4 @@
-import { ApiError, hasPaidPlan, prisma } from "@kobabot/core";
+import { ApiError, effectivePlan, prisma } from "@kobabot/core";
 import { SANDBOX, json, preflight, v1 } from "@/lib/api-v1";
 
 export const OPTIONS = preflight;
@@ -10,7 +10,7 @@ export const GET = v1<{ guildId: string }>("/v1/servers/{guildId}", "servers:rea
   const g = await prisma.guild.findUnique({ where: { id: params.guildId }, include: { servers: { where: { enabled: true }, select: { id: true, name: true, mapWorldSize: true, ranked: true } } } });
   if (!g) throw new ApiError(404, "not_found", "No server with KOBAbot has that id.");
   return json(
-    { id: g.id, name: g.name, iconUrl: g.iconUrl, plan: hasPaidPlan(g) ? g.plan : "basic", servers: g.servers.map((s) => ({ id: s.id, name: s.name, worldSize: s.mapWorldSize, ranked: s.ranked })) },
+    { id: g.id, name: g.name, iconUrl: g.iconUrl, plan: effectivePlan(g), servers: g.servers.map((s) => ({ id: s.id, name: s.name, worldSize: s.mapWorldSize, ranked: s.ranked })) },
     { cache: "public, max-age=60" },
   );
 });
