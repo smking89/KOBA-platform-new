@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { BUILDER_EXAMPLES, GPORTAL_PRESETS, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
 import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
 import type { Monument } from "@kobabot/core/map-render";
-import { type MapReply, drawGrid, drawMonuments, drawWatermark, gridSquare } from "../maps/draw";
+import { MAJOR_MONUMENTS, type MapReply, drawGrid, drawMonuments, drawWatermark, gridSquare } from "../maps/draw";
 import { Icon } from "../Icon";
+import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
 
 const PX = 512;
@@ -33,7 +34,7 @@ export function MapBuilder() {
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<string[]>([]);
   const [host, setHost] = useState<HostId>("gportal");
-  const [names, setNames] = useState(true);
+  const [names, setNames] = useState<"all" | "major" | "off">("all");
   const [placed, setPlaced] = useState<Monument[]>([]);
   const [unnamed, setUnnamed] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -74,10 +75,10 @@ export function MapBuilder() {
       drawGrid(ctx, OUT, size);
       const k = OUT / e.data.px;
       const scaled = e.data.monuments.map((m) => ({ ...m, x: m.x * k, y: m.y * k }));
-      const shown = drawMonuments(ctx, scaled, OUT, names);
+      const shown = drawMonuments(ctx, scaled, OUT, names === "all" ? true : names === "major" ? (m) => MAJOR_MONUMENTS.has(m.name) : false);
       await drawWatermark(ctx, OUT);
       setPlaced(e.data.monuments);
-      setUnnamed(names ? scaled.length - shown.size : 0);
+      setUnnamed(names === "all" ? scaled.length - shown.size : names === "major" ? scaled.filter((m) => MAJOR_MONUMENTS.has(m.name)).length - shown.size : 0);
       setBusy(false);
     };
     w.postMessage({ id, seed, size, px: PX, style: "ingame", gen: built.gen, wanted: wanted.length ? wanted : undefined });
@@ -278,11 +279,22 @@ export function MapBuilder() {
               <span className="inline-flex items-center gap-1.5">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M6 1 11 10.5H1z" fill="#302414" stroke="#fff" strokeWidth="1.5" /></svg> Cave
               </span>
-              <label className="ml-auto inline-flex min-h-10 items-center gap-2">
-                <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} className="size-4 accent-[#22c55e]" /> Names
-              </label>
+              <span className="ml-auto inline-flex items-center gap-1" role="group" aria-label="Names on the map">
+                Names
+                {(["all", "major", "off"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={names === v}
+                    onClick={() => setNames(v)}
+                    className={`min-h-10 rounded-full px-2.5 ${names === v ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft"}`}
+                  >
+                    {v === "all" ? "All" : v === "major" ? "Big ones" : "Off"}
+                  </button>
+                ))}
+              </span>
             </div>
-            {unnamed > 0 && <p className="px-1 text-xs text-soft">{unnamed} names didn&apos;t fit on the picture. Every monument and its grid square is in the list below.</p>}
+            {unnamed > 0 && <p className="px-1 text-xs text-soft">{unnamed} names didn&apos;t fit on the picture.{names === "all" ? " Try Names: Big ones for a busy map." : ""} Every monument and its grid square is in the list below.</p>}
             {placed.length > 0 && (
               <details className="px-1 text-sm">
                 <summary className="min-h-10 cursor-pointer content-center font-semibold text-white">Monuments and grid squares ({placed.length})</summary>
@@ -305,6 +317,7 @@ export function MapBuilder() {
               <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
               Approximate preview drawn by KOBA&apos;s own generator. Your server&apos;s real map will have the same feel but won&apos;t match exactly.
             </p>
+            <LiveMapCallout />
           </section>
         )}
       </div>

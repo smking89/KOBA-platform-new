@@ -2,6 +2,7 @@ import { getStaffSettings, prisma, strikeLabel } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { Icon } from "@/components/Icon";
+import { GamertagInput, type GamertagHint } from "@/components/GamertagInput";
 import { Notice, StaffTabs } from "../staff/ui";
 import { decideStrikeAction, issueStrikeAction, retryBanAction, saveStrikeSettingsAction } from "../staff/actions";
 
@@ -26,10 +27,26 @@ export default async function Strikes({ params, searchParams }: { params: Promis
   await requireGuild(guildId);
   const settings = await getStaffSettings(guildId);
   const search = (q.q ?? "").trim().toLowerCase().slice(0, 32);
-  const [appeals, strikes] = await Promise.all([
+  const [appeals, strikes, seen, linked] = await Promise.all([
     prisma.strike.findMany({ where: { guildId, appealStatus: "pending", status: "active" }, orderBy: { appealAt: "asc" } }),
     prisma.strike.findMany({ where: { guildId, ...(search ? { key: { contains: search } } : {}) }, orderBy: { createdAt: "desc" }, take: 100 }),
+    // Players seen on this server's game servers in the last 2 weeks, online first, for gamertag suggestions.
+    prisma.playerPresence.findMany({
+      where: { server: { guildId }, lastSeen: { gte: new Date(Date.now() - 14 * 86400_000) } },
+      orderBy: [{ online: "desc" }, { lastSeen: "desc" }],
+      select: { gamertag: true, online: true },
+      take: 300,
+    }),
+    prisma.playerLink.findMany({ where: { guildId }, select: { gamertag: true }, orderBy: { linkedAt: "desc" }, take: 300 }),
   ]);
+  const hints: GamertagHint[] = [];
+  const have = new Set<string>();
+  for (const h of [...seen, ...linked.map((l) => ({ gamertag: l.gamertag, online: false }))]) {
+    const k = h.gamertag.toLowerCase();
+    if (have.has(k)) continue;
+    have.add(k);
+    hints.push(h);
+  }
   const now = new Date();
 
   return (
@@ -80,8 +97,8 @@ export default async function Strikes({ params, searchParams }: { params: Promis
           <Icon name="plus" size={22} /> Give a strike
         </h2>
         {!settings.strikesEnabled ? <p className="text-sm text-muted">Turn on the 3-strike rule above first.</p> : null}
-        <Field label="Gamertag">
-          <input name="gamertag" required maxLength={32} className="field" />
+        <Field label="Gamertag" hint={hints.length ? "Start typing: players seen on your servers show up, online first." : undefined}>
+          <GamertagInput name="gamertag" required hints={hints} />
         </Field>
         <Field label="Reason" hint="The player sees this.">
           <textarea name="reason" required maxLength={500} rows={2} className="field" />

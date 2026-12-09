@@ -90,9 +90,10 @@ const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y <
 /**
  * Marker shapes: circle = monument on land or shore, diamond = offshore (oil rigs, labs, cargo), triangle = cave.
  * Names are placed around their marker (above, below, right, left, then corners) where they don't cover another name
- * or marker. A name with no free spot is left off the picture; returns the monuments whose name was drawn.
+ * or marker. A name with no free spot is left off the picture; returns the monuments whose name was drawn. labels can
+ * be a filter, to name only some monuments.
  */
-export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number, labels = true): Set<Monument> {
+export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number, labels: boolean | ((m: Monument) => boolean) = true): Set<Monument> {
   const r = Math.max(4, px / 100);
   const font = Math.max(9, Math.round(px / 46));
   const shown = new Set<Monument>();
@@ -125,6 +126,7 @@ export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], p
     const gap = r * 1.4 + 2;
     const h = font * 1.15;
     for (const m of list) {
+      if (typeof labels === "function" && !labels(m)) continue;
       const w = ctx.measureText(m.name).width + 4;
       const spots: Box[] = [
         { x: m.x - w / 2, y: m.y - gap - h, w, h }, // above
@@ -173,3 +175,9 @@ export const savedMaps = {
     localStorage.setItem(SAVED, JSON.stringify(savedMaps.list().filter((x) => !(x.seed === seed && x.size === size && x.preset === preset))));
   },
 };
+
+/** The big monuments named when a map shows only the main names (koba's list). */
+export const MAJOR_MONUMENTS = new Set([
+  "Launch Site", "Airfield", "Military Tunnel", "Oil Rig", "Large Oil Rig", "Outpost", "Bandit Camp", "Train Yard",
+  "Water Treatment Plant", "Power Plant", "Dome", "Underwater Lab", "Arctic Research Base",
+]);

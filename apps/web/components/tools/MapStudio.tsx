@@ -5,6 +5,7 @@ import { MAP_PRESETS, presetGen } from "@kobabot/core/map-tools";
 import { type MapReply, drawGrid, drawMonuments, drawWatermark, savedMaps } from "../maps/draw";
 import { WORLD_SIZES, defaultGen, genCommands, isSeed, randomSeed, type GenValues } from "@kobabot/core/tools";
 import { Icon } from "../Icon";
+import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
 
 const PX = 512;
@@ -128,6 +129,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
           <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
           Drawn by KOBA&apos;s own generator. It shows the style of a seed and what each setting does. It won&apos;t match the exact map the game makes, and monument spots are examples.
         </p>
+        <LiveMapCallout />
       </section>
       <aside className="space-y-3">
         <section className="card space-y-3">
