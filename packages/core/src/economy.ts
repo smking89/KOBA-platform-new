@@ -16,7 +16,12 @@ export type LedgerReason =
   | "game_refund"
   | "kill_stolen"
   | "kill_lost"
-  | "kill_reward";
+  | "kill_reward"
+  | "referral"
+  | "voucher"
+  | "bounty_place"
+  | "bounty_win"
+  | "bounty_refund";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);

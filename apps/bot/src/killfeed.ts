@@ -1,4 +1,5 @@
 import { ChannelType, type Client } from "discord.js";
+import { bountyChannel, onPlayerKill } from "./panels/rewards";
 import { EmbedBuilder } from "discord.js";
 import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
@@ -28,6 +29,13 @@ export function startKillfeed(client: Client) {
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
       const say = r.inGame ? inGameSay(r.inGame) : null;
       if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));
+      if (!kill.pve) {
+        // Bounties and rivals: announced in the bounty channel, or the killfeed channel.
+        const lines = await onPlayerKill(server.guildId, kill.killer, kill.victim).catch((err) => (console.error("bounties/rivals:", err), [] as string[]));
+        const target = lines.length ? ((await bountyChannel(server.guildId)) ?? r.channelId) : null;
+        const ch = target ? await client.channels.fetch(target).catch(() => null) : null;
+        if (ch?.isSendable()) for (const line of lines) await ch.send({ content: line, allowedMentions: { parse: [] } }).catch(() => {});
+      }
       if (!r.message || !r.channelId) return;
       const channel = await client.channels.fetch(r.channelId).catch(() => null);
       if (!channel || channel.type !== ChannelType.GuildText) return;

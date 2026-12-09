@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
+import { UserError, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -117,5 +117,37 @@ export async function deleteRoleMenuAction(guildId: string, id: string) {
   await run(guildId, "/roles", async () => {
     await prisma.roleMenu.deleteMany({ where: { id, guildId } });
     await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "roles.menu_delete", target: id } });
+  });
+}
+
+export async function saveReferralAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/rewards", async () => {
+    await saveReferralSettings(guildId, { enabled: fd.get("enabled") === "on", currencyId: str(fd, "currencyId", 40) || null, ownerReward: num(fd, "ownerReward"), newReward: num(fd, "newReward"), maxAgeDays: num(fd, "maxAgeDays"), requireLink: fd.get("requireLink") === "on" });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "referral.settings" } });
+  });
+}
+
+export async function saveBountyAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/rewards", async () => {
+    await saveBountySettings(guildId, { enabled: fd.get("enabled") === "on", minAmount: num(fd, "minAmount"), expiryDays: num(fd, "expiryDays"), channelId: str(fd, "channelId", 25) || null });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "bounty.settings" } });
+  });
+}
+
+export async function createVoucherAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/rewards", async () => {
+    const v = await createVoucher(guildId, session.userId, { code: str(fd, "code", 24), currencyId: str(fd, "currencyId", 40) || null, amount: num(fd, "amount"), roleId: str(fd, "roleId", 25) || null, maxUses: num(fd, "maxUses") || 1, days: num(fd, "days") || null });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "voucher.create", target: v.code } });
+  });
+}
+
+export async function deleteVoucherAction(guildId: string, id: string) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/rewards", async () => {
+    await prisma.voucher.deleteMany({ where: { id, guildId } });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "voucher.delete", target: id } });
   });
 }

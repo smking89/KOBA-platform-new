@@ -1975,3 +1975,123 @@ model RoleMenu {
   @@unique([guildId, name])
   @@index([needsPost])
 }
+
+/// Referrals: members share a code; new members who redeem it earn both sides a reward.
+model ReferralSettings {
+  guildId     String   @id
+  enabled     Boolean  @default(false)
+  currencyId  String?
+  ownerReward Int      @default(0)
+  newReward   Int      @default(0)
+  /// Only members who joined the Discord this many days ago or less can redeem.
+  maxAgeDays  Int      @default(14)
+  /// The new member needs a linked gamertag first (stops alt farming).
+  requireLink Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model ReferralCode {
+  id        String   @id @default(cuid())
+  guildId   String
+  ownerId   String
+  code      String
+  uses      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, ownerId])
+  @@unique([guildId, code])
+}
+
+model ReferralUse {
+  id        String   @id @default(cuid())
+  guildId   String
+  codeId    String
+  ownerId   String
+  newUserId String
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, newUserId])
+  @@index([guildId, ownerId])
+}
+
+/// Redeem codes made by admins: currency, a role, or both.
+model Voucher {
+  id         String    @id @default(cuid())
+  guildId    String
+  code       String
+  currencyId String?
+  amount     Int       @default(0)
+  roleId     String?
+  maxUses    Int       @default(1)
+  uses       Int       @default(0)
+  expiresAt  DateTime?
+  createdBy  String
+  createdAt  DateTime  @default(now())
+
+  @@unique([guildId, code])
+}
+
+model VoucherUse {
+  voucherId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@id([voucherId, userId])
+}
+
+model BountySettings {
+  guildId    String   @id
+  enabled    Boolean  @default(true)
+  minAmount  Int      @default(100)
+  expiryDays Int      @default(7)
+  /// Where new bounties and payouts are announced. Empty = the killfeed channel.
+  channelId  String?
+  updatedAt  DateTime @updatedAt
+}
+
+/// Currency on a player's head, held from the placer until someone linked kills the target.
+model Bounty {
+  id         String    @id @default(cuid())
+  guildId    String
+  placerId   String
+  /// lower-case gamertag
+  targetKey  String
+  target     String
+  currencyId String
+  amount     Int
+  /// open | claimed | cancelled | expired
+  status     String    @default("open")
+  claimedBy  String?
+  killer     String?
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  closedAt   DateTime?
+
+  @@index([guildId, status])
+  @@index([guildId, targetKey, status])
+  @@index([status, expiresAt])
+}
+
+/// Two linked players race to N kills on each other.
+model Rival {
+  id              String    @id @default(cuid())
+  guildId         String
+  challengerId    String
+  opponentId      String
+  challengerTag   String
+  opponentTag     String
+  target          Int
+  challengerKills Int       @default(0)
+  opponentKills   Int       @default(0)
+  /// pending | active | done | declined | expired
+  status          String    @default("pending")
+  winnerId        String?
+  channelId       String?
+  messageId       String?
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  endedAt         DateTime?
+
+  @@index([guildId, status])
+  @@index([status, expiresAt])
+}
