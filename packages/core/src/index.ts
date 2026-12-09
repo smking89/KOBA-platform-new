@@ -36,7 +36,7 @@ export * from "./stripe";
 export * from "./market";
 export * from "./rank-engine";
 export * from "./skins";
-export type { PublicProfile, BlackjackHand, Currency, GameSession, GroupGame, GroupEntry, Duel, GameServer, GameSetting, GuildJob, GuildTemplate, Purchase, Shop, ShopCategory, ShopItem } from "@prisma/client";
+export type { StaffMember, StaffShift, Strike, PublicProfile, BlackjackHand, Currency, GameSession, GroupGame, GroupEntry, Duel, GameServer, GameSetting, GuildJob, GuildTemplate, Purchase, Shop, ShopCategory, ShopItem } from "@prisma/client";
 export * from "./plans";
 export * from "./map-image";
 export * from "./map-mark";
