@@ -61,6 +61,11 @@ model Guild {
   outbox         MessageOutbox[]
   gameSessions GameSession[]
   groupGames   GroupGame[]
+  staffSettings    StaffSettings?
+  staffMembers     StaffMember[]
+  staffRules       StaffRule[]
+  staffAssignments StaffAssignment[]
+  strikes          Strike[]
 }
 
 /// A Rust Console Edition game server reached over RCON.
@@ -1351,4 +1356,179 @@ model GroupEntry {
   game GroupGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
   @@unique([gameId, discordId])
+}
+
+// ---------------------------------------------------------------- staff, pay and strikes (koba, 2026-12-09)
+
+/// One Discord's staff programme: who must be where to clock in, the owner's pay terms, and the 3-strike rule.
+model StaffSettings {
+  guildId          String    @id
+  /// Where staff must be to clock in and stay clocked in: server (on a game server), voice (in a Discord voice channel) or either.
+  presence         String    @default("either")
+  /// Clocked-in staff who are on no game server and in no voice channel for this long are clocked out.
+  awayMinutes      Int       @default(15)
+  /// Discord role per staff role: { moderator: "roleId", ... }. KOBAbot adds it on accept and takes it on termination.
+  roleMap          Json      @default("{}")
+  /// The owner accepted the staff pay terms (they pay, they handle tax and contractor rules; KOBA only passes money on).
+  termsVersion     Int       @default(0)
+  termsAcceptedBy  String?
+  termsAcceptedAt  DateTime?
+  currency         String    @default("usd")
+  strikesEnabled   Boolean   @default(false)
+  /// Strikes stop counting after this many days. null = never.
+  strikeExpiryDays Int?
+  /// Third strike bans on every server of this Discord.
+  strikeBan        Boolean   @default(true)
+  updatedAt        DateTime  @updatedAt
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+}
+
+/// A person on a Discord's staff. Role: co_owner | head_admin | admin | moderator | support | streamer | partner.
+model StaffMember {
+  id               String    @id @default(cuid())
+  guildId          String
+  discordId        String
+  username         String
+  role             String
+  /// invited | active | terminated | declined
+  status           String    @default("invited")
+  paid             Boolean   @default(false)
+  /// hourly (clocked time), weekly (flat), active (minutes on a game server while clocked in)
+  payType          String    @default("hourly")
+  /// Cents per hour, or per week for weekly pay.
+  rateCents        Int       @default(0)
+  /// Length of one shift. Staff are clocked out when it is up.
+  shiftHours       Float     @default(4)
+  /// Hours a week the owner expects. Shown to the staff member; 0 = none.
+  weeklyHours      Float     @default(0)
+  note             String?
+  /// Set by KOBAbot from voice states: the voice channel this person is in now.
+  voiceChannelId   String?
+  voiceAt          DateTime?
+  /// none | add | remove | done: KOBAbot gives or takes the mapped Discord role.
+  roleSync         String    @default("none")
+  /// Phase 2 (payouts): the staff member's Stripe connected account.
+  stripeAccountId  String?
+  payoutsEnabled   Boolean   @default(false)
+  invitedBy        String
+  invitedAt        DateTime  @default(now())
+  acceptedAt       DateTime?
+  terminatedAt     DateTime?
+  terminatedBy     String?
+  terminatedReason String?
+
+  guild       Guild             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  shifts      StaffShift[]
+  assignments StaffAssignment[]
+
+  @@unique([guildId, discordId])
+  @@index([discordId])
+}
+
+/// One clock-in to clock-out.
+model StaffShift {
+  id            String    @id @default(cuid())
+  guildId       String
+  staffId       String
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  /// Where they were when they clocked in: server | voice
+  startedVia    String
+  /// Minutes on a game server while clocked in (counted each minute by KOBAbot).
+  activeMinutes Int       @default(0)
+  /// Minutes in neither place, in a row. Reset when they come back.
+  awayMinutes   Int       @default(0)
+  lastTickAt    DateTime?
+  /// self | shift_over | away | terminated | owner
+  endedBy       String?
+  /// Worked minutes and pay, fixed when the shift ends.
+  minutes       Int?
+  earnedCents   Int?
+  /// Pay rules copied at clock-in, so a later rate change doesn't rewrite old shifts.
+  paid          Boolean   @default(false)
+  payType       String    @default("hourly")
+  rateCents     Int       @default(0)
+
+  staff StaffMember @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId, startedAt])
+  @@index([endedAt])
+}
+
+/// A rule every staff member sees and accepts.
+model StaffRule {
+  id        String   @id @default(cuid())
+  guildId   String
+  title     String
+  body      String   @default("")
+  /// Empty = every role.
+  roles     String[] @default([])
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, order])
+}
+
+/// A task for one staff member, or for everyone on some roles.
+model StaffAssignment {
+  id        String    @id @default(cuid())
+  guildId   String
+  title     String
+  details   String    @default("")
+  staffId   String?
+  /// When staffId is empty: the roles it is for (empty = all).
+  roles     String[]  @default([])
+  dueAt     DateTime?
+  /// open | done | cancelled
+  status    String    @default("open")
+  doneBy    String?
+  doneAt    DateTime?
+  doneNote  String?
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  guild Guild        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  staff StaffMember? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([guildId, status])
+}
+
+/// A strike on a player under a Discord's 3-strike rule: 1 warning, 2 strike, 3 ban on every server.
+model Strike {
+  id              String    @id @default(cuid())
+  guildId         String
+  /// lower-case gamertag
+  key             String
+  gamertag        String
+  discordId       String?
+  /// 1, 2 or 3 at the time it was given
+  level           Int
+  reason          String
+  /// A link or text: clip, screenshot link, chat log.
+  proof           String    @default("")
+  issuedBy        String
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime?
+  /// active | overturned
+  status          String    @default("active")
+  /// none | pending | upheld | overturned
+  appealStatus    String    @default("none")
+  appealText      String?
+  appealAt        DateTime?
+  appealBy        String?
+  appealDecidedBy String?
+  appealDecidedAt DateTime?
+  appealNote      String?
+  /// none | ban | unban | done | ban_failed | unban_failed: KOBAbot sends the ban or unban to every server.
+  banState        String    @default("none")
+  banError        String?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId, key])
+  @@index([banState])
+  @@index([discordId])
 }
