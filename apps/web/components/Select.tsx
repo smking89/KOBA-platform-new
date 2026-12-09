@@ -30,27 +30,39 @@ function readOptions(children: ReactNode): Opt[] {
   return out;
 }
 
-// A soft, short tick made on the fly (no sound file). Quiet, and off when the person mutes it.
+// The wheel's click: koba's "plop" (Freesound 447910 by breviceps, CC0), played through Web Audio so fast scrolls
+// can overlap. Quiet, a light buzz on phones that support it, and off when the person mutes it.
+const TICK_URL = "/sounds/wheel-tick.mp3";
 let audio: AudioContext | null = null;
+let buffer: AudioBuffer | null = null;
+let loading: Promise<void> | null = null;
+function loadTick() {
+  if (buffer || loading || !audio) return;
+  const ctx = audio;
+  loading = fetch(TICK_URL)
+    .then((r) => r.arrayBuffer())
+    .then((b) => ctx.decodeAudioData(b))
+    .then((b) => {
+      buffer = b;
+    })
+    .catch(() => undefined);
+}
 function tick() {
   try {
     if (typeof window === "undefined" || localStorage.getItem(SOUND_KEY) === "off") return;
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     audio ??= new Ctx();
-    const t = audio.currentTime;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(1800, t);
-    osc.frequency.exponentialRampToValueAtTime(900, t + 0.02);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.05, t + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + 0.035);
+    if (audio.state === "suspended") void audio.resume();
+    loadTick();
     navigator.vibrate?.(4);
+    if (!buffer) return;
+    const src = audio.createBufferSource();
+    const gain = audio.createGain();
+    src.buffer = buffer;
+    gain.gain.value = 0.35;
+    src.connect(gain).connect(audio.destination);
+    src.start();
   } catch {
     // sound is a nicety; never break the picker
   }
@@ -115,6 +127,15 @@ export function Select({
   useEffect(() => {
     if (!open) return;
     setMuted(localStorage.getItem(SOUND_KEY) === "off");
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx && localStorage.getItem(SOUND_KEY) !== "off") {
+        audio ??= new Ctx();
+        loadTick();
+      }
+    } catch {
+      // no sound support
+    }
     const w = wheel.current;
     if (w) {
       w.scrollTop = index * ROW;
