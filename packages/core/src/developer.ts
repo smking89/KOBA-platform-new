@@ -176,7 +176,8 @@ export async function authenticate(authHeader: string | null): Promise<ApiCaller
     const t = await prisma.oAuthToken.findUnique({ where: { hash: sha(raw) }, include: { app: true } });
     if (!t || t.revokedAt || t.expiresAt < new Date()) throw new ApiError(401, "bad_token", "That access token is expired or revoked.");
     if (t.app.status !== "active") throw new ApiError(403, "app_suspended", "This app is suspended.");
-    return { appId: t.appId, keyId: null, sandbox: false, scopes: t.scopes, limit: await appLimit(t.app), user: { id: t.userId, username: t.username, avatar: t.avatar } };
+    // A signed-in player may also read KOBA's public data (maps, rankings…) through the app they signed in with.
+    return { appId: t.appId, keyId: null, sandbox: false, scopes: [...new Set([...t.scopes, ...PUBLIC_READ_SCOPES])], limit: await appLimit(t.app), user: { id: t.userId, username: t.username, avatar: t.avatar } };
   }
   const key = await prisma.apiKey.findUnique({ where: { hash: sha(raw) }, include: { app: true } });
   if (!key || key.revokedAt) throw new ApiError(401, "bad_key", "That API key is wrong or was revoked.");
@@ -439,12 +440,40 @@ export function cleanOAuthScopes(raw: string | null): string[] {
   return [...new Set(["identify", ...want])];
 }
 
+/** Read scopes anyone may use (no server owner approval), so Login with KOBA tokens get them too. */
+export const PUBLIC_READ_SCOPES: ApiScope[] = API_SCOPES.filter((s) => !s.needsOwner && s.id.endsWith(":read")).map((s) => s.id);
+
+/*
+ * KOBA's own phone app (apps/mobile). It is a public client (PKCE, no secret) and exists on every install,
+ * so nobody has to register it in the portal. Store builds come back on koba://auth. While the app is
+ * previewed in Expo Go it comes back on exp://<dev server>/--/auth, which changes per computer, so any
+ * Expo Go return address ending in /--/auth is allowed until KOBA_APP_EXPO_GO=off is set (do that once
+ * the store apps ship).
+ */
+export const KOBA_APP_ID = "koba-app";
+export const KOBA_APP_REDIRECT = "koba://auth";
+
+export async function ensureKobaApp() {
+  return prisma.devApp.upsert({
+    where: { id: KOBA_APP_ID },
+    create: { id: KOBA_APP_ID, ownerId: "koba", name: "KOBA", description: "The official KOBA app for iPhone and Android.", website: "https://koba.games", redirectUris: [KOBA_APP_REDIRECT] },
+    update: {},
+  });
+}
+
+export function redirectAllowed(app: { id: string; redirectUris: string[] }, uri: string, env: Record<string, string | undefined> = process.env) {
+  if (app.redirectUris.includes(uri)) return true;
+  if (app.id !== KOBA_APP_ID || env.KOBA_APP_EXPO_GO === "off") return false;
+  return /^exps?:\/\/[\w.-]+(:\d{2,5})?(\/[\w.-]+)*\/--\/auth$/.test(uri);
+}
+
 /** Checks an authorize request before the user sees the consent screen. */
 export async function checkAuthorize(q: URLSearchParams) {
-  const app = await prisma.devApp.findUnique({ where: { id: q.get("client_id") ?? "" } });
+  const clientId = q.get("client_id") ?? "";
+  const app = clientId === KOBA_APP_ID ? await ensureKobaApp() : await prisma.devApp.findUnique({ where: { id: clientId } });
   if (!app || app.status !== "active") throw new UserError("client", "This app doesn't exist or is suspended.");
   const redirectUri = q.get("redirect_uri") ?? "";
-  if (!app.redirectUris.includes(redirectUri)) throw new UserError("redirect", "This redirect URL isn't on the app's list.");
+  if (!redirectAllowed(app, redirectUri)) throw new UserError("redirect", "This redirect URL isn't on the app's list.");
   if (q.get("response_type") !== "code") throw new UserError("response_type", "response_type must be code.");
   const challenge = q.get("code_challenge") ?? "";
   if (q.get("code_challenge_method") !== "S256" || !/^[\w-]{43,128}$/.test(challenge)) throw new UserError("pkce", "Send a PKCE code_challenge with code_challenge_method=S256.");
