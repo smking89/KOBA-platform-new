@@ -7,7 +7,8 @@
  * 2. Light rank: a cheap linear score that cuts the pool down. Boosts don't help an item past this cut.
  * 3. Heavy rank: the chance of each action (join, buy, challenge...) times what that action is worth. Every
  *    coefficient is written out below, so the model stays readable; it stands in for a trained model later.
- * 4. Boost: triples exposure for 10 minutes. It never changes click order, and at most two boosted cards the organic
+ * 4. KOBA Boost: each boost adds 2.5% exposure (5% from a verified account) for 10 minutes, and boosts stack. It never
+ *    changes click order. A boosted card the organic cut missed is added to that share of feeds, at most 1 boosted card in every 5;
  *    cut missed are added.
  * 5. Visibility gate: staff allow, hold or drop, separately from score. A high score can't buy eligibility.
  * 6. Diversity (MMR), then one labelled sponsored card in slot 4.
@@ -74,7 +75,6 @@ const GRAPH_K = 10;
 const AFFINITY_K = 10;
 const HEAT_K = 8;
 const SEARCH_K = 8;
-const BOOST_CAP = 2;
 const SPONSOR_SLOT = 3; // fourth card
 
 /** Thin data leans on the population prior instead of being trusted (old cold-start.ts). */
@@ -151,7 +151,7 @@ function whyText(item: ScoredItem): string {
   if (reasons.length) bits.push(reasons.join(", "));
   if (item.queryMatch > 0.2) bits.push("matches your search");
   let text = `${bits.join(": ")}.`;
-  if (item.boostMultiplier > 1) text += " Boosted by its owner, which only gives it more chances to be shown.";
+  if (item.boostMultiplier > 1) text += ` Boosted by its owner (+${Math.round((item.boostMultiplier - 1) * 1000) / 10}% exposure), which only gives it more chances to be shown.`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
@@ -203,7 +203,15 @@ export function runPulse(input: PulseInput): PulseResult {
   const friends = new Set(viewer.friends);
   const rivals = new Set(viewer.rivals);
 
-  const boosted = (c: Candidate) => (boosts[c.id] ?? 0) > input.nowMs;
+  /** Active boost percent on a thing (stacked boosts add up). */
+  const boostPct = (c: Candidate) => (boosts[c.id] ?? []).reduce((sum, b) => (b.endsAt > input.nowMs ? sum + Math.max(0, b.percent) : sum), 0);
+  const boosted = (c: Candidate) => boostPct(c) > 0;
+  /** Same answer for the same viewer, card and minute, so a refresh doesn't reshuffle. */
+  const roll = (id: string) => {
+    let h = 2166136261;
+    for (const ch of `${viewer.userId ?? "visitor"}|${id}|${Math.floor(input.nowMs / 60_000)}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return (h >>> 0) / 4294967296;
+  };
 
   const featuresFor = (c: Candidate): Features => {
     const nodes = [c.node, ...c.anchors].filter((n): n is string => !!n && n !== viewer.node);
@@ -291,7 +299,7 @@ export function runPulse(input: PulseInput): PulseResult {
   );
   // Boosted and sponsored items are scored even past the cut; they can only enter through the boost cap or sponsor slot.
   const lightPass = new Set([...organicPass, ...light.filter((r) => boosted(byId.get(r.id)!) || byId.get(r.id)!.kind === "campaign").map((r) => r.id)]);
-  trace.push(stage("light", "Light rank", "Cheap linear score. The organic cut ignores boosts; boosted items are scored anyway and at most two can be added later.", light.map((r) => ({ id: r.id, title: byId.get(r.id)!.title, score: r.score })), lightPass));
+  trace.push(stage("light", "Light rank", "Cheap linear score. The organic cut ignores boosts; boosted items are scored anyway and can be added later by their exposure share.", light.map((r) => ({ id: r.id, title: byId.get(r.id)!.title, score: r.score })), lightPass));
 
   // ---- 3. Heavy rank and 4. boost
   const scored: ScoredItem[] = [];
@@ -312,7 +320,7 @@ export function runPulse(input: PulseInput): PulseResult {
         contributions = parts.slice(0, 4);
       }
     }
-    const isBoosted = boosted(c);
+    const multiplier = 1 + boostPct(c) / 100;
     const clickScore = heavy * (query ? 0.25 + 1.65 * r.queryMatch : 1);
     const override = overrides[c.id];
     const visibility: Visibility = override?.visibility ?? c.visibility;
@@ -323,8 +331,8 @@ export function runPulse(input: PulseInput): PulseResult {
       probs,
       heavyScore: heavy,
       clickScore,
-      boostMultiplier: isBoosted ? 3 : 1,
-      distributionScore: clickScore * (isBoosted ? 3 : 1),
+      boostMultiplier: multiplier,
+      distributionScore: clickScore * multiplier,
       visibility,
       visibilityReason: override ? `Staff: ${override.visibility}${override.note ? `. ${override.note}` : ""}` : c.visibilityNote,
       contributions,
@@ -366,15 +374,18 @@ export function runPulse(input: PulseInput): PulseResult {
     limit,
   );
   const seen = new Set(organic.map((s) => s.candidate.id));
+  // At most 1 boosted card in every `boostEvery` (koba: 5), counting boosted cards that made the feed on their own.
+  const boostCap = Math.max(0, Math.floor(limit / Math.max(2, input.boostEvery ?? 5)) - organic.filter((s) => s.boostMultiplier > 1).length);
   const reserved = allow
-    .filter((s) => s.boostMultiplier > 1 && !seen.has(s.candidate.id) && s.candidate.kind !== "campaign")
+    // +5% exposure = added to about 5 in 100 feeds it would otherwise miss.
+    .filter((s) => s.boostMultiplier > 1 && !seen.has(s.candidate.id) && s.candidate.kind !== "campaign" && roll(s.candidate.id) < s.boostMultiplier - 1)
     .sort((a, b) => b.distributionScore - a.distributionScore)
-    .slice(0, BOOST_CAP);
+    .slice(0, boostCap);
   const feed = [...organic, ...reserved].sort((a, b) => b.clickScore - a.clickScore);
   trace.push({
     id: "diversity",
     title: "Variety and boost cap",
-    purpose: "Picks for variety by organic relevance, then adds at most two boosted cards the organic cut missed, sorted by organic relevance.",
+    purpose: "Picks for variety by organic relevance, then adds boosted cards the organic cut missed to their boost's share of feeds (at most 1 boosted card in every 5), sorted by organic relevance.",
     entered: allow.length,
     kept: feed.length,
     rows: allow.map((s) => ({ id: s.candidate.id, title: s.candidate.title, score: s.clickScore, kept: feed.includes(s), note: feed.includes(s) ? "selected" : "held back" })),

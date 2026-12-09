@@ -158,9 +158,11 @@ export interface PulseInput {
   corpus: Corpus;
   query?: string;
   weights?: Partial<Record<PulseAction, number>>;
-  /** entity key → boost end (ms). */
-  boosts?: Record<string, number>;
+  /** entity key → its KOBA Boosts: each adds `percent` exposure until `endsAt` (ms). Stacked boosts add up. */
+  boosts?: Record<string, { percent: number; endsAt: number }[]>;
   overrides?: Record<string, { visibility: Visibility; note: string }>;
+  /** At most 1 boosted card in every N cards of the feed (koba: 5). */
+  boostEvery?: number;
   dismissed?: string[];
   nowMs: number;
   limit?: number;
@@ -182,7 +184,8 @@ export interface ScoredItem {
   heavyScore: number;
   /** Organic relevance: the order cards are shown in. */
   clickScore: number;
-  boostMultiplier: 1 | 3;
+  /** 1 + active boost percent / 100 (1.05 = +5% exposure). 1 = not boosted. */
+  boostMultiplier: number;
   /** Exposure weight. A boost scales this, never the click order. */
   distributionScore: number;
   visibility: Visibility;
