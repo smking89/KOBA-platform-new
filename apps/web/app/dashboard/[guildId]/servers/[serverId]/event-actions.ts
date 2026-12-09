@@ -54,3 +54,25 @@ export async function refreshServerMonuments(guildId: string, serverId: string) 
   revalidatePath(page(guildId, serverId));
   back(guildId, serverId, result);
 }
+
+/**
+ * Item damage on or off over RCON (debug.disablecondition 1 or 0). RCE has no per-item condition, only this
+ * server-wide switch. The host panel's Item Settings > Disable Item Damage does the same and survives restarts.
+ */
+export async function setItemDamage(guildId: string, serverId: string, off: boolean) {
+  const { session } = await requireGuild(guildId);
+  const server = await prisma.gameServer.findFirst({ where: { id: serverId, guildId } });
+  if (!server) back(guildId, serverId, { error: "Server not found." });
+  const cmd = `debug.disablecondition ${off ? 1 : 0}`;
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.itemdamage", target: `${server!.name}: ${off ? "off" : "on"}` } });
+  const rcon = new WebRcon({ host: server!.host, port: server!.rconPort, password: decryptSecret(server!.rconPasswordEnc), timeoutMs: 10_000 });
+  let error = "";
+  try {
+    await rcon.send(cmd);
+  } catch (e) {
+    error = `Couldn't reach the server: ${e instanceof Error ? e.message : String(e)}`;
+  } finally {
+    rcon.close();
+  }
+  back(guildId, serverId, error ? { error } : { saved: off ? "damageoff" : "damageon" });
+}

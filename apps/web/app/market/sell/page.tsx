@@ -7,6 +7,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { TagPicker } from "@/components/TagPicker";
 import { KitCover } from "@/components/KitCover";
 import { claimAction, connectStripeAction, coverAction, listAction, verifyAction } from "./actions";
+import { PictureUpload } from "@/components/profile/PictureUpload";
 
 export const metadata = { title: "Sell kits · KOBA marketplace" };
 
@@ -156,12 +157,9 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
                       {price(l.priceCents, l.currency)} · {l.sales} sold · {l.status === "live" ? "Live" : "Hidden until payouts are on"}
                     </span>
                   </span>
-                  <form action={coverAction.bind(null, l.id)} className="flex w-full items-center gap-2">
-                    <input name="cover" type="file" accept="image/png,image/jpeg,image/webp" required aria-label={`Cover picture for ${l.title}`} className="field text-xs file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-white" />
-                    <button className="btn-ghost shrink-0 inline-flex items-center gap-1.5">
-                      <Icon name="upload" size={16} /> Cover
-                    </button>
-                  </form>
+                  <div className="w-full">
+                    <PictureUpload action={coverAction.bind(null, l.id)} label="Upload cover" accept="image/png,image/jpeg,image/webp" name="cover" />
+                  </div>
                   <p className="w-full text-xs text-muted">Tall pictures fit best (3 wide by 4 high), like the in-game inventory.</p>
                 </li>
               ))}

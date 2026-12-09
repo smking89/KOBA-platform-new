@@ -6,6 +6,7 @@ import { Field, PageHeader, Toggle } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { resetGameArt, saveGameSettings, uploadGameArt } from "../setup-actions";
 import { GAME_ICON } from "@/lib/game-icons";
+import { PictureUpload } from "@/components/profile/PictureUpload";
 
 export const metadata = { title: "Games" };
 
@@ -148,12 +149,9 @@ function GameArt({ guildId, game, art }: { guildId: string; game: GameId; art: {
                     <span className="block text-xs text-muted">{mine ? "Your picture" : slot.hint}</span>
                   </span>
                 </div>
-                <form action={uploadGameArt.bind(null, guildId, owner, slot.key)} className="mt-3 grid gap-2">
-                  <input name="file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" required className="w-full text-xs text-muted file:mr-3 file:min-h-10 file:rounded-full file:border file:border-white/12 file:bg-[#141d40] file:px-4 file:font-display file:text-sm file:font-bold file:text-white" />
-                  <button className="btn-go min-h-10 text-sm">
-                    <Icon name="upload" size={18} /> Upload
-                  </button>
-                </form>
+                <div className="mt-3">
+                  <PictureUpload action={uploadGameArt.bind(null, guildId, owner, slot.key)} label="Upload" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+                </div>
                 {mine ? (
                   <form action={resetGameArt.bind(null, guildId, owner, slot.key)} className="mt-2">
                     <button className="inline-flex min-h-10 items-center gap-1 text-xs text-muted hover:text-white">

@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Icon } from "@/components/Icon";
 import { JobList } from "@/components/JobList";
 import { restoreBackup } from "../setup-actions";
+import { FileField } from "@/components/profile/PictureUpload";
 
 export const metadata = { title: "Backup and restore" };
 
@@ -46,7 +47,7 @@ export default async function Backup({ params, searchParams }: { params: Promise
             <Icon name="upload" size={20} className="text-white" /> Restore from a file
           </h2>
           <Field label="Backup file (.json)">
-            <input name="file" type="file" accept="application/json,.json" required className="field file:mr-3 file:rounded-md file:border-0 file:bg-koba-red file:px-3 file:py-1.5 file:text-white" />
+            <FileField name="file" accept="application/json,.json" label="Choose file" />
           </Field>
           <Toggle name="layout" label="Roles, channels and permissions" defaultChecked />
           <Toggle name="config" label="KOBAbot settings, currencies and shops" defaultChecked />

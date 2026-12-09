@@ -4,6 +4,7 @@ import { CONSOLE_ITEMS, ITEM_CATEGORIES, getItem, searchItems } from "@kobabot/c
 import { KIT_SLOTS, type Kit, type KitContainer, type KitItem, checkKit, decodeKit, encodeKit, kitCommands, parseKitInfo, parseKitList } from "@kobabot/core/kits";
 import { Icon } from "./Icon";
 import { ItemImage } from "./ItemImage";
+import { Stepper } from "./Stepper";
 
 type Slot = { container: KitContainer; slot: number };
 type SkinRow = { id: number; name: string; image: string | null };
@@ -55,7 +56,8 @@ export function KitBuilder({ initial }: { initial?: string }) {
       const others = k.items.filter((i) => !(i.container === sel.container && i.slot === sel.slot));
       const base = at(sel);
       if (!base && !patch.shortname) return k;
-      const next: KitItem = { shortname: base?.shortname ?? patch.shortname!, amount: 1, condition: 1, container: sel.container, slot: sel.slot, skinId: null, ...base, ...patch };
+      // Rust Console has no per-item condition, so every item goes in at full condition.
+      const next: KitItem = { shortname: base?.shortname ?? patch.shortname!, amount: 1, container: sel.container, slot: sel.slot, skinId: null, ...base, ...patch, condition: 1 };
       if (patch.shortname && patch.shortname !== base?.shortname) next.skinId = null;
       return { ...k, items: [...others, next] };
     });
@@ -188,15 +190,9 @@ export function KitBuilder({ initial }: { initial?: string }) {
                   <Icon name="trash" size={18} />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm font-semibold">
-                  Amount
-                  <input type="number" inputMode="numeric" min={1} max={99999} value={current.amount} onChange={(e) => put({ amount: Math.max(1, Math.min(99999, Number.parseInt(e.target.value, 10) || 1)) })} className="field mt-1.5" />
-                </label>
-                <label className="block text-sm font-semibold">
-                  Condition {Math.round(current.condition * 100)}%
-                  <input type="range" min={0} max={100} value={Math.round(current.condition * 100)} onChange={(e) => put({ condition: Number(e.target.value) / 100 })} className="mt-3 w-full accent-[#f80801]" />
-                </label>
+              <div className="block text-sm font-semibold">
+                Amount
+                <Stepper value={current.amount} min={1} max={99999} onChange={(amount) => put({ amount })} label="Amount" />
               </div>
               <SkinPicker skins={skins} value={current.skinId ?? null} onPick={(id) => put({ skinId: id })} />
             </div>

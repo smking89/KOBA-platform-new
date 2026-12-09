@@ -7,6 +7,7 @@ import { JobList } from "@/components/JobList";
 import { ModuleWizard } from "@/components/ModuleWizard";
 import { applyTemplate, deleteTemplate, saveCurrentAsTemplate, uploadTemplate } from "../setup-actions";
 import { addModuleAction, buildModulesAction, removeModuleAction, saveModulesTemplateAction } from "./module-actions";
+import { FileField } from "@/components/profile/PictureUpload";
 
 export const metadata = { title: "Server templates" };
 
@@ -118,7 +119,7 @@ export default async function Templates({
         <form action={uploadTemplate.bind(null, guildId)} className="card space-y-3">
           <h3 className="font-bold">Upload a template file</h3>
           <Field label="Template file (.json)">
-            <input name="file" type="file" accept="application/json,.json" required className="field file:mr-3 file:rounded-md file:border-0 file:bg-koba-red file:px-3 file:py-1.5 file:text-white" />
+            <FileField name="file" accept="application/json,.json" label="Choose file" />
           </Field>
           <Field label="Name (optional)">
             <input name="name" maxLength={60} className="field" />

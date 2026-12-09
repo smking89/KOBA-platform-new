@@ -8,7 +8,8 @@ import { MapCalibrator } from "@/components/MapCalibrator";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LiveMap } from "@/components/maps/LiveMap";
 import { TzOffsetInput } from "@/components/maps/TzOffsetInput";
-import { addCustomEvent, refreshServerMonuments, removeCustomEvent } from "./event-actions";
+import { addCustomEvent, refreshServerMonuments, removeCustomEvent, setItemDamage } from "./event-actions";
+import { PictureUpload } from "@/components/profile/PictureUpload";
 import { saveMapCalibration, uploadServerMap } from "../../setup-actions";
 
 export const metadata = { title: "Server map" };
@@ -47,7 +48,7 @@ export default async function ServerMap({
   const cal = { worldSize: s.mapWorldSize, border: s.mapBorder };
   const events = src && tab === "live" ? await liveEvents(s.id) : [];
   const pins = storedMonuments(s.monuments).map(({ label, x, z }) => ({ label, x, z }));
-  const SAVED: Record<string, string> = { map: "Map saved. Now line up the grid.", grid: "Grid saved.", event: "Event saved.", deleted: "Event deleted.", monuments: `Found ${q.n ?? "the"} monuments.` };
+  const SAVED: Record<string, string> = { map: "Map saved. Now line up the grid.", grid: "Grid saved.", event: "Event saved.", deleted: "Event deleted.", monuments: `Found ${q.n ?? "the"} monuments.`, damageoff: "Item damage is off until the server restarts.", damageon: "Item damage is back on." };
   const href = (p: Record<string, string>) => `?${new URLSearchParams({ tab, range, layer, ...p })}`;
 
   return (
@@ -194,16 +195,30 @@ export default async function ServerMap({
         </form>
       ) : null}
 
-      <form action={uploadServerMap.bind(null, guildId, s.id)} className="card mt-4 grid gap-3">
+      <section className="card mt-4 grid gap-3">
         <h2 className="flex items-center gap-2 font-display text-lg font-bold title-shadow">
           <Icon name="picture" size={22} /> {src ? "Replace the map" : "Upload your map"}
         </h2>
         <p className="text-sm text-soft">PNG, JPEG or WebP, up to 8 MB. It is virus-scanned and redrawn before it is used.</p>
-        <input name="file" type="file" accept="image/png,image/jpeg,image/webp" required className="w-full text-xs text-muted file:mr-3 file:min-h-10 file:rounded-full file:border file:border-white/12 file:bg-[#141d40] file:px-4 file:font-display file:text-sm file:font-bold file:text-white" />
-        <button className="btn-go">
-          <Icon name="upload" size={18} /> Upload map
-        </button>
-      </form>
+        <PictureUpload action={uploadServerMap.bind(null, guildId, s.id)} label="Upload map" accept="image/png,image/jpeg,image/webp" />
+      </section>
+
+      <section className="card mt-4 grid gap-3">
+        <h2 className="flex items-center gap-2 font-display text-lg font-bold title-shadow">
+          <Icon name="shield" size={22} /> Item damage
+        </h2>
+        <p className="text-sm text-soft">
+          Rust Console has no condition setting for single items. You can only stop every item losing condition, server-wide, so tools and guns never wear down. To keep it after a restart, also turn on <strong>Disable Item Damage</strong> in your host panel under Item Settings.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <form action={setItemDamage.bind(null, guildId, s.id, true)}>
+            <button className="btn-primary w-full">Turn item damage off</button>
+          </form>
+          <form action={setItemDamage.bind(null, guildId, s.id, false)}>
+            <button className="btn-ghost w-full">Turn it back on</button>
+          </form>
+        </div>
+      </section>
     </>
   );
 }

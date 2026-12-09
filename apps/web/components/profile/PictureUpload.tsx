@@ -8,7 +8,7 @@ const DRAFT = "koba-profile-draft";
  * One button: it opens the file picker and uploads the picture as soon as one is chosen. Anything typed in the page
  * form but not saved yet is kept across the reload (see KeepDraft).
  */
-export function PictureUpload({ action, label, accept = "image/jpeg,image/png,image/gif,image/webp" }: { action: (fd: FormData) => void | Promise<void>; label: string; accept?: string }) {
+export function PictureUpload({ action, label, accept = "image/jpeg,image/png,image/gif,image/webp", name = "file" }: { action: (fd: FormData) => void | Promise<void>; label: string; accept?: string; name?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -16,7 +16,7 @@ export function PictureUpload({ action, label, accept = "image/jpeg,image/png,im
     <form ref={form} action={action}>
       <input
         ref={input}
-        name="file"
+        name={name}
         type="file"
         accept={accept}
         className="sr-only"
@@ -56,4 +56,19 @@ export function KeepDraft() {
     }
   }, []);
   return null;
+}
+
+/** A file field for forms with other fields: KOBA's own button and the chosen file's name, no grey browser box. */
+export function FileField({ name, accept, label }: { name: string; accept: string; label: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState("");
+  return (
+    <div className="flex items-center gap-3">
+      <input ref={input} name={name} type="file" accept={accept} required className="sr-only" tabIndex={-1} onChange={(e) => setFile(e.target.files?.[0]?.name ?? "")} />
+      <button type="button" onClick={() => input.current?.click()} className="btn-ghost shrink-0">
+        <Icon name="upload" size={18} /> {label}
+      </button>
+      <span className="min-w-0 truncate text-sm text-muted">{file || "No file chosen"}</span>
+    </div>
+  );
 }
