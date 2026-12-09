@@ -17,6 +17,7 @@ import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/ticket
 import { nukeCommand } from "./panels/nuke";
 import { passCommand } from "./panels/pass";
 import { licenseCommand, partnerCommand } from "./panels/business";
+import { networkCommand } from "./panels/network";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
@@ -82,7 +83,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)"))
     .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24)))
     .addSubcommand((s) => s.setName("pass").setDescription("Your battle pass: tier, XP and rewards to claim"))
-    .addSubcommand((s) => s.setName("badges").setDescription("Badges you've earned")),
+    .addSubcommand((s) => s.setName("badges").setDescription("Badges you've earned"))
+    .addSubcommand((s) => s.setName("network").setDescription("Your partner network balance and exchange")),
   new SlashCommandBuilder()
     .setName("shop")
     .setDescription("Shops and the marketplace")
@@ -263,7 +265,8 @@ export const commandData = [
         .setName("partner")
         .setDescription("Partnerships with other servers")
         .addStringOption((o) => o.setName("action").setDescription("What to do").setRequired(true).addChoices({ name: "Request", value: "request" }, { name: "See all", value: "status" })),
-    ),
+    )
+    .addSubcommand((s) => s.setName("network").setDescription("Partner networks: shared currency, approve new servers")),
   new SlashCommandBuilder()
     .setName("post")
     .setDescription("Post a KOBAbot panel in this channel")
@@ -365,6 +368,8 @@ async function meCommand(i: ChatInputCommandInteraction) {
       return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
     case "redeem":
       return void (await redeemCommand(i));
+    case "network":
+      return void (await networkCommand(i, "player"));
     case "pass":
     case "badges":
       return void (await passCommand(i, i.options.getSubcommand() as "pass" | "badges"));
@@ -457,6 +462,8 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await licenseCommand(i));
     case "partner":
       return void (await partnerCommand(i));
+    case "network":
+      return void (await networkCommand(i, "admin"));
   }
 }
 

@@ -1,7 +1,7 @@
 import { emitEvent } from "./developer";
 import type { Currency } from "@prisma/client";
 import { prisma, type Tx } from "./db";
-import { applyChange, getOrCreateWallet, isCurrencyActive } from "./economy";
+import { applyChange, getOrCreateWallet, isCurrencyActive, walletIdOf } from "./economy";
 import { applyPveXp, applyRankedKill, rankCard, rankKey } from "./ranking";
 import { safeInGameName } from "./ingame";
 import { DEFAULT_PVE_TEMPLATE, DEFAULT_PVP_TEMPLATE, NPC_PATTERN, renderKillTemplate, safeText, type KillLine } from "./killfeed-template";
@@ -151,8 +151,8 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
     const walletsOf = async (discordId: string | undefined) => {
       const out: Record<string, string> = {};
       if (!discordId) return out;
-      const ws = await tx.wallet.findMany({ where: { discordId, currencyId: { in: currencies.map((c) => c.id) } } });
-      for (const c of currencies) out[c.name.toLowerCase()] = num(ws.find((w) => w.currencyId === c.id)?.balance ?? 0);
+      const ws = await tx.wallet.findMany({ where: { discordId, currencyId: { in: currencies.map(walletIdOf) } } });
+      for (const c of currencies) out[c.name.toLowerCase()] = num(ws.find((w) => w.currencyId === walletIdOf(c))?.balance ?? 0);
       return out;
     };
     const killerWallets = await walletsOf(killerLink?.discordId);
