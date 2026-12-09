@@ -20,6 +20,7 @@ import {
   testWebhookAction,
   updateAppAction,
 } from "../actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "App" };
 
@@ -245,14 +246,14 @@ export default async function AppPage({ params, searchParams }: { params: Promis
               <textarea name="redirectUris" defaultValue={app.redirectUris.join("\n")} rows={2} className="field font-mono text-xs" disabled={locked} />
             </Field>
             <Field label="Higher rate limit" hint={paidGuilds.length ? `Link a Pro (${RATE_LIMITS.pro}/min) or Max (${RATE_LIMITS.max}/min) server you manage.` : "Servers you manage on Pro or Max can lift this app's limit."}>
-              <select name="boostGuildId" defaultValue={app.boostGuildId ?? ""} className="field" disabled={locked}>
+              <Select name="boostGuildId" defaultValue={app.boostGuildId ?? ""} className="field" disabled={locked}>
                 <option value="">Free ({RATE_LIMITS.free}/min)</option>
                 {paidGuilds.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name} ({effectivePlan(g) === "max" ? RATE_LIMITS.max : RATE_LIMITS.pro}/min)
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             {!locked ? <button className="btn-primary min-h-10 px-4 text-sm">Save</button> : null}
           </form>

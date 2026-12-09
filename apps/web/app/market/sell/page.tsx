@@ -8,6 +8,7 @@ import { TagPicker } from "@/components/TagPicker";
 import { KitCover } from "@/components/KitCover";
 import { claimAction, connectStripeAction, coverAction, listAction, verifyAction } from "./actions";
 import { PictureUpload } from "@/components/profile/PictureUpload";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Sell kits · KOBA marketplace" };
 
@@ -118,13 +119,13 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
               <p className="text-xs text-muted">The kit must exist on the server with this exact name. Send it from the kit builder first.</p>
               <label className="block text-sm font-semibold">
                 Server
-                <select name="claimId" className="field mt-1.5">
+                <Select name="claimId" className="field mt-1.5">
                   {verified.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.hostname || c.host}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block text-sm font-semibold">
                 Title

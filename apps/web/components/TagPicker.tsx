@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
+import { Select } from "@/components/Select";
 
 type Tag = { kind: "user" | "shop" | "clan"; handle: string; label?: string };
 
@@ -81,11 +82,11 @@ export function TagPicker({ maxHashtags = 4, maxTags = 10 }: { maxHashtags?: num
           ))}
         </div>
         <div className="relative mt-2 grid grid-cols-[auto_1fr_auto] gap-2">
-          <select value={kind} onChange={(e) => setKind(e.target.value as Tag["kind"])} aria-label="Tag type" className="field w-24">
+          <Select value={kind} onChange={(e) => setKind(e.target.value as Tag["kind"])} aria-label="Tag type" className="field w-24">
             <option value="user">User</option>
             <option value="shop">Shop</option>
             <option value="clan">Clan</option>
-          </select>
+          </Select>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="@name" aria-label="Name to tag" className="field" />
           <button type="button" onClick={() => q.trim().length >= 2 && addTag({ kind, handle: q.trim().replace(/^@/, "").toLowerCase() })} className="btn-ghost">
             Tag

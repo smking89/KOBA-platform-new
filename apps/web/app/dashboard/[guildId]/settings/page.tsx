@@ -3,6 +3,7 @@ import { getGuildRoles, getTextChannels } from "@/lib/discord";
 import { Field, PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { saveSettings } from "../setup-actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Settings" };
 
@@ -38,24 +39,24 @@ export default async function Settings({ params, searchParams }: { params: Promi
         </section>
         <section className="card grid gap-4 sm:grid-cols-2">
           <Field label="Link role" hint="Given to members when they link their gamertag. KOBAbot's role must be above it.">
-            <select name="linkRoleId" defaultValue={guild.linkRoleId ?? ""} className="field">
+            <Select name="linkRoleId" defaultValue={guild.linkRoleId ?? ""} className="field">
               <option value="">None</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
                   @{r.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Staff log channel" hint="Where staff actions are posted.">
-            <select name="logChannelId" defaultValue={guild.logChannelId ?? ""} className="field">
+            <Select name="logChannelId" defaultValue={guild.logChannelId ?? ""} className="field">
               <option value="">No log</option>
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </section>
         <button className="btn-primary w-full sm:w-auto">Save settings</button>

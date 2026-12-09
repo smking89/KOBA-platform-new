@@ -8,6 +8,7 @@ import {
   answerInviteAction, answerRequestAction, closeClanAction, createClanAction, inviteAction, joinWithCodeAction, leaveClanAction, manageMemberAction,
   newCodeAction, setRanksAction, transferLeaderAction, updateClanAction,
 } from "@/lib/clan-actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "My clan" };
 
@@ -92,13 +93,13 @@ async function NoClan({ me }: { me: string }) {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Region">
-              <select name="region" className="field">
+              <Select name="region" className="field">
                 {REGIONS.map((r) => (
                   <option key={r} value={r}>
                     {REGION_LABEL[r]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Size">
               <input name="cap" type="number" min={2} max={CLAN_CAP} defaultValue={CLAN_CAP} className="field" />
@@ -252,13 +253,13 @@ async function InClan({ c, me }: { c: ClanState; me: string }) {
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Region">
-                <select name="region" defaultValue={c.region} className="field">
+                <Select name="region" defaultValue={c.region} className="field">
                   {REGIONS.map((r) => (
                     <option key={r} value={r}>
                       {REGION_LABEL[r]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="Size">
                 <input name="cap" type="number" min={Math.max(2, c.members.length)} max={CLAN_CAP} defaultValue={c.cap} className="field" />
@@ -310,7 +311,7 @@ async function InClan({ c, me }: { c: ClanState; me: string }) {
         <H>{leader ? "Leadership" : "Leave"}</H>
         {leader && c.members.length > 1 ? (
           <form action={transferLeaderAction.bind(null, c.id)} className="flex gap-2">
-            <select name="to" aria-label="New leader" className="field flex-1">
+            <Select name="to" aria-label="New leader" className="field flex-1">
               {roster
                 .filter((m) => m.accountId !== me)
                 .map((m) => (
@@ -318,7 +319,7 @@ async function InClan({ c, me }: { c: ClanState; me: string }) {
                     {name(m.accountId).name}
                   </option>
                 ))}
-            </select>
+            </Select>
             <ConfirmButton message="Pass leadership? You'll drop to the next rank." className="btn-ghost px-4">
               Make leader
             </ConfirmButton>

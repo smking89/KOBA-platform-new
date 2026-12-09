@@ -3,6 +3,7 @@ import { Icon } from "@/components/Icon";
 import { ItemImage } from "@/components/ItemImage";
 import { Field, PageHeader } from "@/components/Form";
 import { addCustomItem, setItemHidden } from "../actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Item list" };
 
@@ -37,13 +38,13 @@ export default async function Items({
           <input name="shortname" required maxLength={80} pattern="[a-zA-Z0-9._\-]+" placeholder="new.item" className="field" />
         </Field>
         <Field label="Category">
-          <select name="category" className="field">
+          <Select name="category" className="field">
             {ITEM_CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Icon link (optional)">
           <input name="iconUrl" type="url" className="field" />

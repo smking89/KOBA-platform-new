@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { type EmbedConfig, type MessageEvent, hasEmoji, renderEmbed, renderInGameText, sampleValues } from "@kobabot/core/message-catalog";
 import { Icon } from "./Icon";
 import { GamePreview, LengthMeter, StyledTextField } from "./TextStyler";
+import { Select } from "@/components/Select";
 
 type Target = "ingame" | "title" | "description" | "footer" | `field-name-${number}` | `field-value-${number}`;
 
@@ -110,14 +111,14 @@ export function MessageEditor({
             <div className="space-y-3">
               <label className="block text-sm font-semibold">
                 Channel
-                <select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="field mt-1.5">
+                <Select value={channelId} onChange={(e) => setChannelId(e.target.value)} className="field mt-1.5">
                   <option value="">Pick a channel</option>
                   {channels.map((c) => (
                     <option key={c.id} value={c.id}>
                       #{c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div className="grid grid-cols-[auto_1fr] items-end gap-3">
                 <label className="block text-sm font-semibold">
@@ -152,7 +153,7 @@ export function MessageEditor({
               </div>
               <label className="block text-sm font-semibold">
                 Thumbnail
-                <select
+                <Select
                   value={["none", "player", "server-map"].includes(embed.thumbnail) ? embed.thumbnail : "url"}
                   onChange={(e) => set({ thumbnail: e.target.value === "url" ? "https://" : e.target.value })}
                   className="field mt-1.5"
@@ -161,7 +162,7 @@ export function MessageEditor({
                   <option value="player">KOBA flame</option>
                   <option value="server-map">Server map</option>
                   <option value="url">Picture link</option>
-                </select>
+                </Select>
               </label>
               {!["none", "player", "server-map"].includes(embed.thumbnail) ? (
                 <input value={embed.thumbnail} onChange={(e) => set({ thumbnail: e.target.value })} placeholder="https://…" aria-label="Thumbnail link" className="field" />

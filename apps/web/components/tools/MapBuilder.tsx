@@ -7,6 +7,7 @@ import { MAJOR_MONUMENTS, type MapReply, drawGrid, drawMonuments, drawWatermark,
 import { Icon } from "../Icon";
 import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
+import { Select } from "@/components/Select";
 
 const PX = 512;
 /** The picture is drawn at twice the map's size, so grid names and monument names stay sharp. */
@@ -119,17 +120,25 @@ export function MapBuilder() {
       <p className="text-sm text-soft">
         Tap the monuments you want, then keep only those selected in {h.name} under {h.monuments}. Higher chance, not guaranteed. Fewer selections improve the chance of getting the ones you want.
       </p>
+      <div className="divide-y divide-white/8 rounded-xl border border-line lg:max-h-[56vh] lg:overflow-y-auto">
       {MONUMENT_GROUPS.map((g) => {
         const all = g.items.every((m) => wanted.includes(m));
+        const picked = g.items.filter((m) => wanted.includes(m)).length;
         return (
-          <div key={g.id} className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-white">{g.label}</h3>
+          <details key={g.id} open={g.id === "major" || g.id === "offshore"} className="group px-3">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-bold text-white">{g.label}</span>
+              <span className="flex items-center gap-2 text-xs text-soft">
+                {picked ? <span className="font-semibold text-white">{picked} picked</span> : <span>{g.items.length}</span>}
+                <Icon name="down" size={16} className="transition-transform group-open:rotate-180" />
+              </span>
+            </summary>
+            <div className="flex justify-end">
               <button type="button" onClick={() => toggle(g.items, !all)} className="min-h-10 text-xs text-soft underline">
                 {all ? "Clear" : "Select all"}
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 pb-3">
               {g.items.map((m) => {
                 const on = wanted.includes(m);
                 return (
@@ -138,17 +147,18 @@ export function MapBuilder() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle([m], !on)}
-                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
+                    className={`inline-flex min-h-10 items-center gap-1 rounded-full px-2.5 text-xs ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
                   >
-                    {on && <Icon name="check" size={16} />}
+                    {on && <Icon name="check" size={14} />}
                     {m}
                   </button>
                 );
               })}
             </div>
-          </div>
+          </details>
         );
       })}
+      </div>
       {wanted.some((m) => NEVER_SPAWNS.includes(m)) && <p className="text-xs text-muted">Junkyard is listed by hosts but doesn&apos;t spawn on console servers, even if selected.</p>}
       {wanted.length > 0 && (
         <div className="space-y-2 rounded-xl border border-line bg-[#0d1433] p-3">
@@ -168,10 +178,11 @@ export function MapBuilder() {
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      {/* On wide screens the map (or the form, before a build) stays in view while the right column scrolls. */}
       <div className="space-y-4">
         <form
-          className="card space-y-3"
+          className={`card space-y-3 ${built ? "" : "lg:sticky lg:top-20"}`}
           onSubmit={(e) => {
             e.preventDefault();
             build(prompt);
@@ -191,23 +202,23 @@ export function MapBuilder() {
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid gap-1 text-sm">
               Host
-              <select value={host} onChange={(e) => setHost(e.target.value as HostId)} className="field">
+              <Select value={host} onChange={(e) => setHost(e.target.value as HostId)} className="field">
                 {(Object.keys(HOSTS) as HostId[]).map((id) => (
                   <option key={id} value={id}>
                     {HOSTS[id].name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="grid gap-1 text-sm">
               World size
-              <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="field">
+              <Select value={size} onChange={(e) => setSize(Number(e.target.value))} className="field">
                 {WORLD_SIZES.map((s) => (
                   <option key={s} value={s}>
                     {s / 1000}k
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <button className="btn-go w-full whitespace-nowrap sm:w-auto sm:flex-1">
               <Icon name="map" size={18} /> Build map
@@ -258,7 +269,7 @@ export function MapBuilder() {
         </form>
 
         {built && (
-          <section className="card space-y-2 p-2 sm:p-3">
+          <section className="card space-y-2 p-2 sm:p-3 lg:sticky lg:top-20">
             <div className="relative">
               <canvas ref={canvas} width={OUT} height={OUT} className="block aspect-square w-full rounded-xl bg-[#173456]" aria-label="Approximate preview of your map" />
               {busy ? <span className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs">Drawing…</span> : null}

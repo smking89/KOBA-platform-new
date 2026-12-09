@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./Icon";
+import { Select } from "@/components/Select";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ZONES = ["UTC", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Australia/Sydney", "Asia/Tokyo"];
@@ -19,13 +20,13 @@ export function RaidWindows({ initial, timeZone }: { initial: { day: number; sta
       {rows.length === 0 ? <p className="text-sm text-muted">None: bases are protected all the time while ZORP is on.</p> : null}
       {rows.map((w, i) => (
         <div key={i} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2">
-          <select value={w.day} onChange={(e) => set(i, { day: Number(e.target.value) })} aria-label="Day" className="field">
+          <Select value={w.day} onChange={(e) => set(i, { day: Number(e.target.value) })} aria-label="Day" className="field">
             {DAYS.map((d, n) => (
               <option key={d} value={n}>
                 {d}
               </option>
             ))}
-          </select>
+          </Select>
           <input type="time" value={w.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="Opens" className="field w-28" />
           <input type="time" value={w.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="Closes" className="field w-28" />
           <button type="button" onClick={() => setRows(rows.filter((_, n) => n !== i))} className="grid size-11 place-items-center text-muted hover:text-white" aria-label="Remove window">
@@ -41,11 +42,11 @@ export function RaidWindows({ initial, timeZone }: { initial: { day: number; sta
         ) : null}
         <label className="flex items-center gap-2 text-sm">
           Time zone
-          <select value={tz} onChange={(e) => setTz(e.target.value)} className="field">
+          <Select value={tz} onChange={(e) => setTz(e.target.value)} className="field">
             {zones.map((z) => (
               <option key={z}>{z}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
     </div>

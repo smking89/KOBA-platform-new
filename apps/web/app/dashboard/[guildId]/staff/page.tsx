@@ -8,6 +8,7 @@ import { Icon } from "@/components/Icon";
 import { StaffFields } from "./StaffFields";
 import { Notice, StaffTabs, money } from "./ui";
 import { acceptTermsAction, clockOutStaffAction, inviteStaffAction, saveStaffSettingsAction, terminateStaffAction, updateStaffAction } from "./actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Staff" };
 
@@ -127,13 +128,13 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Staff must be on" hint="Checked when they clock in and every minute after.">
-            <select name="presence" defaultValue={settings.presence} className="field">
+            <Select name="presence" defaultValue={settings.presence} className="field">
               {PRESENCE_RULES.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Clock out after away for (minutes)" hint="Stops people clocking in and walking off. 5 to 120.">
             <input name="awayMinutes" type="number" min={5} max={120} defaultValue={settings.awayMinutes} className="field" />
@@ -148,14 +149,14 @@ export default async function StaffPage({ params, searchParams }: { params: Prom
         <div className="grid gap-3 sm:grid-cols-2">
           {STAFF_ROLES.map((r) => (
             <Field key={r.id} label={r.label}>
-              <select name={`role_${r.id}`} defaultValue={roleMap[r.id] ?? ""} className="field">
+              <Select name={`role_${r.id}`} defaultValue={roleMap[r.id] ?? ""} className="field">
                 <option value="">No role</option>
                 {roles.map((dr) => (
                   <option key={dr.id} value={dr.id}>
                     @{dr.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ))}
         </div>

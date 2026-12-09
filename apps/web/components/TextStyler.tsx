@@ -2,6 +2,7 @@
 import { useMemo, useState, type Ref } from "react";
 import { GRADIENT_PRESETS, INGAME_MAX_CHARS, lengthCheck, previewRuns, styleText, visibleText, type TextStyle } from "@kobabot/core/rich-text";
 import { Icon } from "./Icon";
+import { Select } from "@/components/Select";
 
 /** How the line looks in the game's chat. */
 export function GamePreview({ styled }: { styled: string }) {
@@ -92,14 +93,14 @@ export function TextStyler({ initial = "Welcome To KOBA", onUse }: { initial?: s
         </button>
         <label className={chip(size > 0)}>
           Size
-          <select value={size} onChange={(e) => setSize(Number(e.target.value))} className="bg-transparent text-sm outline-none">
+          <Select value={size} onChange={(e) => setSize(Number(e.target.value))} className="bg-transparent text-sm outline-none">
             <option value={0}>Normal</option>
             {[12, 16, 20, 24, 30, 40].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 

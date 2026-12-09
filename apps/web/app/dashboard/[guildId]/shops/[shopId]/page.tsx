@@ -8,6 +8,7 @@ import { Field, PageHeader, Toggle } from "@/components/Form";
 import { getGuildRoles, getTextChannels } from "@/lib/discord";
 import { formatAmount } from "@/lib/format";
 import { addCategory, deleteCategory, deleteShop, updateShop } from "../../actions";
+import { Select } from "@/components/Select";
 
 export default async function ShopPage({ params, searchParams }: { params: Promise<{ guildId: string; shopId: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { guildId, shopId } = await params;
@@ -127,24 +128,24 @@ export default async function ShopPage({ params, searchParams }: { params: Promi
           </select>
         </Field>
         <Field label="Purchase log channel" hint={channels.length === 0 ? "KOBAbot can't see any channels in this server. Check it has View Channels, then reload." : "Every purchase from this shop is posted there."}>
-          <select name="logChannelId" defaultValue={shop.logChannelId ?? ""} className="field">
+          <Select name="logChannelId" defaultValue={shop.logChannelId ?? ""} className="field">
             <option value="">No log</option>
             {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 #{c.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Deliver to" hint="Lock this shop to one server, or let players pick when they claim.">
-          <select name="serverId" defaultValue={shop.serverId ?? ""} className="field">
+          <Select name="serverId" defaultValue={shop.serverId ?? ""} className="field">
             <option value="">Player picks</option>
             {servers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <div className="space-y-2">
           <Toggle name="autoDeliver" label="Deliver right away (skip the bag)" defaultChecked={shop.autoDeliver} />

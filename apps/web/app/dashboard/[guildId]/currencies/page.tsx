@@ -2,6 +2,7 @@ import { prisma, type Currency } from "@kobabot/core";
 import { Icon } from "@/components/Icon";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { archiveCurrency, saveCurrency } from "../actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Currencies" };
 
@@ -90,14 +91,14 @@ function CurrencyForm({ guildId, currency, servers }: { guildId: string; currenc
         <input name="dailyCooldownHours" type="number" min={1} inputMode="numeric" defaultValue={c?.dailyCooldownHours ?? 24} className="field" />
       </Field>
       <Field label="Used on" hint="All servers, or only one.">
-        <select name="serverId" defaultValue={c?.serverId ?? ""} className="field">
+        <Select name="serverId" defaultValue={c?.serverId ?? ""} className="field">
           <option value="">All servers</option>
           {servers.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label="Event end date" hint="For event currencies like Halloween Tokens. Leave empty to never end.">
         <input name="endsAt" type="date" defaultValue={c?.endsAt?.toISOString().slice(0, 10) ?? ""} className="field" />

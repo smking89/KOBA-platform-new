@@ -7,6 +7,7 @@ import { WORLD_SIZES, defaultGen, genCommands, isSeed, randomSeed, type GenValue
 import { Icon } from "../Icon";
 import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
+import { Select } from "@/components/Select";
 
 const PX = 512;
 const secureRandom = () => {
@@ -195,13 +196,13 @@ export function MapStudio({ initial, synced }: { initial: { seed?: string; size?
           </div>
           <label className="block text-sm font-semibold">
             Terrain preset
-            <select value={preset} onChange={(e) => setPreset(e.target.value)} disabled={useTerrain} className="field mt-1.5">
+            <Select value={preset} onChange={(e) => setPreset(e.target.value)} disabled={useTerrain} className="field mt-1.5">
               {MAP_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} className="size-4 accent-koba-red" /> Grid

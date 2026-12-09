@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { KillfeedEditor } from "@/components/KillfeedEditor";
 import { StyledTextField } from "@/components/TextStyler";
 import { saveKillfeed } from "../setup-actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Killfeed" };
 
@@ -37,14 +38,14 @@ export default async function Killfeed({ params, searchParams }: { params: Promi
         <section className="card space-y-4">
           <Toggle name="enabled" label="Killfeed is on" defaultChecked={s?.enabled ?? false} />
           <Field label="Channel" hint="KOBAbot posts kills here.">
-            <select name="channelId" defaultValue={s?.channelId ?? ""} className="field">
+            <Select name="channelId" defaultValue={s?.channelId ?? ""} className="field">
               <option value="">Pick a channel</option>
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Toggle name="showNpc" label="Show NPC and animal kills" defaultChecked={s?.showNpc ?? false} />
         </section>
@@ -76,27 +77,27 @@ export default async function Killfeed({ params, searchParams }: { params: Promi
               <input name="stealPct" type="number" inputMode="numeric" min={0} max={50} defaultValue={s?.stealPct ?? 0} className="field" />
             </Field>
             <Field label="In this currency">
-              <select name="stealCurrencyId" defaultValue={s?.stealCurrencyId ?? ""} className="field">
+              <Select name="stealCurrencyId" defaultValue={s?.stealCurrencyId ?? ""} className="field">
                 <option value="">None</option>
                 {currencies.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Reward per kill" hint="Paid to the killer. 0 = off.">
               <input name="killReward" type="number" inputMode="numeric" min={0} max={1000000} defaultValue={s?.killReward ?? 0} className="field" />
             </Field>
             <Field label="In this currency">
-              <select name="rewardCurrencyId" defaultValue={s?.rewardCurrencyId ?? ""} className="field">
+              <Select name="rewardCurrencyId" defaultValue={s?.rewardCurrencyId ?? ""} className="field">
                 <option value="">None</option>
                 {currencies.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         </section>

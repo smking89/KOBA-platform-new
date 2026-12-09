@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { FIELD_NAME, buildParser, runParser, type FieldKind, type ParserField } from "@kobabot/core/tools";
 import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
+import { Select } from "@/components/Select";
 
 const KINDS: { kind: FieldKind; label: string }[] = [
   { kind: "name", label: "Gamertag or name" },
@@ -67,13 +68,13 @@ export function ParserTool() {
         <h2 className="font-display text-lg font-bold">2. Select a part that changes and name it</h2>
         <div className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="victim" aria-label="Field name" className="field" />
-          <select value={kind} onChange={(e) => setKind(e.target.value as FieldKind)} aria-label="Field type" className="field">
+          <Select value={kind} onChange={(e) => setKind(e.target.value as FieldKind)} aria-label="Field type" className="field">
             {KINDS.map((k) => (
               <option key={k.kind} value={k.kind}>
                 {k.label}
               </option>
             ))}
-          </select>
+          </Select>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={mark} className="btn-primary inline-flex items-center gap-2">
             <Icon name="tag" size={18} /> Mark field
           </button>

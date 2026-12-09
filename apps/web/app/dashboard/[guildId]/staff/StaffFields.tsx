@@ -1,6 +1,7 @@
 import type { StaffMember } from "@kobabot/core";
 import { PAY_TYPES, STAFF_ROLES } from "@kobabot/core";
 import { Field } from "@/components/Form";
+import { Select } from "@/components/Select";
 
 /** Role, volunteer or paid, and pay: shared by the invite form and each member's edit form. */
 export function StaffFields({ m, termsOk }: { m?: Pick<StaffMember, "role" | "paid" | "payType" | "rateCents" | "shiftHours" | "weeklyHours" | "note">; termsOk: boolean }) {
@@ -34,13 +35,13 @@ export function StaffFields({ m, termsOk }: { m?: Pick<StaffMember, "role" | "pa
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Pay type" hint="Used only for paid staff.">
-          <select name="payType" defaultValue={m?.payType ?? "hourly"} className="field">
+          <Select name="payType" defaultValue={m?.payType ?? "hourly"} className="field">
             {PAY_TYPES.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}: {p.hint}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Rate" hint="Per hour, or per week for weekly pay.">
           <input name="rate" inputMode="decimal" defaultValue={m?.rateCents ? (m.rateCents / 100).toFixed(2) : ""} placeholder="10.00" className="field" />

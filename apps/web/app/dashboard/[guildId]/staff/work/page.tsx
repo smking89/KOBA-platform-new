@@ -4,6 +4,7 @@ import { Field, PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
 import { Notice, StaffTabs } from "../ui";
 import { assignmentStatusAction, createAssignmentAction, deleteRuleAction, saveRuleAction } from "../actions";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Staff rules and assignments" };
 
@@ -74,7 +75,7 @@ export default async function StaffWork({ params, searchParams }: { params: Prom
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="For">
-              <select name="who" defaultValue="" className="field">
+              <Select name="who" defaultValue="" className="field">
                 <option value="">Everyone on staff</option>
                 {STAFF_ROLES.map((r) => (
                   <option key={r.id} value={`role:${r.id}`}>
@@ -86,7 +87,7 @@ export default async function StaffWork({ params, searchParams }: { params: Prom
                     {s.username}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Due (optional, UTC)">
               <input name="dueAt" type="datetime-local" className="field" />

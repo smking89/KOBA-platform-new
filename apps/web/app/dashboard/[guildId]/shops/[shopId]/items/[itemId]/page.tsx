@@ -7,6 +7,7 @@ import { Field, PageHeader, Toggle } from "@/components/Form";
 import { ItemPicker } from "@/components/ItemPicker";
 import { getGuildRoles } from "@/lib/discord";
 import { deleteItem, saveItem } from "../../../../actions";
+import { Select } from "@/components/Select";
 
 export default async function ItemPage({
   params,
@@ -46,14 +47,14 @@ export default async function ItemPage({
             <input name="name" required maxLength={80} defaultValue={item?.name} placeholder="AK Starter Kit" className="field" />
           </Field>
           <Field label="Category">
-            <select name="categoryId" defaultValue={item?.categoryId ?? ""} className="field">
+            <Select name="categoryId" defaultValue={item?.categoryId ?? ""} className="field">
               <option value="">Other</option>
               {shop.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <div className="sm:col-span-2">
             <Field label="Description">
@@ -112,24 +113,24 @@ export default async function ItemPage({
             <input name="cooldownMinutes" type="number" min={0} inputMode="numeric" defaultValue={item?.cooldownMinutes ?? 0} className="field" />
           </Field>
           <Field label="Role needed to buy">
-            <select name="requiredRoleId" defaultValue={item?.requiredRoleId ?? ""} className="field">
+            <Select name="requiredRoleId" defaultValue={item?.requiredRoleId ?? ""} className="field">
               <option value="">Anyone</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
                   @{r.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Give a Discord role" hint="Optional. KOBAbot's role must be above it.">
-            <select name="grantRoleId" defaultValue={item?.grantRoleId ?? ""} className="field">
+            <Select name="grantRoleId" defaultValue={item?.grantRoleId ?? ""} className="field">
               <option value="">No role</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
                   @{r.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <div className="self-end">
             <Toggle name="enabled" label="For sale" defaultChecked={item?.enabled ?? true} />
