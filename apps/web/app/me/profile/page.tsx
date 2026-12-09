@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { ensureProfile } from "@kobabot/core";
+import { ensureProfile, xboxAccountOf, xboxConfigured } from "@kobabot/core";
 import { PublicShell } from "@/components/PublicShell";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { XboxCard } from "@/components/profile/XboxCard";
 import { profileExtras } from "@/components/profile/profile-page";
 import { requireSession } from "@/lib/session";
 
 export const metadata = { title: "My public page" };
 
 /** A player's own public page: avatar, banner, about and social links. */
-export default async function MyProfile({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function MyProfile({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; xbox?: string; xbox_error?: string; xbox_removed?: string }> }) {
   const q = await searchParams;
   const s = await requireSession("/me/profile");
-  const p = await ensureProfile("player", s.userId, s.username);
+  const [p, xbox] = await Promise.all([ensureProfile("player", s.userId, s.username), xboxAccountOf(s.userId)]);
   return (
     <PublicShell>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -20,6 +21,7 @@ export default async function MyProfile({ searchParams }: { searchParams: Promis
           My clan
         </Link>
       </div>
+      <XboxCard xbox={xbox} configured={xboxConfigured()} linked={q.xbox === "linked"} error={q.xbox_error} removed={!!q.xbox_removed} />
       <ProfileEditor extras={await profileExtras("player", s.userId)} p={p} kind="player" ownerKey={s.userId} saved={q.saved} error={q.error} fallbackAvatar={s.avatar?.replace("size=64", "size=256")} />
     </PublicShell>
   );

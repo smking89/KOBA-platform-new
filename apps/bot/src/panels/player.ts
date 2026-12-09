@@ -10,7 +10,7 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
+import { UserError, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
 import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
@@ -252,9 +252,9 @@ export async function handleLinkSubmit(i: ModalSubmitInteraction) {
   const gamertag = i.fields.getTextInputValue("gamertag").trim();
   try {
     await i.deferReply(PRIVATE);
-    await linkGamertag(i.guildId!, i.user.id, gamertag);
+    const saved = await linkGamertag(i.guildId!, i.user.id, gamertag);
     await giveLinkRole(i);
-    await i.editReply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${gamertag}**.`)] });
+    await i.editReply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)] });
   } catch (err) {
     await replyError(i, err);
   }
@@ -264,6 +264,8 @@ export async function linkGamertag(guildId: string, discordId: string, gamertag:
   if (!/^[\p{L}\p{N} _.\-]{2,32}$/u.test(gamertag)) {
     throw new UserError("bad_gamertag", "That doesn't look like a gamertag. Use letters, numbers, spaces, _ . or -.");
   }
+  // An Xbox-linked gamertag is proven: it must match the player's own Xbox, and nobody else can take it.
+  ({ gamertag } = await checkGamertagClaim(guildId, discordId, gamertag));
   const taken = await prisma.playerLink.findFirst({
     where: { guildId, gamertag: { equals: gamertag, mode: "insensitive" }, NOT: { discordId } },
   });
@@ -274,6 +276,7 @@ export async function linkGamertag(guildId: string, discordId: string, gamertag:
     update: { gamertag, linkedAt: new Date() },
   });
   await notify(guildId, "link.linked", { PlayerName: gamertag, DiscordName: `<@${discordId}>` }).catch((err) => console.warn("link message:", err));
+  return gamertag;
 }
 
 /** ORP for a player: their zones on each server, a way to switch them off, and the map picker link. */
