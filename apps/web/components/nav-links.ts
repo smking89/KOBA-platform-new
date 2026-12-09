@@ -13,6 +13,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/killfeed", label: "Killfeed", icon: "weapons", hint: "Kill messages, streaks and money for kills" },
   { href: "/rankings", label: "Rankings", icon: "jackpot", hint: "KOBA Score, tiers and seasons" },
   { href: "/zones", label: "ZORP and ORP", icon: "shield", hint: "Raid protection for every base or each player" },
+  { href: "/travel", label: "Teleports and binds", icon: "map", hint: "Home, teleport points and emote binds in game" },
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },
   { href: "/lfg", label: "Looking for group", icon: "users", hint: "LFG channel, ping role, group size" },
   { href: "/tickets", label: "Support tickets", icon: "chat", hint: "Private help channels, topics and transcripts" },

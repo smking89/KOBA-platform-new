@@ -23,6 +23,7 @@ export type LedgerReason =
   | "bounty_place"
   | "bounty_win"
   | "bounty_refund"
+  | "teleport"
   | "battlepass"
   | "network_in"
   | "network_out";
