@@ -1,5 +1,7 @@
 import {
   ActionRowBuilder,
+  ApplicationIntegrationType,
+  InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type AutocompleteInteraction,
@@ -288,7 +290,8 @@ export const commandData = [
     .setDescription("Server owner only: wipe every channel and role, or rebuild from the backup")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addBooleanOption((o) => o.setName("restore").setDescription("Rebuild from the backup saved by the last nuke")),
-].map((c) => c.setDMPermission(false).toJSON());
+  // Server-installed, used in servers. Saying so explicitly lets Discord list them on the bot's profile.
+].map((c) => c.setIntegrationTypes(ApplicationIntegrationType.GuildInstall).setContexts(InteractionContextType.Guild).toJSON());
 
 function webUrl(path: string) {
   const base = process.env.WEB_URL?.replace(/\/+$/, "");

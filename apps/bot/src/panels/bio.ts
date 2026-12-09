@@ -1,8 +1,12 @@
-import type { ChatInputCommandInteraction } from "discord.js";
+import { AttachmentBuilder, type ChatInputCommandInteraction } from "discord.js";
 import { BIO_LIMIT, allCommandIds, buildBio, commandId, setCommandIds } from "../command-ids";
-import { PRIVATE, embed } from "../ui";
+import { PRIVATE } from "../ui";
 
-/** /admin bio: a ready-to-paste bot description with clickable commands, plus every command's id. */
+/**
+ * /admin bio: the bot description with the raw </name:id> codes, ready to paste.
+ * Sent as plain text in a code block (Discord shows code blocks as-is, so copying keeps the ids)
+ * and as a .txt file. No rendered preview: copying a rendered mention loses its id.
+ */
 export async function bioCommand(i: ChatInputCommandInteraction) {
   if (!commandId("commands")) {
     const fetched = await i.client.application.commands.fetch();
@@ -10,22 +14,19 @@ export async function bioCommand(i: ChatInputCommandInteraction) {
   }
   const bio = buildBio();
   const ids = allCommandIds()
-    .map(([name, id]) => `/${name} · ${id}`)
+    .map(([name, id]) => `</${name}:${id}>`)
     .join("\n");
+  const content = [
+    "**Bot description.** Copy everything inside the box (or open bio.txt), paste it in the Discord Developer Portal > KOBAbot > **General Information** > **Description**, then **Save Changes**.",
+    "The `</...:123>` codes are what make the commands clickable, so keep them as they are.",
+    "```",
+    bio,
+    "```",
+    `${bio.length}/${BIO_LIMIT} characters.`,
+  ].join("\n");
   await i.reply({
-    embeds: [
-      embed()
-        .setTitle("Bot description")
-        .setDescription(
-          [
-            "Copy the box below. Paste it in the **Discord Developer Portal** > your app > **General Information** > **Description**, then **Save Changes**.",
-            "```\n" + bio + "\n```",
-            `${bio.length}/${BIO_LIMIT} characters. This is how it looks:`,
-            bio,
-          ].join("\n"),
-        ),
-      embed().setTitle("Command ids").setDescription("Write any command as `</name:id>` (or `</name sub:id>`) to make it clickable.\n```\n" + ids + "\n```"),
-    ],
+    content,
+    files: [new AttachmentBuilder(Buffer.from(bio + "\n", "utf8"), { name: "bio.txt" }), new AttachmentBuilder(Buffer.from(ids + "\n", "utf8"), { name: "command-ids.txt" })],
     ...PRIVATE,
   });
 }
