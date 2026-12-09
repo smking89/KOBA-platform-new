@@ -35,19 +35,22 @@ body {
   font-family: var(--font-sans);
 }
 
-/* The app's background: the KOBA Rivals picture (deep navy, a soft blue glow in the middle and its woven texture,
-   as one image), so KOBA and Rivals look the same. Wide screens get the wide one. */
+/* The app's background (koba 2026-12-09: on every page, and the same in the phone apps): the KOBA Rivals picture
+   (deep navy, soft blue glow in the middle) with the small diamond pattern tiled on top at 1:1.
+   Spec and files for the apps: /mnt/project-files/kobabot/brand/background/. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url("/bg/bg-tall.webp") center / cover no-repeat;
+  background:
+    url("/bg/weave.png") 0 0 / 60px 60px repeat,
+    url("/bg/bg-tall.webp") center / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
   body::before {
-    background-image: url("/bg/bg-wide.webp");
+    background-image: url("/bg/weave.png"), url("/bg/bg-wide.webp");
   }
 }
 
