@@ -129,15 +129,9 @@ async function accountFirstSeen(userId: string): Promise<Date | null> {
   return dates.length ? new Date(Math.min(...dates.map((d) => d.getTime()))) : null;
 }
 
-/**
- * Active strikes on any server (the 3-strike rule). The Strike table comes with the staff and strikes work; until
- * that is merged there is no table and nobody has strikes.
- */
+/** Active strikes on any server (the 3-strike rule): not lifted and not expired. */
 async function activeStrikeCount(userId: string, now: Date): Promise<number> {
-  const table = await prisma.$queryRaw<{ exists: boolean }[]>`SELECT to_regclass('"Strike"') IS NOT NULL AS exists`;
-  if (!table[0]?.exists) return 0;
-  const rows = await prisma.$queryRaw<{ n: number }[]>`SELECT COUNT(*)::int AS n FROM "Strike" WHERE "discordId" = ${userId} AND status = 'active' AND ("expiresAt" IS NULL OR "expiresAt" > ${now})`;
-  return rows[0]?.n ?? 0;
+  return prisma.strike.count({ where: { discordId: userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
 }
 
 export async function isVerifiedAccount(userId: string): Promise<boolean> {

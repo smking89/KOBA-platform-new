@@ -85,15 +85,17 @@ run("verified accounts", async () => {
 
   it("an active strike blocks verification", async () => {
     expect(await v.recheckVerifiedAccount(S, now)).toBe(true);
-    // Stand-in for the strikes table that comes with the staff and strikes work.
-    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "Strike" ("discordId" text, status text, "expiresAt" timestamp)`);
+    const g = "va-strike-guild";
+    await prisma.guild.deleteMany({ where: { id: g } });
+    await prisma.guild.create({ data: { id: g, name: "Strikes" } });
+    const strike = (status: string, expiresAt: Date | null) => ({ guildId: g, key: "va", gamertag: "va", discordId: S, level: 1, reason: "test", issuedBy: "x", status, expiresAt });
     try {
-      await prisma.$executeRawUnsafe(`INSERT INTO "Strike" VALUES ('${S}', 'overturned', NULL), ('${S}', 'active', now() - interval '1 day')`);
+      await prisma.strike.createMany({ data: [strike("overturned", null), strike("active", new Date(now.getTime() - 86_400_000))] });
       expect(await v.recheckVerifiedAccount(S, now)).toBe(true); // overturned and expired don't count
-      await prisma.$executeRawUnsafe(`INSERT INTO "Strike" VALUES ('${S}', 'active', NULL)`);
+      await prisma.strike.create({ data: strike("active", null) });
       expect(await v.recheckVerifiedAccount(S, now)).toBe(false);
     } finally {
-      await prisma.$executeRawUnsafe(`DROP TABLE "Strike"`);
+      await prisma.guild.deleteMany({ where: { id: g } });
     }
   });
 
