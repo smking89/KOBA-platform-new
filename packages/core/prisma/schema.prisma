@@ -111,6 +111,11 @@ model GameServer {
   presence   PlayerPresence[]
   events     ServerEvent[]
   wipes      ServerWipe[]
+  travel     TravelSettings?
+  homes      PlayerHome[]
+  teleports  TeleportPoint[]
+  binds      EmoteBind[]
+  cooldowns  PlayerCooldown[]
 
   @@index([guildId])
 }
@@ -2094,4 +2099,134 @@ model Rival {
 
   @@index([guildId, status])
   @@index([status, expiresAt])
+}
+
+// ─── In-game travel and emote binds (quick-chat triggers) ───────────────────────────────────────────────
+// Players trigger these by sending a quick-chat message in game ("emote"). The console prints it as
+// [CHAT LOCAL|SERVER|TEAM] Name : d11_quick_chat_..., which the bot reads. See core/src/emotes.ts.
+
+/// Home teleport rules for one server. One emote both saves a home (first use) and goes home (after that).
+model TravelSettings {
+  serverId         String   @id
+  homeEnabled      Boolean  @default(false)
+  /// Quick-chat id, e.g. "d11_quick_chat_orders_slot_4" (Come in).
+  homeEmote        String   @default("d11_quick_chat_orders_slot_4")
+  /// any | LOCAL | SERVER | TEAM
+  homeChat         String   @default("any")
+  /// Seconds to wait before the teleport, so players can't escape a fight.
+  homeDelaySec     Int      @default(10)
+  /// With a delay: the player has to stand still (within 2 m) for the whole wait.
+  homeStandStill   Boolean  @default(true)
+  homeCooldownMin  Int      @default(30)
+  /// Discord role a linked player needs. Null = anyone.
+  homeRoleId       String?
+  /// Monument names (from world.monuments) a player can't teleport away from.
+  homeBlockFrom    String[] @default([])
+  /// Players can't save a home inside any monument.
+  homeNoMonuments  Boolean  @default(true)
+  /// Lower-case gamertags that can't use any teleport or bind on this server.
+  blacklist        String[] @default([])
+  updatedAt        DateTime @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// A player's saved home on one server.
+model PlayerHome {
+  id       String   @id @default(cuid())
+  serverId String
+  /// lower-case gamertag
+  key      String
+  gamertag String
+  x        Float
+  y        Float
+  z        Float
+  setAt    DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, key])
+}
+
+/// A fixed place players travel to with an emote (arena lobby, outpost, VIP area).
+model TeleportPoint {
+  id               String   @id @default(cuid())
+  serverId         String
+  name             String
+  enabled          Boolean  @default(true)
+  emote            String
+  chat             String   @default("any")
+  /// One or more spots [{ x, y, z }]; a random one is used each time.
+  positions        Json
+  delaySec         Int      @default(0)
+  /// Kill the player first (fresh respawn there; good for kit resets).
+  killFirst        Boolean  @default(false)
+  /// Kit (by its name on the server) given on arrival.
+  kitName          String?
+  playerCooldownMin Int     @default(10)
+  serverCooldownMin Int     @default(0)
+  roleId           String?
+  /// any | solo | team (uses the console's team list when the bot has it; otherwise any)
+  teamRule         String   @default("any")
+  costCurrencyId   String?
+  costAmount       Int      @default(0)
+  /// Monument names a player can't teleport away from.
+  blockFrom        String[] @default([])
+  /// Shown in game after the teleport. {player} and {name} work.
+  message          String?
+  lastUsedAt       DateTime?
+  createdAt        DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, emote])
+}
+
+/// An action that runs when a player sends a quick-chat emote. Two binds can share an emote: one with a
+/// Discord role (VIP version) and one without; players with the role get the role version.
+model EmoteBind {
+  id          String   @id @default(cuid())
+  serverId    String
+  name        String
+  enabled     Boolean  @default(true)
+  emote       String
+  chat        String   @default("any")
+  roleId      String?
+  /// kit | items | spawn | command
+  action      String
+  kitName     String?
+  /// items: [{ shortname, quantity }]
+  items       Json?
+  /// spawn: entity name for the console's spawn command, with an offset from the player.
+  entity      String?
+  offsetX     Float    @default(0)
+  offsetY     Float    @default(0)
+  offsetZ     Float    @default(0)
+  /// command: one console command per line. {player} and {x} {y} {z} (player's position) work.
+  commands    String[] @default([])
+  cooldownMin Int      @default(60)
+  blockIn     String[] @default([])
+  message     String?
+  createdAt   DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, emote])
+}
+
+/// When a player can next use home, a teleport point or a bind. Shown and reset on the Cooldowns tab.
+model PlayerCooldown {
+  id       String   @id @default(cuid())
+  serverId String
+  /// lower-case gamertag, or "*" for a server-wide cooldown
+  key      String
+  gamertag String
+  /// home | tp:<pointId> | bind:<bindId>
+  system   String
+  until    DateTime
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, key, system])
+  @@index([serverId, until])
 }

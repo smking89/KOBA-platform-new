@@ -10,6 +10,7 @@ import { handleArcadeButton, handleArcadeModal, handleArcadeSelect, startArcadeL
 import { startKillfeed } from "./killfeed";
 import { startLiveEvents } from "./live-events";
 import { startServerSensor } from "./server-sensor";
+import { startTravel } from "./travel";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleShiftButton, handleShiftModal } from "./panels/shift";
 import { startStaffLoop } from "./staff-loop";
@@ -42,6 +43,7 @@ client.once(Events.ClientReady, async (c) => {
   startHandExpiry(c);
   startArcadeLoop(c);
   startKillfeed(c);
+  startTravel(c);
   startLiveEvents();
   startServerSensor();
   startStaffLoop(c);

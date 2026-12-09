@@ -21,7 +21,8 @@ export type LedgerReason =
   | "voucher"
   | "bounty_place"
   | "bounty_win"
-  | "bounty_refund";
+  | "bounty_refund"
+  | "teleport";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);

@@ -62,6 +62,7 @@ export const MESSAGE_FEATURES = [
   { id: "games", label: "Games", icon: "games" },
   { id: "levels", label: "Levels and battle pass", icon: "rank" },
   { id: "bounties", label: "Bounties", icon: "target" },
+  { id: "travel", label: "Teleports and binds", icon: "map" },
 ] as const;
 export type FeatureId = (typeof MESSAGE_FEATURES)[number]["id"];
 
@@ -164,6 +165,38 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
   ev("orp.removed", "orp", "ORP switched off", "A player or staff removes an ORP.", [PLAYER, P("Zone", "xKOBAx base")],
     "{PlayerName}, ORP for {Zone} is off.",
     embed("ORP off", "ORP for **{Zone}** was removed", "#6B7280"), { ingameOn: true }),
+
+  // Teleports and emote binds (in game only: they answer the player who used the emote)
+  ev("travel.homeSet", "travel", "Home saved", "First use of the home emote saves where the player stands.", [PLAYER],
+    "{PlayerName}, your <#22C55E>home is saved</#22C55E>. Use the same emote again to go home.",
+    embed("Home saved", "**{PlayerName}** saved a home", GREEN), { ingameOn: true }),
+  ev("travel.homeWait", "travel", "Going home soon", "The home teleport waits before it fires.", [PLAYER, P("Seconds", "10")],
+    "{PlayerName}, going home in {Seconds}s. Stand still.",
+    embed("Going home", "**{PlayerName}** is going home in {Seconds}s", BLUE), { ingameOn: true }),
+  ev("travel.home", "travel", "Teleported home", "The player arrived home.", [PLAYER],
+    "{PlayerName} went home.",
+    embed("Home", "**{PlayerName}** went home", GREEN)),
+  ev("travel.moved", "travel", "Teleport cancelled", "The player moved during the wait.", [PLAYER],
+    "{PlayerName}, you moved, so the teleport was cancelled.",
+    embed("Teleport cancelled", "**{PlayerName}** moved", "#6B7280"), { ingameOn: true }),
+  ev("travel.teleport", "travel", "Teleport point used", "A player travels to one of your teleport points.", [PLAYER, P("Place", "Arena")],
+    "{PlayerName} travelled to <#F5B700>{Place}</#F5B700>.",
+    embed("Teleport", "**{PlayerName}** travelled to **{Place}**", BLUE), { ingameOn: true }),
+  ev("travel.bind", "travel", "Emote bind used", "A player used an emote bind.", [PLAYER, P("Bind", "Starter kit")],
+    "{PlayerName} got <#22C55E>{Bind}</#22C55E>.",
+    embed("Emote bind", "**{PlayerName}** used **{Bind}**", GREEN), { ingameOn: true }),
+  ev("travel.cooldown", "travel", "On cooldown", "The player used it again too soon.", [PLAYER, P("Place", "Home"), P("TimeLeft", "12m")],
+    "{PlayerName}, {Place} is ready again in {TimeLeft}.",
+    embed("Cooldown", "**{Place}** is ready again in {TimeLeft}", "#6B7280"), { ingameOn: true }),
+  ev("travel.blocked", "travel", "Blocked at a monument", "The player is inside a monument you blocked.", [PLAYER, P("Monument", "Launch Site")],
+    "{PlayerName}, you can't do that at {Monument}.",
+    embed("Blocked", "**{PlayerName}** is at **{Monument}**", "#6B7280"), { ingameOn: true }),
+  ev("travel.noRole", "travel", "Missing Discord role", "It needs a Discord role the player doesn't have (or they aren't linked).", [PLAYER, P("Place", "VIP area")],
+    "{PlayerName}, {Place} needs a Discord role. Link your gamertag in Discord with /me.",
+    embed("No access", "**{PlayerName}** can't use **{Place}**", "#6B7280"), { ingameOn: true }),
+  ev("travel.noMoney", "travel", "Can't pay", "The teleport costs money the player doesn't have (or they aren't linked).", [PLAYER, P("Place", "Arena"), P("Price", "100 Coins")],
+    "{PlayerName}, {Place} costs {Price}.",
+    embed("Can't pay", "**{PlayerName}** can't pay for **{Place}**", "#6B7280"), { ingameOn: true }),
 
   // Raids
   ev("raid.alert", "raids", "Raid alert", "A linked player's base is being raided.", [PLAYER, P("Grid", "G14")],
