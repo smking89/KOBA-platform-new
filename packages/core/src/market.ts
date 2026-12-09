@@ -1,92 +1,76 @@
 import { emitSellerEvent } from "./developer";
 import { checkUpload } from "./uploads";
-import { createHash, randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { decryptSecret, encryptSecret } from "./crypto";
+import { decryptSecret } from "./crypto";
 import { prisma } from "./db";
-import { parseServerInfo } from "./server-metrics";
 import { UserError } from "./errors";
 import { getItem } from "./items";
-import { KitRconError, resolvePublicHost } from "./kit-rcon";
+import { resolvePublicHost } from "./kit-rcon";
 import { type Kit, checkKit, giveKitToPlayerCommand } from "./kits";
 import { notify } from "./messages";
-import { sayCommand } from "./moderation";
 import { WebRcon } from "./rcon";
 import { createStripe, platformFeeCents } from "./stripe";
 
 /**
  * The public KOBA marketplace: one place for every server's kits.
- * Owners claim a server (RCON + a code shown in game chat), connect Stripe, and list kits.
+ * Owners claim a server they connected in a Discord server they own or manage (KOBAbot added there), connect Stripe, and list kits.
  * Buyers need no account: they pay through Stripe Checkout and type the gamertag to deliver to.
  */
 
 // ---------- server claims ----------
 
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const hash = (s: string) => createHash("sha256").update(s.trim().toUpperCase()).digest("hex");
-const CLAIM_MINUTES = 15;
-
 type Connect = (o: { host: string; port: number; password: string }) => { send(cmd: string): Promise<string>; close(): void };
 const defaultConnect: Connect = (o) => new WebRcon({ host: o.host, port: o.port, password: o.password, timeoutMs: 8000 });
 
-export function newClaimCode(): string {
-  return Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+/**
+ * Game servers the user can claim: ones connected on the dashboard of a Discord server they manage.
+ * `managedGuildIds` must be the Discord servers where the user is owner or has Manage Server (from their Discord
+ * sign-in) and where KOBAbot is installed right now. Only someone with that permission can add a bot, so it proves
+ * the server is theirs without any code in game.
+ */
+export function claimableServers(managedGuildIds: string[]) {
+  if (!managedGuildIds.length) return Promise.resolve([]);
+  return prisma.gameServer.findMany({
+    where: { guildId: { in: managedGuildIds } },
+    select: { id: true, name: true, host: true, rconPort: true, guildId: true, guild: { select: { name: true } } },
+    orderBy: { createdAt: "asc" },
+  });
 }
 
-/**
- * Step 1: checks the RCON details work, then says a one-time code in game chat.
- * The password is kept encrypted while the claim waits, and wiped if it is never confirmed.
- */
-export async function startClaim(
-  input: { ownerId: string; host: string; port: number; password: string },
-  opts: { connect?: Connect; allowPrivate?: boolean; code?: string; now?: Date } = {},
-) {
-  const now = opts.now ?? new Date();
-  await prisma.serverClaim.deleteMany({ where: { verifiedAt: null, codeExpires: { lt: now } } });
-  const port = Math.trunc(Number(input.port));
-  if (!Number.isFinite(port) || port < 1024 || port > 65535) throw new UserError("port", "Enter the WebRCON port (1024 to 65535).");
-  if (!input.password || input.password.length > 128) throw new UserError("password", "Enter the WebRCON password.");
-  const recent = await prisma.serverClaim.count({ where: { ownerId: input.ownerId, createdAt: { gt: new Date(now.getTime() - 3600_000) }, verifiedAt: null } });
-  if (recent >= 5) throw new UserError("slow_down", "Too many claim attempts. Try again in an hour.");
-  let ip: string;
-  try {
-    ip = await resolvePublicHost(input.host, { allowPrivate: opts.allowPrivate });
-  } catch (e) {
-    throw new UserError("host", e instanceof KitRconError ? e.message : "That address can't be reached.");
-  }
-  const rcon = (opts.connect ?? defaultConnect)({ host: ip, port, password: input.password });
-  const code = opts.code ?? newClaimCode();
-  let hostname = "";
-  try {
-    const info = await rcon.send("serverinfo");
-    hostname = (parseServerInfo(info).hostname ?? "").slice(0, 120);
-    await rcon.send(sayCommand(`KOBA server claim code: ${code}`));
-  } catch {
-    throw new UserError("rcon", "KOBA couldn't reach the server with those details. Check the address, WebRCON port and password.");
-  } finally {
-    rcon.close();
-  }
-  const host = input.host.trim().toLowerCase();
-  const data = { hostname, rconPasswordEnc: encryptSecret(input.password), codeHash: hash(code), codeExpires: new Date(now.getTime() + CLAIM_MINUTES * 60_000), attempts: 0 };
+/** Claims a dashboard server for the marketplace. Verified at once: the Discord check is the proof. */
+export async function claimServer(input: { ownerId: string; serverId: string; managedGuildIds: string[] }, now = new Date()) {
+  const server = input.managedGuildIds.length
+    ? await prisma.gameServer.findFirst({ where: { id: input.serverId, guildId: { in: input.managedGuildIds } } })
+    : null;
+  if (!server) throw new UserError("server", "Pick a server connected in a Discord server you own or manage, with KOBAbot added.");
+  // Unfinished claims from the old in-game code check can never complete now.
+  await prisma.serverClaim.deleteMany({ where: { ownerId: input.ownerId, verifiedAt: null } });
+  const data = {
+    serverId: server.id,
+    guildId: server.guildId,
+    hostname: server.name.slice(0, 120),
+    rconPasswordEnc: server.rconPasswordEnc,
+    codeHash: null,
+    codeExpires: null,
+    attempts: 0,
+    verifiedAt: now,
+  };
   return prisma.serverClaim.upsert({
-    where: { host_rconPort_ownerId: { host, rconPort: port, ownerId: input.ownerId } },
-    create: { ownerId: input.ownerId, host, rconPort: port, ...data },
+    where: { host_rconPort_ownerId: { host: server.host, rconPort: server.rconPort, ownerId: input.ownerId } },
+    create: { ownerId: input.ownerId, host: server.host, rconPort: server.rconPort, ...data },
     update: data,
   });
 }
 
-/** Step 2: the owner types the code they saw in game. */
-export async function verifyClaim(ownerId: string, claimId: string, code: string, now = new Date()) {
-  const claim = await prisma.serverClaim.findFirst({ where: { id: claimId, ownerId } });
-  if (!claim) throw new UserError("no_claim", "That claim has expired. Start again.");
-  if (claim.verifiedAt) return claim;
-  if (!claim.codeHash || !claim.codeExpires || claim.codeExpires < now) throw new UserError("expired", "That code has expired. Send a new one.");
-  if (claim.attempts >= 5) throw new UserError("attempts", "Too many wrong codes. Send a new one.");
-  if (hash(code) !== claim.codeHash) {
-    await prisma.serverClaim.update({ where: { id: claim.id }, data: { attempts: { increment: 1 } } });
-    throw new UserError("wrong", "That code doesn't match. Check game chat and try again.");
+/** RCON details to deliver a claim's kits: the dashboard server's current ones, or the stored copy for older claims. */
+async function claimRcon(claim: { serverId: string | null; host: string; rconPort: number; rconPasswordEnc: string | null }) {
+  if (claim.serverId) {
+    const server = await prisma.gameServer.findUnique({ where: { id: claim.serverId }, select: { host: true, rconPort: true, rconPasswordEnc: true } });
+    if (!server) throw new Error("The seller's server is no longer connected to KOBA.");
+    return { host: server.host, port: server.rconPort, password: decryptSecret(server.rconPasswordEnc) };
   }
-  return prisma.serverClaim.update({ where: { id: claim.id }, data: { verifiedAt: now, codeHash: null, codeExpires: null, attempts: 0 } });
+  if (!claim.rconPasswordEnc) throw new Error("The seller's server is no longer claimed.");
+  return { host: claim.host, port: claim.rconPort, password: decryptSecret(claim.rconPasswordEnc) };
 }
 
 // ---------- sellers ----------
@@ -309,9 +293,10 @@ export async function deliverOrder(orderId: string, opts: { connect?: Connect; s
   if (!claimed.count) return order; // another worker has it
   const { claim } = order.listing;
   try {
-    if (!claim.rconPasswordEnc || !claim.verifiedAt) throw new Error("The seller's server is no longer claimed.");
-    const ip = await resolvePublicHost(claim.host);
-    const rcon = (opts.connect ?? defaultConnect)({ host: ip, port: claim.rconPort, password: decryptSecret(claim.rconPasswordEnc) });
+    if (!claim.verifiedAt) throw new Error("The seller's server is no longer claimed.");
+    const target = await claimRcon(claim);
+    const ip = await resolvePublicHost(target.host);
+    const rcon = (opts.connect ?? defaultConnect)({ host: ip, port: target.port, password: target.password });
     try {
       const out = await rcon.send(giveKitToPlayerCommand(order.listing.kitName, order.gamertag));
       if (/not found|no player|unknown|invalid|offline/i.test(out)) throw new Error(out.slice(0, 200));

@@ -1,28 +1,31 @@
 import Link from "next/link";
-import { KIT_SLOT_COUNT, MAX_HASHTAGS, decodeKit, getItem, prisma, stripeConfigured } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { KIT_SLOT_COUNT, MAX_HASHTAGS, claimableServers, decodeKit, getItem, prisma, stripeConfigured } from "@kobabot/core";
+import { inviteUrl } from "@/lib/discord";
+import { managedBotGuildIds, requireSession } from "@/lib/session";
 import { Icon } from "@/components/Icon";
 import { price } from "@/components/ListingCard";
 import { PublicShell } from "@/components/PublicShell";
 import { TagPicker } from "@/components/TagPicker";
 import { KitCover } from "@/components/KitCover";
-import { claimAction, connectStripeAction, coverAction, listAction, verifyAction } from "./actions";
+import { claimAction, connectStripeAction, coverAction, listAction } from "./actions";
 import { PictureUpload } from "@/components/profile/PictureUpload";
 import { Select } from "@/components/Select";
 
 export const metadata = { title: "Sell kits · KOBA marketplace" };
 
-export default async function Sell({ searchParams }: { searchParams: Promise<{ kit?: string; error?: string; saved?: string; claim?: string }> }) {
+export default async function Sell({ searchParams }: { searchParams: Promise<{ kit?: string; error?: string; saved?: string }> }) {
   const q = await searchParams;
   const session = await requireSession(`/market/sell${q.kit ? `?kit=${q.kit}` : ""}`);
-  const [seller, claims, listings] = await Promise.all([
+  const [seller, claims, listings, servers] = await Promise.all([
     prisma.marketSeller.findUnique({ where: { id: session.userId } }),
-    prisma.serverClaim.findMany({ where: { ownerId: session.userId }, orderBy: { createdAt: "desc" } }),
+    prisma.serverClaim.findMany({ where: { ownerId: session.userId, verifiedAt: { not: null } }, orderBy: { createdAt: "desc" } }),
     prisma.marketListing.findMany({ where: { sellerId: session.userId }, omit: { cover: true, autoImage: true }, orderBy: { createdAt: "desc" } }),
+    managedBotGuildIds(session).then(claimableServers),
   ]);
   const kit = q.kit ? decodeKit(q.kit) : null;
-  const verified = claims.filter((c) => c.verifiedAt);
-  const pending = claims.find((c) => !c.verifiedAt && c.id === q.claim) ?? claims.find((c) => !c.verifiedAt);
+  const verified = claims;
+  const claimed = new Set(claims.flatMap((c) => [c.serverId ?? "", `${c.host}:${c.rconPort}`]));
+  const unclaimed = servers.filter((s) => !claimed.has(s.id) && !claimed.has(`${s.host}:${s.rconPort}`));
   const step = (n: number, done: boolean, title: string) => (
     <h2 className="flex items-center gap-2 font-display text-lg font-bold title-shadow">
       <span className={`grid size-7 place-items-center rounded-full border text-sm ${done ? "border-koba-green text-koba-green" : "border-line"}`}>{done ? <Icon name="check" size={16} /> : n}</span>
@@ -41,7 +44,7 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
       ) : null}
       {q.saved ? (
         <p className="card mb-3 flex items-center gap-2 text-sm">
-          <Icon name="check" size={18} className="text-koba-green" /> {q.saved === "code" ? "Code sent. Look in your server's game chat." : "Saved."}
+          <Icon name="check" size={18} className="text-koba-green" /> {q.saved === "claim" ? "Server claimed. You can list kits for it now." : "Saved."}
         </p>
       ) : null}
 
@@ -66,7 +69,11 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
 
         <section className="card space-y-3">
           {step(2, verified.length > 0, "Claim your server")}
-          <p className="text-sm text-soft">Prove it&apos;s your server: KOBA connects with your RCON details and shows a code in game chat. Type it here. Your RCON details are stored encrypted and used only to deliver kits you sell.</p>
+          <p className="text-sm text-soft">
+            KOBA checks this through Discord, so there&apos;s no code to type in game. Only a Discord server&apos;s owner, or someone with Manage
+            Server, can add a bot to it. Add KOBAbot to your Discord, connect your game server on its dashboard, then claim it here. Kits you sell
+            are delivered with the RCON details saved on that dashboard.
+          </p>
           {verified.length ? (
             <ul className="space-y-1 text-sm">
               {verified.map((c) => (
@@ -76,26 +83,44 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
               ))}
             </ul>
           ) : null}
-          {pending ? (
-            <form action={verifyAction.bind(null, pending.id)} className="flex flex-wrap items-end gap-2">
-              <label className="block text-sm font-semibold">
-                Code from game chat for {pending.hostname || pending.host}
-                <input name="code" required maxLength={6} autoComplete="one-time-code" className="field mt-1.5 w-40 uppercase tracking-widest" />
+          {unclaimed.length ? (
+            <form action={claimAction} className="flex flex-wrap items-end gap-2">
+              <label className="block min-w-56 flex-1 text-sm font-semibold">
+                {verified.length ? "Claim another server" : "Your servers"}
+                <Select name="serverId" className="field mt-1.5">
+                  {unclaimed.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.guild.name})
+                    </option>
+                  ))}
+                </Select>
               </label>
-              <button className="btn-primary">Confirm</button>
+              <button className="btn-primary">Claim server</button>
             </form>
-          ) : null}
-          <details>
-            <summary className="cursor-pointer text-sm font-semibold">{verified.length ? "Claim another server" : "Enter RCON details"}</summary>
-            <form action={claimAction} className="mt-3 space-y-2">
-              <div className="grid gap-2 sm:grid-cols-[1fr_120px]">
-                <input name="host" required placeholder="Server IP or host name" aria-label="Server IP or host name" className="field" />
-                <input name="port" required inputMode="numeric" placeholder="RCON port" aria-label="WebRCON port" className="field" />
+          ) : (
+            <div className="space-y-2">
+              <p className="text-sm text-muted">
+                {verified.length
+                  ? "To claim another server, connect it on the dashboard of a Discord server you own or manage."
+                  : "No servers yet. Add KOBAbot to a Discord server you own or manage, then connect your game server on its dashboard."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <a href={inviteUrl()} className="btn-primary" target="_blank" rel="noreferrer">
+                  Add KOBAbot to Discord
+                </a>
+                <Link href="/dashboard" className="btn-ghost">
+                  Open dashboard
+                </Link>
               </div>
-              <input name="password" type="password" required placeholder="RCON password" aria-label="WebRCON password" className="field" autoComplete="off" />
-              <button className="btn-primary">Send code to game chat</button>
-            </form>
-          </details>
+              <p className="text-xs text-muted">
+                Just made the Discord server or got Manage Server?{" "}
+                <a href={`/api/auth/login?${new URLSearchParams({ next: "/market/sell" })}`} className="underline">
+                  Sign in again
+                </a>{" "}
+                so KOBA sees it.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="card space-y-3">

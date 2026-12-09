@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { UserError, createListing, setListingCover, createStripe, decodeKit, ensureSeller, prisma, startClaim, verifyClaim } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { UserError, createListing, setListingCover, createStripe, decodeKit, ensureSeller, prisma, claimServer } from "@kobabot/core";
+import { managedBotGuildIds, requireSession } from "@/lib/session";
 
 function back(p: Record<string, string>): never {
   redirect(`/market/sell?${new URLSearchParams(p)}`);
@@ -27,24 +27,13 @@ export async function connectStripeAction(fd: FormData) {
   redirect(url);
 }
 
+/** Claims a server connected in a Discord server the user owns or manages, with KOBAbot added. No in-game code. */
 export async function claimAction(fd: FormData) {
   const session = await requireSession("/market/sell");
-  let id = "";
   try {
-    const c = await startClaim({ ownerId: session.userId, host: String(fd.get("host") ?? ""), port: Number(fd.get("port")), password: String(fd.get("password") ?? "") });
-    id = c.id;
+    await claimServer({ ownerId: session.userId, serverId: String(fd.get("serverId") ?? ""), managedGuildIds: await managedBotGuildIds(session) });
   } catch (e) {
     back({ error: err(e) });
-  }
-  back({ saved: "code", claim: id });
-}
-
-export async function verifyAction(claimId: string, fd: FormData) {
-  const session = await requireSession("/market/sell");
-  try {
-    await verifyClaim(session.userId, claimId, String(fd.get("code") ?? ""));
-  } catch (e) {
-    back({ error: err(e), claim: claimId });
   }
   back({ saved: "claim" });
 }
