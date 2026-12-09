@@ -5,17 +5,31 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { UserError, adminAdjust, prisma, transfer } from "@kobabot/core";
-import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leaderboardView, linkGamertag, shopPicker } from "./panels/player";
+import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leaderboardView, linkGamertag, orpView, shopPicker } from "./panels/player";
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
 import { playCasinoCommand, type CasinoGame } from "./panels/casino";
 import { ARCADE_GAMES, ARCADE_NAMES, playArcadeCommand } from "./panels/arcade";
-import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
+import { PRIVATE, dashboardUrl, embed, formatAmount, isStaff, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
 export const commandData = [
+  new SlashCommandBuilder().setName("help").setDescription("List every KOBAbot command"),
+  new SlashCommandBuilder().setName("menu").setDescription("Open the player menu (shop, balance, daily, bag, link)"),
+  new SlashCommandBuilder().setName("orp").setDescription("See your base protection (ORP)"),
+  new SlashCommandBuilder().setName("dashboard").setDescription("Get the link to this server's KOBAbot dashboard"),
+  // Hidden from players in Discord's command list. Staff roles without Manage
+  // Server get it via Server Settings > Integrations > KOBAbot > /staff.
+  new SlashCommandBuilder()
+    .setName("staff")
+    .setDescription("Open the staff tools (give, refund, kick, ban) just for you")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+  new SlashCommandBuilder()
+    .setName("setup")
+    .setDescription("Open the setup wizard just for you")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   new SlashCommandBuilder().setName("balance").setDescription("See all your currencies"),
   new SlashCommandBuilder().setName("daily").setDescription("Claim your daily reward"),
   new SlashCommandBuilder().setName("bag").setDescription("See and claim what you bought"),
@@ -160,6 +174,27 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   try {
     switch (i.commandName) {
+      case "help":
+        await i.reply({ ...(await helpView(i)), ...PRIVATE });
+        return;
+      case "menu":
+        await i.reply({ ...buildPlayerPanel(i.guild!.name), ...PRIVATE });
+        return;
+      case "orp":
+        await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE });
+        return;
+      case "dashboard": {
+        const url = dashboardUrl(guildId);
+        await i.reply({ embeds: [embed().setTitle("Dashboard").setDescription(url ? `Manage KOBAbot for this server here:\n${url}` : "The dashboard address isn't set up yet.")], ...PRIVATE });
+        return;
+      }
+      case "staff":
+        if (!(await isStaff(guildId, i.member, i.memberPermissions))) throw new UserError("staff", "Only staff can use the staff tools.");
+        await i.reply({ ...buildStaffPanel(), ...PRIVATE });
+        return;
+      case "setup":
+        await i.reply({ ...(await buildSetupPanel(guildId)), ...PRIVATE });
+        return;
       case "balance":
         await i.reply({ ...(await balanceView(guildId, i.user.id)), ...PRIVATE });
         return;
@@ -242,6 +277,30 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
   } catch (err) {
     await replyError(i, err);
   }
+}
+
+/** One line per command and subcommand, built from commandData so it never goes out of date. */
+async function helpView(i: ChatInputCommandInteraction) {
+  const admin = i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
+  const staff = admin || (await isStaff(i.guildId!, i.member, i.memberPermissions));
+  type Opt = { type: number; name: string; description: string };
+  const player: string[] = [];
+  const team: string[] = [];
+  for (const c of commandData) {
+    const adminOnly = c.default_member_permissions != null && c.name !== "staff";
+    if (adminOnly && !admin) continue;
+    if (c.name === "staff" && !staff) continue;
+    const list = adminOnly || c.name === "staff" ? team : player;
+    const subs = ((c.options ?? []) as Opt[]).filter((o) => o.type === 1);
+    if (subs.length) for (const sub of subs) list.push(`\`/${c.name} ${sub.name}\` · ${sub.description}`);
+    else list.push(`\`/${c.name}\` · ${c.description}`);
+  }
+  const e = embed()
+    .setTitle("KOBAbot commands")
+    .setDescription("The panels and buttons do the same things. Type `/` and pick KOBAbot to see these in Discord.")
+    .addFields({ name: "Players", value: player.join("\n").slice(0, 1024) });
+  if (team.length) e.addFields({ name: "Staff and admins", value: team.join("\n").slice(0, 1024) });
+  return { embeds: [e] };
 }
 
 async function findCurrency(guildId: string, value: string) {
