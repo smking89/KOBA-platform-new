@@ -68,8 +68,9 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
         {!preview && p.ownerKey ? <KobaBoost boostKey={`${p.kind}:${p.ownerKey}`} title={p.name} className="absolute top-2 right-2" /> : null}
       </div>
 
+      {/* The banner wrapper is positioned, so the avatar needs its own layer to sit on top of the banner edge. */}
       <div className="-mt-14 text-center">
-        <span className="mx-auto block size-28 overflow-hidden rounded-full border-4 border-koba-black bg-koba-black shadow-[0_10px_24px_-10px_rgba(0,0,0,.9)]">
+        <span className="relative z-10 mx-auto block size-28 overflow-hidden rounded-full border-4 border-koba-black bg-koba-black shadow-[0_10px_24px_-10px_rgba(0,0,0,.9)]">
           {avatar ? (
             <img src={avatar} alt={`${p.name} avatar`} width={112} height={112} className="block h-full w-full object-cover" />
           ) : (
