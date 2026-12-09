@@ -1,8 +1,6 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   ActionRowBuilder,
-  AttachmentBuilder,
   ButtonStyle,
   ModalBuilder,
   StringSelectMenuBuilder,
@@ -26,7 +24,6 @@ import {
   expireDuels,
   gameCurrencies,
   getGameRules,
-  getGameAsset,
   playCoinflip,
   setDuelMessage,
   type CoinSide,
@@ -34,6 +31,7 @@ import {
   type GameId,
 } from "@kobabot/core";
 import { iconText, type IconName } from "../icons";
+import { FLIP_MS, coinFlipGif, coinPicture } from "../coin-flip";
 import { CASINO_STEPS, handleCasinoButton, handleCasinoModal, handleCasinoSelect } from "./casino";
 import { ARCADE_BLURBS, ARCADE_GAMES, ARCADE_NAMES, GROUP_GAMES, arcadeMenu } from "./arcade";
 import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
@@ -43,16 +41,10 @@ import { PRIVATE, button, cid, embed, formatAmount, replyError } from "../ui";
  * There are no per-game slash commands. Virtual currency only.
  * customIds: kb:g:<step>:<args>.
  */
-const COIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../assets/games");
-/** The coin face: the server owner's own art if they uploaded it, else KOBA's. Duels use the same coin. */
-async function coinFile(guildId: string, side: CoinSide) {
-  const own = await getGameAsset(guildId, "coinflip", side);
-  return new AttachmentBuilder(own ?? path.join(COIN_DIR, `coin-${side}.png`), { name: `coin-${side}.png` });
-}
 const sideLabel = (s: CoinSide) => (s === "heads" ? "Heads" : "Tails");
 const amount = (c: Pick<Currency, "emoji" | "name">, n: number) => `${c.emoji ? c.emoji + " " : ""}**${formatAmount(n)} ${c.name}**`;
 
-const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "heads", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards", wheel: "wheel", roulette: "roulette", plinko: "plinko" };
+const GAME_ICON: Partial<Record<GameId, IconName>> = { coinflip: "coinflip", duel: "duel", dice: "dice", slots: "slots", blackjack: "cards", wheel: "wheel", roulette: "roulette", plinko: "plinko" };
 
 export function buildGamesPanel() {
   const ready = GAMES.filter((g) => g.ready && g.id !== "duel" && !(ARCADE_GAMES as readonly string[]).includes(g.id));
@@ -77,7 +69,7 @@ export function buildGamesPanel() {
     ],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
-        button(cid("g", "cf"), "Coin flip", "heads", ButtonStyle.Danger),
+        button(cid("g", "cf"), "Coin flip", "coinflip", ButtonStyle.Danger),
         button(cid("g", "go", "dice"), "Dice", "dice", ButtonStyle.Danger),
         button(cid("g", "go", "slots"), "Slots", "slots", ButtonStyle.Danger),
         button(cid("g", "go", "blackjack"), "Blackjack", "cards", ButtonStyle.Danger),
@@ -155,17 +147,25 @@ function pickSide(currency: Currency, bet: number) {
   };
 }
 
+/** Shows the coin spinning, then the result once it lands. The bet is settled before the coin is tossed. */
 async function flip(i: ButtonInteraction, currencyId: string, bet: number, pick: CoinSide) {
   const r = await playCoinflip({ guildId: i.guildId!, discordId: i.user.id, currencyId, bet, pick, channelId: i.channelId });
-  const e = embed()
-    .setTitle(r.won ? `${sideLabel(r.result)}. You win!` : `${sideLabel(r.result)}. You lose.`)
-    .setThumbnail(`attachment://coin-${r.result}.png`)
-    .setDescription(
-      `You called **${sideLabel(pick)}**.\n${r.won ? `You won ${amount(r.currency, r.payout - bet)}.` : `You lost ${amount(r.currency, bet)}.`}\nBalance: ${amount(r.currency, r.balance)}`,
-    );
-  return {
-    embeds: [e],
-    files: [await coinFile(i.guildId!, r.result)],
+  await i.editReply({
+    embeds: [embed().setTitle("Flipping...").setImage("attachment://flip.gif").setDescription(`You called **${sideLabel(pick)}** for ${amount(r.currency, bet)}.`)],
+    files: [await coinFlipGif(i.guildId!, r.result)],
+    attachments: [],
+    components: [],
+  });
+  await sleep(FLIP_MS + 150);
+  await i.editReply({
+    embeds: [
+      embed()
+        .setTitle(r.won ? `${sideLabel(r.result)}. You win!` : `${sideLabel(r.result)}. You lose.`)
+        .setImage("attachment://flip.gif")
+        .setDescription(
+          `You called **${sideLabel(pick)}**.\n${r.won ? `You won ${amount(r.currency, r.payout - bet)}.` : `You lost ${amount(r.currency, bet)}.`}\nBalance: ${amount(r.currency, r.balance)}`,
+        ),
+    ],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "cfp", currencyId, String(bet), "heads"), "Again: Heads", "heads"),
@@ -173,7 +173,7 @@ async function flip(i: ButtonInteraction, currencyId: string, bet: number, pick:
         button(cid("g", "cfb", currencyId), "Change bet", "balance"),
       ),
     ],
-  };
+  });
 }
 
 // ---------- duels ----------
@@ -195,7 +195,7 @@ async function postDuel(i: DuelSource, opponentId: string, currencyId: string, b
             `Winner takes the pot. Expires <t:${expires}:R>; the bet is returned if nobody accepts.`,
         ),
     ],
-    files: [await coinFile(i.guildId!, "heads")],
+    files: [await coinPicture(i.guildId!, "heads")],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("g", "da", duel.id), "Accept", "check", ButtonStyle.Danger),
@@ -223,8 +223,7 @@ export async function handleGamesButton(i: ButtonInteraction, parts: string[]) {
     if (step === "cfp") {
       const [, , currencyId, bet, side] = parts;
       await i.deferUpdate();
-      const result = await flip(i, currencyId!, Number(bet), side === "tails" ? "tails" : "heads");
-      await i.editReply(result);
+      await flip(i, currencyId!, Number(bet), side === "tails" ? "tails" : "heads");
       return;
     }
     if (step === "du") {
@@ -245,17 +244,18 @@ export async function handleGamesButton(i: ButtonInteraction, parts: string[]) {
       const r = await acceptDuel(parts[2]!, i.user.id);
       const loserSide: CoinSide = Math.random() < 0.5 ? "heads" : "tails";
       const winSide: CoinSide = loserSide === "heads" ? "tails" : "heads";
+      const duelEmbed = (title: string, text: string) => embed().setTitle(`${iconText("duel")}${title}`).setImage("attachment://flip.gif").setDescription(text);
       await i.editReply({
         content: "",
-        embeds: [
-          embed()
-            .setTitle(`${iconText("duel")}Duel over`)
-            .setThumbnail(`attachment://coin-${winSide}.png`)
-            .setDescription(`The coin landed **${sideLabel(winSide)}**.\n<@${r.winnerId}> beats <@${r.loserId}> and wins ${amount(r.currency, r.payout)}.`),
-        ],
-        files: [await coinFile(i.guildId!, winSide)],
+        embeds: [duelEmbed("Flipping...", `<@${r.winnerId}> and <@${r.loserId}> are flipping for ${amount(r.currency, r.payout)}.`)],
+        files: [await coinFlipGif(i.guildId!, winSide)],
         attachments: [],
         components: [],
+        allowedMentions: { parse: [] },
+      });
+      await sleep(FLIP_MS + 150);
+      await i.editReply({
+        embeds: [duelEmbed("Duel over", `The coin landed **${sideLabel(winSide)}**.\n<@${r.winnerId}> beats <@${r.loserId}> and wins ${amount(r.currency, r.payout)}.`)],
         allowedMentions: { parse: [] },
       });
       return;

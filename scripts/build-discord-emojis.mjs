@@ -23,7 +23,7 @@ const ICONS = {
   weapons: "crosshair", ammo: "custom:ammo", attire: "t-shirt", construction: "wall", deployables: "campfire",
   tools: "hammer", medical: "first-aid", food: "fork-knife", resources: "mountains", components: "gear",
   electrical: "lightning", traps: "custom:skull", misc: "package", player: "user-circle", clock: "clock",
-  games: "game-controller", duel: "sword", dice: "dice-five", slots: "cherries", cards: "cards", hit: "plus", stand: "hand-palm",
+  games: "game-controller", duel: "sword", coinflip: "coin-vertical", heads: "fire", tails: "custom:k", dice: "dice-five", slots: "cherries", cards: "cards", hit: "plus", stand: "hand-palm",
   double: "coins", wheel: "chart-pie-slice", roulette: "poker-chip", plinko: "dots-nine",
   crash: "rocket-launch", mines: "bomb", gem: "diamond", scratch: "hand-pointing", tower: "buildings", minefield: "flag",
   defuse: "scissors", range: "target", lootbox: "treasure-chest", itemspin: "arrows-clockwise", ticket: "ticket",
@@ -41,11 +41,5 @@ for (const [name, file] of Object.entries(ICONS)) {
   const png = new Resvg(badge, { fitTo: { mode: "width", value: 128 } }).render().asPng();
   await writeFile(path.join(out, `kb_${name}.png`), png);
 }
-// The KOBA coin art (heads = flame coin, tails = K coin) as icons of their own, no red badge.
-for (const side of ["heads", "tails"]) {
-  const png = await readFile(path.join(root, `apps/bot/assets/games/coin-${side}.png`));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="128" height="128"><image width="256" height="256" href="data:image/png;base64,${png.toString("base64")}"/></svg>`;
-  await writeFile(path.join(out, `kb_${side}.png`), new Resvg(svg, { fitTo: { mode: "width", value: 128 } }).render().asPng());
-}
-console.log(`Built ${Object.keys(ICONS).length + 2} icons in ${path.relative(root, out)}`);
+console.log(`Built ${Object.keys(ICONS).length} icons in ${path.relative(root, out)}`);
 console.log(Object.keys(ICONS).join(","));

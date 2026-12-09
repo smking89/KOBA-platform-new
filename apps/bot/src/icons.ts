@@ -13,7 +13,7 @@ export const ICON_NAMES = [
   "shop", "balance", "daily", "bag", "link", "lfg", "top", "staff", "give", "take", "item", "refund",
   "kick", "ban", "mute", "setup", "template", "backup", "check", "cross", "server", "dashboard", "say",
   "post", "warning", "weapons", "ammo", "attire", "construction", "deployables", "tools", "medical",
-  "food", "resources", "components", "electrical", "traps", "misc", "player", "clock", "games", "duel", "heads", "tails",
+  "food", "resources", "components", "electrical", "traps", "misc", "player", "clock", "games", "duel", "coinflip", "heads", "tails",
   "dice", "slots", "cards", "hit", "stand", "double", "wheel", "roulette", "plinko",
   "crash", "mines", "gem", "scratch", "tower", "minefield", "defuse", "range", "lootbox", "itemspin", "ticket",
   "jackpot", "raffle", "trivia", "heist", "lastcard", "cashout",
