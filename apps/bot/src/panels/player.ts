@@ -1,4 +1,5 @@
 import { rolesCommand } from "./community";
+import { playerNetworkView } from "./network";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -40,6 +41,7 @@ export function buildPlayerPanel(guildName: string) {
             line("ticket", "Support", "open a private ticket with staff"),
             line("player", "Roles", "pick pings, platform and more"),
             line("top", "Battle pass", "your tier, rewards and badges"),
+            line("balance", "Network", "coins shared with partner servers"),
           ].join("\n"),
         ),
     ],
@@ -52,7 +54,7 @@ export function buildPlayerPanel(guildName: string) {
         button(cid("p", "link"), "Link", "link"),
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning"), button(cid("lfg", "browse"), "LFG", "lfg")),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket"), button(cid("p", "roles"), "Roles", "player"), button(cid("bp", "open"), "Battle pass", "top")),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket"), button(cid("p", "roles"), "Roles", "player"), button(cid("bp", "open"), "Battle pass", "top"), button(cid("p", "network"), "Network", "balance")),
     ],
   };
 }
@@ -166,6 +168,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
       return;
     }
     if (action === "roles") return void (await rolesCommand(i));
+    if (action === "network") return void (await i.reply({ ...(await playerNetworkView(i.guildId!, i.user.id)), ...PRIVATE }));
     if (action === "claim") {
       await i.deferUpdate();
       await claimFlow(i, guildId);

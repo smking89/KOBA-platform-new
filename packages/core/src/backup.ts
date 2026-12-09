@@ -175,7 +175,8 @@ export async function exportBackup(guildId: string, maps: NameMaps, layout: Layo
       linkRole: role(guild.linkRoleId),
       logChannel: channel(guild.logChannelId),
       servers: guild.servers.map((s) => ({ name: s.name, host: s.host, rconPort: s.rconPort, enabled: s.enabled })),
-      currencies: guild.currencies.map((c) => ({
+      // Partner network copies belong to the network, not this server.
+      currencies: guild.currencies.filter((c) => !c.networkId).map((c) => ({
         name: c.name,
         emoji: c.emoji,
         color: c.color,
@@ -314,6 +315,11 @@ export async function restoreConfig(guildId: string, backup: Backup, ids: IdMaps
           serverId: serverId(c.server),
         };
         const existing = await tx.currency.findUnique({ where: { guildId_name: { guildId, name: c.name } } });
+        if (existing?.networkId) {
+          currencies.set(c.name.toLowerCase(), existing.id);
+          report.warnings.push(`Currency ${c.name} is a partner network currency here, so it was left as it is`);
+          continue;
+        }
         const row = existing
           ? await tx.currency.update({ where: { id: existing.id }, data })
           : await tx.currency.create({ data: { guildId, name: c.name, ...data } });

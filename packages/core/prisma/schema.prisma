@@ -195,6 +195,9 @@ model Currency {
   endsAt             DateTime?
   archived           Boolean   @default(false)
   sortOrder          Int       @default(0)
+  /// Partner network currency in this server: balances live on the network's own currency (walletCurrencyId).
+  networkId          String?
+  walletCurrencyId   String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -2202,4 +2205,52 @@ model Partnership {
   @@index([fromGuildId, status])
   @@index([toGuildId, status])
   @@index([status, endsAt])
+}
+
+/// A partner network: servers sharing one currency. Its currency lives on a hidden guild row "network:<id>".
+model PartnerNetwork {
+  id           String   @id @default(cuid())
+  name         String
+  ownerGuildId String
+  /// The network's own currency (holds every member's shared balance).
+  currencyId   String   @unique
+  createdAt    DateTime @default(now())
+
+  members NetworkMember[]
+}
+
+/// A server in a network, or invited to one.
+model NetworkMember {
+  id              String         @id @default(cuid())
+  networkId       String
+  guildId         String
+  /// invited | approved | active | left | declined
+  status          String         @default("invited")
+  invitedBy       String?
+  /// Server ids of members that approved this invite.
+  approvals       String[]       @default([])
+  /// The server's own currency players exchange with, and how many of it make 1 network coin.
+  localCurrencyId String?
+  rate            Int            @default(1)
+  /// This server's copy of the network currency (shops, games and /pay use it).
+  mirrorId        String?
+  joinedAt        DateTime?
+  leftAt          DateTime?
+  createdAt       DateTime       @default(now())
+
+  network PartnerNetwork @relation(fields: [networkId], references: [id], onDelete: Cascade)
+
+  @@unique([networkId, guildId])
+  @@index([guildId, status])
+}
+
+/// Network coins a player gained (or spent) in one member server, so they convert back if it leaves.
+model NetworkEarning {
+  id        String @id @default(cuid())
+  networkId String
+  guildId   String
+  discordId String
+  net       Int    @default(0)
+
+  @@unique([networkId, guildId, discordId])
 }

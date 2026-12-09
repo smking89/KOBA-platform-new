@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, endPartnership, savePartnerSettings, savePassRewards, savePassSettings, startNewSeason, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
+import { UserError, acceptNetworkInvite, createNetwork, declineNetworkInvite, inviteToNetwork, leaveNetwork, renameNetworkCurrency, voteOnInvite, endPartnership, savePartnerSettings, savePassRewards, savePassSettings, startNewSeason, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -206,5 +206,65 @@ export async function endPartnershipAction(guildId: string, id: string) {
   await run(guildId, "/partners", async () => {
     await endPartnership(id, guildId);
     await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "partner.end", target: id } });
+  });
+}
+
+const NET = "/networks";
+const netAudit = (guildId: string, actorId: string, action: string, target?: string) => prisma.auditLog.create({ data: { guildId, actorId, action, target } });
+
+export async function createNetworkAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    const n = await createNetwork({ ownerGuildId: guildId, name: str(fd, "name", 40), currencyName: str(fd, "currencyName", 32), emoji: str(fd, "emoji", 32), localCurrencyId: str(fd, "localCurrencyId", 40), rate: num(fd, "rate") });
+    await netAudit(guildId, session.userId, "network.create", n.name);
+  });
+}
+
+export async function inviteNetworkAction(guildId: string, networkId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    const m = await inviteToNetwork(networkId, guildId, str(fd, "target", 25), session.userId);
+    await netAudit(guildId, session.userId, "network.invite", m.guildId);
+  });
+}
+
+export async function voteNetworkAction(guildId: string, memberId: string, approve: boolean) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    const m = await voteOnInvite(memberId, guildId, approve);
+    await netAudit(guildId, session.userId, approve ? "network.approve" : "network.block", m.guildId);
+  });
+}
+
+export async function acceptNetworkAction(guildId: string, memberId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    await acceptNetworkInvite(memberId, guildId, str(fd, "localCurrencyId", 40), num(fd, "rate"));
+    await netAudit(guildId, session.userId, "network.join", memberId);
+  });
+}
+
+export async function declineNetworkAction(guildId: string, memberId: string) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    await declineNetworkInvite(memberId, guildId);
+    await netAudit(guildId, session.userId, "network.decline", memberId);
+  });
+}
+
+export async function leaveNetworkAction(guildId: string, networkId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    if (str(fd, "confirm", 10).toUpperCase() !== "LEAVE") throw new UserError("confirm", "Type LEAVE to confirm.");
+    const r = await leaveNetwork(networkId, guildId);
+    await netAudit(guildId, session.userId, "network.leave", `${networkId} (${r.players} players converted)`);
+  });
+}
+
+export async function renameNetworkAction(guildId: string, networkId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, NET, async () => {
+    await renameNetworkCurrency(networkId, guildId, { name: str(fd, "name", 32), emoji: str(fd, "emoji", 32) });
+    await netAudit(guildId, session.userId, "network.rename", networkId);
   });
 }

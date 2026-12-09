@@ -39,6 +39,8 @@ async function audit(guildId: string, actorId: string, action: string, target?: 
 
 export async function saveCurrency(guildId: string, currencyId: string | null, fd: FormData) {
   const { session } = await requireGuild(guildId);
+  const net = currencyId ? await prisma.currency.findFirst({ where: { id: currencyId, guildId, networkId: { not: null } } }) : null;
+  if (net) redirect(`/dashboard/${guildId}/currencies?error=${encodeURIComponent(`${net.name} is a partner network currency. Manage it on the Partner networks page.`)}`);
   const endsAt = str(fd, "endsAt");
   const data = {
     name: str(fd, "name", 40) || "Coins",
@@ -71,6 +73,8 @@ export async function saveCurrency(guildId: string, currencyId: string | null, f
 
 export async function archiveCurrency(guildId: string, currencyId: string) {
   const { session } = await requireGuild(guildId);
+  const net = currencyId ? await prisma.currency.findFirst({ where: { id: currencyId, guildId, networkId: { not: null } } }) : null;
+  if (net) redirect(`/dashboard/${guildId}/currencies?error=${encodeURIComponent(`${net.name} is a partner network currency. Manage it on the Partner networks page.`)}`);
   await prisma.currency.update({ where: { id: currencyId, guildId }, data: { archived: true } });
   await audit(guildId, session.userId, "currency.archive", currencyId);
   revalidatePath(`/dashboard/${guildId}/currencies`);
