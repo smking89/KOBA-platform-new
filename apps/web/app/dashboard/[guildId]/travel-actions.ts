@@ -11,6 +11,8 @@ import {
   prisma,
   resetCooldowns,
   saveEmoteBind,
+  savePortal,
+  saveRide,
   saveTeleportPoint,
   saveTravelSettings,
 } from "@kobabot/core";
@@ -175,6 +177,99 @@ export async function deleteBindAction(guildId: string, serverId: string, bindId
   }
   revalidatePath(path(guildId));
   go(guildId, { server: serverId, tab: "binds", saved: "deleted" });
+}
+
+export async function saveRideAction(guildId: string, serverId: string, rideId: string | null, fd: FormData) {
+  const { session } = await own(guildId, serverId);
+  let error = "";
+  let id = rideId ?? undefined;
+  try {
+    const entity = String(fd.get("entity") ?? "") === "custom" ? fd.get("customEntity") : fd.get("entity");
+    const r = await saveRide(
+      serverId,
+      {
+        name: fd.get("name"),
+        enabled: on(fd, "enabled"),
+        emote: fd.get("emote"),
+        chat: fd.get("chat"),
+        roleId: fd.get("roleId"),
+        entity,
+        ahead: fd.get("ahead"),
+        up: fd.get("up"),
+        fuel: fd.get("fuel"),
+        cooldownMin: fd.get("cooldownMin"),
+        blockIn: fd.getAll("blockIn"),
+      },
+      id,
+    );
+    id = r.id;
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: rideId ? "travel.ride.update" : "travel.ride.create", target: r.id, details: { name: r.name, entity: r.entity } } });
+  } catch (e) {
+    error = message(e);
+  }
+  revalidatePath(path(guildId));
+  go(guildId, { server: serverId, tab: "rides", ...(error ? { error, edit: id ?? "new" } : { saved: "ride" }) });
+}
+
+export async function deleteRideAction(guildId: string, serverId: string, rideId: string) {
+  const { session } = await own(guildId, serverId);
+  const n = await prisma.rideVehicle.deleteMany({ where: { id: rideId, serverId } });
+  if (n.count) {
+    await prisma.playerCooldown.deleteMany({ where: { serverId, system: { in: [`ride:${rideId}`, `confirm:ride:${rideId}`] } } });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "travel.ride.delete", target: rideId } });
+  }
+  revalidatePath(path(guildId));
+  go(guildId, { server: serverId, tab: "rides", saved: "deleted" });
+}
+
+/** "x, y, z" → three numbers, or empty strings when it isn't a spot. */
+function xyz(v: FormDataEntryValue | null): [string, string, string] {
+  const n = String(v ?? "").replace(/[()]/g, "").split(/[\s,]+/).filter(Boolean);
+  return n.length === 3 && n.every((x) => Number.isFinite(Number(x))) ? [n[0]!, n[1]!, n[2]!] : ["", "", ""];
+}
+
+export async function savePortalAction(guildId: string, serverId: string, portalId: string | null, fd: FormData) {
+  const { session } = await own(guildId, serverId);
+  let error = "";
+  let id = portalId ?? undefined;
+  const [entryX, entryY, entryZ] = xyz(fd.get("entry"));
+  const [exitX, exitY, exitZ] = xyz(fd.get("exit"));
+  try {
+    const p = await savePortal(
+      serverId,
+      {
+        name: fd.get("name"),
+        enabled: on(fd, "enabled"),
+        entryX, entryY, entryZ, exitX, exitY, exitZ,
+        radius: fd.get("radius"),
+        twoWay: on(fd, "twoWay"),
+        cooldownMin: fd.get("cooldownMin"),
+        kitName: fd.get("kitName"),
+        kitOnly: on(fd, "kitOnly"),
+        killFirst: on(fd, "killFirst"),
+        roleId: fd.get("roleId"),
+      },
+      id,
+    );
+    id = p.id;
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: portalId ? "travel.portal.update" : "travel.portal.create", target: p.id, details: { name: p.name } } });
+  } catch (e) {
+    error = message(e);
+  }
+  revalidatePath(path(guildId));
+  const keep = error ? { entry: String(fd.get("entry") ?? ""), exit: String(fd.get("exit") ?? "") } : {};
+  go(guildId, { server: serverId, tab: "portals", ...(error ? { error, edit: id ?? "new", ...keep } : { saved: "portal" }) });
+}
+
+export async function deletePortalAction(guildId: string, serverId: string, portalId: string) {
+  const { session } = await own(guildId, serverId);
+  const n = await prisma.portal.deleteMany({ where: { id: portalId, serverId } });
+  if (n.count) {
+    await prisma.playerCooldown.deleteMany({ where: { serverId, system: `portal:${portalId}` } });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "travel.portal.delete", target: portalId } });
+  }
+  revalidatePath(path(guildId));
+  go(guildId, { server: serverId, tab: "portals", saved: "deleted" });
 }
 
 export async function resetCooldownAction(guildId: string, serverId: string, opts: { id?: string; system?: string }) {

@@ -118,6 +118,8 @@ model GameServer {
   cooldowns  PlayerCooldown[]
   nodeBuilds NodeBuild[]
   spawnGroups SpawnGroup[]
+  portals    Portal[]
+  rides      RideVehicle[]
 
   @@index([guildId])
 }
@@ -2446,4 +2448,60 @@ model SpawnGroup {
   server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
   @@index([serverId])
+}
+
+// ─── Portals and Dial-a-Ride ────────────────────────────────────────────────────────────────────────────
+
+/// Walk-in teleport: anyone who steps within `radius` of the entry is moved to the exit. No emote.
+model Portal {
+  id          String   @id @default(cuid())
+  serverId    String
+  name        String
+  enabled     Boolean  @default(true)
+  entryX      Float
+  entryY      Float
+  entryZ      Float
+  radius      Float    @default(6)
+  exitX       Float
+  exitY       Float
+  exitZ       Float
+  /// The exit works as an entry back too.
+  twoWay      Boolean  @default(false)
+  cooldownMin Int      @default(5)
+  /// Kit (its name on the server) given on arrival.
+  kitName     String?
+  /// Give the kit but don't move the player (a kit dispenser).
+  kitOnly     Boolean  @default(false)
+  killFirst   Boolean  @default(false)
+  roleId      String?
+  createdAt   DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+}
+
+/// A vehicle players call with an emote (sent twice within 10 seconds to confirm). One per role, like binds.
+model RideVehicle {
+  id          String   @id @default(cuid())
+  serverId    String
+  name        String
+  enabled     Boolean  @default(true)
+  emote       String
+  chat        String   @default("any")
+  roleId      String?
+  /// Console spawn name, e.g. minicopter.entity
+  entity      String
+  /// Metres in front of (x) and above (y) the player.
+  ahead       Float    @default(4)
+  up          Float    @default(1)
+  /// Low grade fuel handed to the player with the ride (0 = none).
+  fuel        Int      @default(0)
+  cooldownMin Int      @default(30)
+  blockIn     String[] @default([])
+  createdAt   DateTime @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, emote])
 }

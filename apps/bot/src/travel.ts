@@ -1,5 +1,5 @@
 import type { Client } from "discord.js";
-import { handleEmote, parsePrintPos, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
+import { handleEmote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
 import { onConsoleLine, sendCommand } from "./rcon/manager";
 
 /**
@@ -42,7 +42,40 @@ function serial<T>(map: Map<string, Promise<unknown>>, key: string, fn: () => Pr
   return next;
 }
 
+const PORTAL_TICK_MS = 5000;
+let portalBusy = false;
+
+/** Walk-in portals: every 5 s, finds who stepped into a portal on each server that has one. */
+async function portalsLoop(client: Client) {
+  if (portalBusy) return;
+  portalBusy = true;
+  try {
+    const servers = await prisma.portal.findMany({ where: { enabled: true, server: { enabled: true } }, distinct: ["serverId"], select: { serverId: true } });
+    await Promise.all(
+      servers.map(({ serverId }) =>
+        portalTick(serverId, {
+          send: (cmd) => sendCommand(serverId, cmd),
+          position: (player) => serial(posQueues, serverId, () => position(serverId, player)),
+          hasRole: (guildId, discordId, roleId) => hasRole(client, guildId, discordId, roleId),
+          sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+        })
+          .then((n) => n && console.log(`[portals] ${n} used on ${serverId}`))
+          .catch((err) => console.error("portals:", err)),
+      ),
+    );
+  } finally {
+    portalBusy = false;
+  }
+}
+
+async function hasRole(client: Client, guildId: string, discordId: string, roleId: string) {
+  const guild = client.guilds.cache.get(guildId);
+  const member = await guild?.members.fetch(discordId).catch(() => null);
+  return !!member?.roles.cache.has(roleId);
+}
+
 export function startTravel(client: Client) {
+  setInterval(() => void portalsLoop(client), PORTAL_TICK_MS);
   onConsoleLine((serverId, msg) => {
     const text = String(msg.Message ?? "");
     const hit = waiting.get(serverId);
@@ -57,11 +90,7 @@ export function startTravel(client: Client) {
         handleEmote(serverId, chat, {
           send: (cmd) => sendCommand(serverId, cmd),
           position: (player) => serial(posQueues, serverId, () => position(serverId, player)),
-          hasRole: async (guildId, discordId, roleId) => {
-            const guild = client.guilds.cache.get(guildId);
-            const member = await guild?.members.fetch(discordId).catch(() => null);
-            return !!member?.roles.cache.has(roleId);
-          },
+          hasRole: (guildId, discordId, roleId) => hasRole(client, guildId, discordId, roleId),
           sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         }),
       ).then(
