@@ -11,6 +11,9 @@ import { startKillfeed } from "./killfeed";
 import { startLiveEvents } from "./live-events";
 import { startServerSensor } from "./server-sensor";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
+import { handleShiftButton, handleShiftModal } from "./panels/shift";
+import { startStaffLoop } from "./staff-loop";
+import { setStaffVoice } from "@kobabot/core";
 import { handleStaffButton, handleStaffModal, handleStaffSelect, handleStaffUserSelect } from "./panels/staff";
 import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleShopSelect } from "./panels/shop";
 import { closeAll, sendCommand } from "./rcon/manager";
@@ -20,7 +23,7 @@ const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
 if (!token || !clientId) throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID in .env");
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`KOBAbot online as ${c.user.tag} in ${c.guilds.cache.size} servers`);
@@ -36,6 +39,13 @@ client.once(Events.ClientReady, async (c) => {
   startKillfeed(c);
   startLiveEvents();
   startServerSensor();
+  startStaffLoop(c);
+});
+
+// Staff clock-in counts a Discord voice channel as being present.
+client.on(Events.VoiceStateUpdate, (before, after) => {
+  if (before.channelId === after.channelId) return;
+  void setStaffVoice(after.guild.id, after.id, after.channelId).catch((err) => console.error("staff voice:", err));
 });
 
 client.on(Events.GuildCreate, (g) => void ensureGuild(g));
@@ -56,6 +66,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "buyok") return handleBuyConfirm(i, parts, i.guild);
     if (parts[0] === "buyno") return handleBuyCancel(i, parts);
     if (parts[0] === "st") return handleStaffButton(i, parts);
+    if (parts[0] === "sh") return handleShiftButton(i, parts);
     if (parts[0] === "su") return handleSetupButton(i, parts);
     if (parts[0] === "g") return handleGamesButton(i, parts);
     if (parts[0] === "a") return handleArcadeButton(i, parts);
@@ -74,6 +85,7 @@ client.on(Events.InteractionCreate, async (i) => {
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);
     if (parts[0] === "st") return handleStaffModal(i, parts);
+    if (parts[0] === "sh") return handleShiftModal(i, parts);
     if (parts[0] === "g") return handleGamesModal(i, parts);
     if (parts[0] === "a") return handleArcadeModal(i, parts);
   }
