@@ -1140,6 +1140,9 @@ model Webhook {
   appId     String
   url       String
   events    String[]
+  /// Discord servers (guild ids) this webhook follows for public events such as server.wipe. No owner approval needed:
+  /// the same facts are on the server's public page. Private events (kills, purchases) still need the owner's grant.
+  guildIds  String[] @default([])
   /// Signing secret, encrypted with ENCRYPTION_KEY. Shown once.
   secretEnc String
   active    Boolean  @default(true)

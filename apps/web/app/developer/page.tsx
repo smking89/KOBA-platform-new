@@ -4,6 +4,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Big } from "@/components/Big";
 import { Code, DevShell } from "@/components/dev/DevShell";
 import { apiBase, devUrl } from "@/lib/dev-url";
+import { OFFICIAL_APPS } from "@/lib/official-apps";
 
 const CARDS: { href: string; icon: IconName; title: string; text: string }[] = [
   { href: "/apps", icon: "key", title: "Get an API key", text: "Sign in with Discord, make an app, pick scopes. Keys are shown once." },
@@ -37,6 +38,22 @@ export default function DevHome() {
           </Link>
         ))}
       </div>
+      <section className="mb-4 space-y-2">
+        <div className="flex items-end justify-between gap-2">
+          <h2 className="font-display text-lg font-bold title-shadow">Official apps</h2>
+          <Link href={devUrl("/official")} className="text-sm font-semibold text-soft hover:text-white">See all</Link>
+        </div>
+        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+          {OFFICIAL_APPS.filter((a) => a.isNew).map((a) => (
+            <Link key={a.slug} href={devUrl(`/official/${a.slug}`)} className="card w-64 shrink-0 snap-start space-y-1.5 hover:border-white sm:w-auto">
+              <p className="flex items-center gap-2 font-display text-lg font-bold">
+                <Icon name={a.icon} size={22} className="text-white" /> {a.name}
+              </p>
+              <p className="text-sm text-soft">{a.tagline}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <Code label="Your first call">{`curl ${apiBase()}/v1/rankings?limit=3 \\\n  -H "Authorization: Bearer kb_live_..."`}</Code>
         <section className="card text-sm text-soft">

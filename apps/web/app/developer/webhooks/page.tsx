@@ -23,6 +23,10 @@ export default function Webhooks() {
             ))}
           </ul>
           <p>Server events reach your app only after that server&apos;s owner approves it for <code>events</code>. Marketplace orders go to the seller&apos;s own apps.</p>
+          <p>
+            Wipes are public: add the Discord server ids to follow on the webhook and <code>server.wipe</code> arrives with no approval needed. Paste a Discord channel webhook link
+            (<code>discord.com/api/webhooks/…</code>) as the URL and KOBA sends a finished Discord message instead of JSON. The official Wipe Alerts app does both in one step.
+          </p>
         </Section>
         <Section title="What we send">
           <Code>{`POST https://your.site/koba-hook\nContent-Type: application/json\nKOBA-Event: kill\nKOBA-Delivery: cmh2…\nKOBA-Signature: t=1765170000,v1=5f2c…\n\n${JSON.stringify({ id: "evt_8kQ…", type: "kill", guildId: "123456789012345678", createdAt: "2026-12-08T05:00:00.000Z", data: WEBHOOK_EVENTS[0]!.sample }, null, 2)}`}</Code>
