@@ -118,14 +118,15 @@ export async function verificationStatus(userId: string, now = new Date(), rule?
   return { verified: override ? override.verified : byRule, by: override ? "override" : "rule", platformsMet, monthlySales, rating, ratings: stars.length, accountDays, activeStrikes, rule };
 }
 
-/** When the account first appeared on KOBA: its earliest gamertag link, shop or linked social. */
+/** When the account first appeared on KOBA: its earliest gamertag link, shop, linked social or Xbox link. */
 async function accountFirstSeen(userId: string): Promise<Date | null> {
-  const [link, seller, social] = await Promise.all([
+  const [link, seller, social, xbox] = await Promise.all([
     prisma.playerLink.findFirst({ where: { discordId: userId }, orderBy: { linkedAt: "asc" }, select: { linkedAt: true } }),
     prisma.marketSeller.findUnique({ where: { id: userId }, select: { createdAt: true } }),
     prisma.linkedSocialAccount.findFirst({ where: { userId }, orderBy: { linkedAt: "asc" }, select: { linkedAt: true } }),
+    prisma.xboxAccount.findUnique({ where: { userId }, select: { linkedAt: true } }),
   ]);
-  const dates = [link?.linkedAt, seller?.createdAt, social?.linkedAt].filter((d): d is Date => !!d);
+  const dates = [link?.linkedAt, seller?.createdAt, social?.linkedAt, xbox?.linkedAt].filter((d): d is Date => !!d);
   return dates.length ? new Date(Math.min(...dates.map((d) => d.getTime()))) : null;
 }
 

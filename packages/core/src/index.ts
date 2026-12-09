@@ -57,3 +57,7 @@ export * from "./strikes";
 export * from "./pulse";
 export * from "./koba-coins";
 export * from "./verified-accounts";
+export * from "./klipy";
+export * from "./dms";
+export * from "./xbox";
+export * from "./email";

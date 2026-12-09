@@ -1728,3 +1728,96 @@ model KobaCoinPurchase {
 
   @@index([userId, createdAt])
 }
+
+// ── Direct messages ─────────────────────────────────────────────────────────────────────────────
+// Player-to-player chats on the KOBA site (signed in with Discord). GIFs and stickers come from KLIPY.
+// DMs belong to the KOBA account, not Discord: the site, the KOBA app and the Rivals app all read the same inbox
+// (apps through /v1/me/messages with a "Login with KOBA" token and the messages scope).
+
+/// A one-to-one chat. userA < userB (Discord user ids), so each pair has one row.
+model DmConversation {
+  id            String    @id @default(cuid())
+  userA         String
+  userB         String
+  lastMessageAt DateTime  @default(now())
+  /// Each side's "read up to". Messages after it are unread for that side.
+  aReadAt       DateTime  @default(now())
+  bReadAt       DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+
+  messages DmMessage[]
+
+  @@unique([userA, userB])
+  @@index([userA, lastMessageAt])
+  @@index([userB, lastMessageAt])
+}
+
+model DmMessage {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String    @default("")
+  /// { kind: "gif" | "sticker", slug, url, width, height, title } from KLIPY, or null.
+  media          Json?
+  /// Unsent by the sender: the text and picture are wiped, the row stays so the chat reads right.
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation DmConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reports      DmReport[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+/// blockerId never gets messages from blockedId, and neither can start a chat with the other.
+model DmBlock {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+/// A player's message settings.
+model DmSettings {
+  userId       String   @id
+  /// "everyone" (any signed-in player) or "nobody" (no new chats; old chats still work).
+  allow        String   @default("everyone")
+  updatedAt    DateTime @updatedAt
+}
+
+/// A message a player reported to KOBA staff. A snapshot is kept so unsending doesn't hide it.
+model DmReport {
+  id         String    @id @default(cuid())
+  messageId  String
+  reporterId String
+  reason     String
+  snapshot   String
+  createdAt  DateTime  @default(now())
+  handledAt  DateTime?
+  handledBy  String?
+  /// "warned", "dismissed", ...
+  outcome    String?
+
+  message DmMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, reporterId])
+  @@index([handledAt, createdAt])
+}
+
+/// A KOBA account's Xbox account, proven by signing in with Microsoft. One Xbox account per KOBA account and the
+/// other way round. Its gamertag is the player's verified identity on KOBA servers, rankings and apps.
+model XboxAccount {
+  /// KOBA account id (the Discord user id under the hood).
+  userId   String   @id
+  /// Xbox user id (XUID), never shown to anyone.
+  xuid     String   @unique
+  gamertag String
+  linkedAt DateTime @default(now())
+  /// When the gamertag was last read from Xbox (it changes if the player renames).
+  checkedAt DateTime @default(now())
+
+  @@index([gamertag])
+}

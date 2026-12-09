@@ -187,9 +187,9 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         return;
       case "link": {
         const tag = i.options.getString("gamertag", true).trim();
-        await linkGamertag(guildId, i.user.id, tag);
+        const saved = await linkGamertag(guildId, i.user.id, tag);
         await giveLinkRole(i);
-        await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${tag}**.`)], ...PRIVATE });
+        await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)], ...PRIVATE });
         return;
       }
       case "pay": {

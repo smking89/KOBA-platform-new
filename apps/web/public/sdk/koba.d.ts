@@ -20,6 +20,6 @@ export class Koba {
   listings(o?: { q?: string; hashtag?: string; sort?: "new" | "top" | "price"; limit?: number }): Promise<{ listings: Listing[]; sandbox?: true }>;
   server(guildId: string): Promise<{ id: string; name: string; iconUrl: string | null; plan: string; servers: { id: string; name: string; worldSize: number; ranked: boolean }[] }>;
   announce(guildId: string, o: { message: string; everyMinutes?: number }): Promise<{ announcement: { id: string; message: string; everyMinutes: number; enabled: boolean } }>;
-  me(): Promise<{ id: string; username: string; avatar: string | null; gamertag?: string | null; rank?: { score: number; tier: string; level: number } | null }>;
+  me(): Promise<{ id: string; username: string; avatar: string | null; gamertag?: string | null; gamertag_verified?: boolean; rank?: { score: number; tier: string; level: number } | null }>;
 }
 export function verifyWebhook(secret: string, rawBody: string, header: string | null, now?: number): Promise<boolean>;

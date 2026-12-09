@@ -33,7 +33,11 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
               );
             })}
           </nav>
-          <Link href="/me/coins" className="ml-auto flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="KOBA coins">
+          <Link href="/me/messages" className="ml-auto flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="Messages">
+            <Icon name="chat" size={20} className="text-white" />
+            <span className="hidden sm:inline">Messages</span>
+          </Link>
+          <Link href="/me/coins" className=" flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="KOBA coins">
             <Icon name="coin" size={20} className="text-white" />
             <span className="hidden sm:inline">KOBA coins</span>
           </Link>
