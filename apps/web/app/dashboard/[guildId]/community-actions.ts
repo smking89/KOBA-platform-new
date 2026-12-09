@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, savePassRewards, savePassSettings, startNewSeason, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
+import { UserError, endPartnership, savePartnerSettings, savePassRewards, savePassSettings, startNewSeason, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -190,5 +190,21 @@ export async function newSeasonAction(guildId: string, fd: FormData) {
   await run(guildId, "/pass", async () => {
     const s = await startNewSeason(guildId, str(fd, "name", 40));
     await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "pass.season", target: s.seasonName } });
+  });
+}
+
+export async function savePartnersAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/partners", async () => {
+    await savePartnerSettings(guildId, { open: fd.get("open") === "on", inboxChannelId: str(fd, "inboxChannelId", 25) || null, announceChannelId: str(fd, "announceChannelId", 25) || null, minMembers: num(fd, "minMembers"), inviteUrl: str(fd, "inviteUrl", 100) || null });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "partner.settings" } });
+  });
+}
+
+export async function endPartnershipAction(guildId: string, id: string) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/partners", async () => {
+    await endPartnership(id, guildId);
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "partner.end", target: id } });
   });
 }

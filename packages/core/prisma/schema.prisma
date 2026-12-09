@@ -2147,3 +2147,59 @@ model PassProgress {
   @@unique([guildId, discordId, season])
   @@index([guildId, season, xp])
 }
+
+/// A KOBAbot Pro or Max licence key. Made by KOBA staff; belongs to the Discord account that activates it.
+model License {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  /// pro | max
+  tier        String
+  /// Days of plan from first activation; null = lifetime.
+  days        Int?
+  note        String?
+  createdBy   String
+  ownerId     String?
+  guildId     String?
+  activatedAt DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerId])
+  @@index([guildId])
+}
+
+/// Partnership rules for one server: whether it takes requests, and where they go.
+model PartnerSettings {
+  guildId           String   @id
+  open              Boolean  @default(true)
+  inboxChannelId    String?
+  announceChannelId String?
+  minMembers        Int      @default(0)
+  /// This server's own invite link, shared with partners when a request is accepted.
+  inviteUrl         String?
+  updatedAt         DateTime @updatedAt
+}
+
+/// A partnership request from one server to another.
+model Partnership {
+  id          String    @id @default(cuid())
+  fromGuildId String
+  toGuildId   String
+  requesterId String
+  brand       String
+  pitch       String
+  inviteUrl   String?
+  days        Int       @default(30)
+  memberCount Int       @default(0)
+  /// pending | accepted | declined | ended
+  status      String    @default("pending")
+  answeredBy  String?
+  answeredAt  DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([fromGuildId, status])
+  @@index([toGuildId, status])
+  @@index([status, endsAt])
+}
