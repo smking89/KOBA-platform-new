@@ -27,7 +27,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBit
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`KOBAbot online as ${c.user.tag} in ${c.guilds.cache.size} servers`);
-  await new REST().setToken(token).put(Routes.applicationCommands(clientId), { body: commandData });
+  await registerCommands(c);
   await syncIcons(c);
   for (const g of c.guilds.cache.values()) await ensureGuild(g);
   startDeliveryLoop();
@@ -48,7 +48,45 @@ client.on(Events.VoiceStateUpdate, (before, after) => {
   void setStaffVoice(after.guild.id, after.id, after.channelId).catch((err) => console.error("staff voice:", err));
 });
 
-client.on(Events.GuildCreate, (g) => void ensureGuild(g));
+client.on(Events.GuildCreate, (g) => {
+  void ensureGuild(g);
+  void clearGuildCommands(g.client.application.id, g.id, g.name);
+});
+
+const rest = new REST().setToken(token);
+
+// Registers KOBAbot's slash commands with Discord. The app id comes from the
+// token itself, so a DISCORD_CLIENT_ID that points at a different Discord app
+// can't make registration fail silently. Global commands show in every server
+// the bot is in. Old server-only commands (from an earlier version of this bot
+// on the same Discord app) are cleared, so only the current list shows.
+async function registerCommands(c: Client<true>) {
+  const appId = c.application.id;
+  if (appId !== clientId) {
+    console.warn(
+      `[commands] DISCORD_CLIENT_ID in .env (${clientId}) is not this bot's app id (${appId}). ` +
+        `Set DISCORD_CLIENT_ID=${appId} so dashboard sign-in and the invite link use the same app.`,
+    );
+  }
+  try {
+    const saved = (await rest.put(Routes.applicationCommands(appId), { body: commandData })) as { name: string }[];
+    console.log(`[commands] registered ${saved.length} slash commands: ${saved.map((x) => "/" + x.name).join(" ")}`);
+  } catch (err) {
+    console.error("[commands] could not register slash commands:", err);
+  }
+  for (const g of c.guilds.cache.values()) await clearGuildCommands(appId, g.id, g.name);
+}
+
+async function clearGuildCommands(appId: string, guildId: string, guildName: string) {
+  try {
+    const old = (await rest.get(Routes.applicationGuildCommands(appId, guildId))) as { name: string }[];
+    if (old.length === 0) return;
+    await rest.put(Routes.applicationGuildCommands(appId, guildId), { body: [] });
+    console.log(`[commands] removed ${old.length} old server-only commands in ${guildName}: ${old.map((x) => "/" + x.name).join(" ")}`);
+  } catch (err) {
+    console.error(`[commands] could not check old commands in ${guildName}:`, err);
+  }
+}
 
 client.on(Events.InteractionCreate, async (i) => {
   if (!i.inGuild() || !i.guild) return;
