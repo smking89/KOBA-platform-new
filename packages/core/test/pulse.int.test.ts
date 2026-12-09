@@ -10,6 +10,7 @@ run("pulse", async () => {
   const { prisma } = await import("../src/db");
   const pulse = await import("../src/pulse");
   const coins = await import("../src/koba-coins");
+  const accounts = await import("../src/verified-accounts");
   const G = "pl-guild";
   const now = new Date();
   const ago = (min: number) => new Date(now.getTime() - min * 60_000);
@@ -25,6 +26,7 @@ run("pulse", async () => {
     await prisma.pulseDismiss.deleteMany({ where: { userId: { startsWith: "pl-" } } });
     await prisma.pulseOverride.deleteMany({ where: { staffId: "pl-staff" } });
     await prisma.kobaCoinWallet.deleteMany({ where: { userId: { startsWith: "pl-" } } });
+    await prisma.verifiedAccount.deleteMany({ where: { userId: { startsWith: "pl-" } } });
 
     await prisma.guild.create({ data: { id: G, name: "Pulse test" } });
     const server = await prisma.gameServer.create({ data: { guildId: G, name: "Main", host: "h", rconPort: 1, rconPasswordEnc: "x" } });
@@ -93,14 +95,33 @@ run("pulse", async () => {
     await expect(pulse.startBoost({ userId: "pl-me", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/your own/);
     await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/KOBA coins/);
     expect(await prisma.pulseBoost.count({ where: { userId: "pl-other" } })).toBe(0); // nothing started without coins
-    await coins.grantKobaCoins("pl-staff", "pl-other", cost * 2 - 1, "test");
+    await coins.grantKobaCoins("pl-staff", "pl-other", cost * 4 - 1, "test");
     const b = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
-    expect(b.balance).toBe(cost - 1);
-    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/already running/);
-    await expect(pulse.startBoost({ userId: "pl-other", key: "player:pl-other", managedGuildIds: [], now })).rejects.toThrow(/KOBA coins/);
-    expect(await coins.kobaCoinBalance("pl-other")).toBe(cost - 1);
+    expect(b.balance).toBe(cost * 3 - 1);
+    expect(b.percent).toBe(2.5); // unverified
     const f = await pulse.pulseFeed({ userId: "pl-me", limit: 30, now });
-    expect(f.cards.find((c) => c.key === "listing:pl-kit")?.boosted).toBe(true);
+    const card = f.cards.find((c) => c.key === "listing:pl-kit");
+    if (card) expect(card).toMatchObject({ boosted: true, boostPercent: 2.5 });
+  });
+
+  it("unverified accounts stack 3 boosts at +2.5%, verified ones 10 at +5%", async () => {
+    // pl-other already has one running from the test above, with coins for 3 more.
+    await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    const third = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    expect(third).toMatchObject({ stacked: 3, maxStack: 3, stackPercent: 7.5 });
+    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/Verified accounts can stack up to 10/);
+    expect(await coins.kobaCoinBalance("pl-other")).toBe(pulse.BOOST_COST_COINS - 1); // the refused one cost nothing
+
+    await expect(accounts.setAccountVerified("pl-me", "pl-me", true)).rejects.toThrow(/staff/);
+    await accounts.setAccountVerified("pl-staff", "pl-me", true, "test");
+    await coins.grantKobaCoins("pl-staff", "pl-me", pulse.BOOST_COST_COINS * 11, "test");
+    let last;
+    for (let i = 0; i < 10; i++) last = await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now });
+    expect(last).toMatchObject({ percent: 5, stacked: 10, maxStack: 10, stackPercent: 50 });
+    await expect(pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now })).rejects.toThrow(/most a verified account/);
+    // Once the first ten minutes pass, the stack frees up.
+    const later = new Date(now.getTime() + 11 * 60_000);
+    expect((await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now: later })).stacked).toBe(1);
   });
 
   it("staff labels win over score, and only staff can set them", async () => {

@@ -87,27 +87,44 @@ describe("Pulse engine", () => {
     expect(dropped.dropped[0]?.visibilityReason).toBe("reported");
   });
 
-  it("a boost raises exposure, not click order, and at most two boosted cards are added", () => {
+  it("a KOBA Boost adds its percent of exposure, stacks, and never changes click order", () => {
     const base = run({});
     const lastId = base.feed.at(-1)!.candidate.id;
-    const boosted = run({ boosts: { [lastId]: NOW + 60_000 } });
-    const item = boosted.feed.find((s) => s.candidate.id === lastId)!;
-    expect(item.boostMultiplier).toBe(3);
-    expect(item.distributionScore).toBeCloseTo(item.clickScore * 3);
-    expect(item.rank).toBe(boosted.feed.length); // same place: click order is organic
-    expect(item.why).toMatch(/Boosted/);
-    // Boost four cards the organic cut missed: only two get in.
+    const b = (percent: number, n = 1) => Array.from({ length: n }, () => ({ percent, endsAt: NOW + 60_000 }));
+    const one = run({ boosts: { [lastId]: b(5) } });
+    const item = one.feed.find((s) => s.candidate.id === lastId)!;
+    expect(item.boostMultiplier).toBeCloseTo(1.05);
+    expect(item.distributionScore).toBeCloseTo(item.clickScore * 1.05);
+    expect(item.rank).toBe(one.feed.length); // same place: click order is organic
+    expect(item.why).toMatch(/Boosted.*\+5% exposure/);
+    // Three unverified boosts stack to +7.5%.
+    expect(run({ boosts: { [lastId]: b(2.5, 3) } }).feed.find((s) => s.candidate.id === lastId)!.boostMultiplier).toBeCloseTo(1.075);
+  });
+
+  it("a boosted card the feed missed shows in about its percent of feeds, at most two per feed", () => {
+    const base = run({ limit: 6 });
     const outside = many()
       .map((c) => c.id)
       .filter((id) => !base.feed.some((s) => s.candidate.id === id));
-    const four = Object.fromEntries(outside.slice(0, 4).map((id) => [id, NOW + 60_000]));
-    const capped = run({ limit: 6, boosts: four });
-    expect(capped.feed.filter((s) => s.boostMultiplier > 1 && outside.includes(s.candidate.id)).length).toBeLessThanOrEqual(2);
+    const id = outside[0]!;
+    const shownIn = (percent: number) => {
+      let n = 0;
+      for (let m = 0; m < 2000; m++) {
+        const r = run({ limit: 6, nowMs: NOW + m * 60_000, boosts: { [id]: [{ percent, endsAt: NOW + 10_000 * 60_000 }] } });
+        if (r.feed.some((s) => s.candidate.id === id)) n++;
+      }
+      return n / 2000;
+    };
+    expect(shownIn(5)).toBeGreaterThan(0.03);
+    expect(shownIn(5)).toBeLessThan(0.07);
+    expect(shownIn(50)).toBeGreaterThan(0.45);
+    const all = Object.fromEntries(outside.slice(0, 6).map((x) => [x, [{ percent: 100, endsAt: NOW + 60_000 }]]));
+    expect(run({ limit: 6, boosts: all }).feed.filter((s) => outside.includes(s.candidate.id)).length).toBe(2);
   });
 
   it("an expired boost does nothing", () => {
     const id = run({}).feed.at(-1)!.candidate.id;
-    expect(run({ boosts: { [id]: NOW - 1 } }).feed.find((s) => s.candidate.id === id)?.boostMultiplier ?? 1).toBe(1);
+    expect(run({ boosts: { [id]: [{ percent: 5, endsAt: NOW - 1 }] } }).feed.find((s) => s.candidate.id === id)?.boostMultiplier ?? 1).toBe(1);
   });
 
   it("puts one labelled sponsored card in slot 4", () => {

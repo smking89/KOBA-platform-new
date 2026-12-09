@@ -1373,6 +1373,8 @@ model PulseBoost {
   entityKey String
   /// Discord user id of the owner who started it.
   userId    String
+  /// Extra exposure this one boost gives: 2.5 for an unverified account, 5 for a verified one. Stacked boosts add up.
+  percent   Float    @default(2.5)
   startsAt  DateTime @default(now())
   endsAt    DateTime
 
@@ -1427,4 +1429,15 @@ model KobaCoinEntry {
 
   @@unique([reason, refId])
   @@index([userId, createdAt])
+}
+
+/// A verified KOBA account. Verified accounts get stronger KOBA Boosts (+5% each, up to 10 stacked) than
+/// unverified ones (+2.5% each, up to 3). Set by KOBA staff for now; Xbox sign-in can verify later.
+model VerifiedAccount {
+  /// Discord user id.
+  userId     String   @id
+  /// How they were verified: staff | xbox.
+  method     String
+  staffId    String?
+  verifiedAt DateTime @default(now())
 }

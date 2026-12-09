@@ -7,12 +7,18 @@ import { prisma } from "../db";
 import { isDevStaff } from "../developer";
 import { UserError } from "../errors";
 import { spendKobaCoins } from "../koba-coins";
+import { isVerifiedAccount } from "../verified-accounts";
 import { loadWorld, viewerFrom } from "./corpus";
 import { runPulse } from "./engine";
 import type { PulseAction, PulseResult, Visibility } from "./types";
 import { DEFAULT_WEIGHTS, KIND_LABEL } from "./types";
 
 export const BOOST_MINUTES = 10;
+/** KOBA Boost rules (koba): what one boost adds, and how many one account can stack on one thing at once. */
+export const BOOST_RULES = {
+  unverified: { percent: 2.5, maxStack: 3 },
+  verified: { percent: 5, maxStack: 10 },
+} as const;
 /** What one 10-minute boost costs in KOBA coins (koba: coins pay for ads and boosts). Placeholder until koba sets it. */
 export const BOOST_COST_COINS = Number(process.env.PULSE_BOOST_COST_COINS) || 100;
 
@@ -37,7 +43,10 @@ export interface PulseCard {
   meta: string;
   href: string | null;
   why: string;
+  /** Labelled "Boosted" on the card. */
   boosted: boolean;
+  /** Total extra exposure from active boosts, e.g. 7.5. */
+  boostPercent: number;
   sponsored: boolean;
   rank: number;
 }
@@ -58,7 +67,7 @@ export async function pulseFeed(opts: { userId: string | null; query?: string; l
   const [world, weights, boosts, overrides, dismissed] = await Promise.all([
     loadWorld(now),
     pulseWeights(),
-    prisma.pulseBoost.findMany({ where: { endsAt: { gt: now } }, select: { entityKey: true, endsAt: true } }),
+    prisma.pulseBoost.findMany({ where: { endsAt: { gt: now } }, select: { entityKey: true, endsAt: true, percent: true } }),
     prisma.pulseOverride.findMany(),
     opts.userId ? prisma.pulseDismiss.findMany({ where: { userId: opts.userId }, select: { entityKey: true } }) : Promise.resolve([]),
   ]);
@@ -67,7 +76,10 @@ export async function pulseFeed(opts: { userId: string | null; query?: string; l
     corpus: world.corpus,
     query: (opts.query ?? "").slice(0, 100),
     weights,
-    boosts: Object.fromEntries(boosts.map((b) => [b.entityKey, b.endsAt.getTime()])),
+    boosts: boosts.reduce<Record<string, { percent: number; endsAt: number }[]>>((m, b) => {
+      (m[b.entityKey] ??= []).push({ percent: b.percent, endsAt: b.endsAt.getTime() });
+      return m;
+    }, {}),
     overrides: Object.fromEntries(overrides.map((o) => [o.entityKey, { visibility: o.visibility as Visibility, note: o.note }])),
     dismissed: dismissed.map((d) => d.entityKey),
     nowMs: now.getTime(),
@@ -83,6 +95,7 @@ export async function pulseFeed(opts: { userId: string | null; query?: string; l
     href: s.candidate.href ?? null,
     why: s.why,
     boosted: s.boostMultiplier > 1,
+    boostPercent: Math.round((s.boostMultiplier - 1) * 1000) / 10,
     sponsored: s.placed === "sponsor-slot",
     rank: s.rank,
   });
@@ -114,20 +127,27 @@ export async function canBoost(userId: string, key: string, managedGuildIds: str
 }
 
 /**
- * Starts a 10-minute boost, paid with KOBA coins (non-refundable). One running boost per thing. A boost triples how
- * often the card can be shown; it never moves it up the list, and the card is labelled Boosted.
+ * Starts one KOBA Boost, paid with KOBA coins (non-refundable). It adds 2.5% exposure (5% from a verified account)
+ * for 10 minutes. Boosts stack: an account can have up to 3 running on one thing at once (10 if verified), each on
+ * its own 10-minute timer. A boost never moves a card up the list, and the card is labelled Boosted.
  */
 export async function startBoost(opts: { userId: string; key: string; managedGuildIds: string[]; now?: Date }) {
   const now = opts.now ?? new Date();
   if (!(await canBoost(opts.userId, opts.key, opts.managedGuildIds))) throw new UserError("pulse_boost_owner", "You can only boost your own server, kit, clan or page.");
+  const verified = await isVerifiedAccount(opts.userId);
+  const rule = verified ? BOOST_RULES.verified : BOOST_RULES.unverified;
   return prisma.$transaction(async (tx) => {
-    // One boost per thing at a time, even if two owners press at once.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pulse-boost:${opts.key}`}))`;
-    const running = await tx.pulseBoost.findFirst({ where: { entityKey: opts.key, endsAt: { gt: now } } });
-    if (running) throw new UserError("pulse_boost_running", "A boost is already running on this.");
-    const boost = await tx.pulseBoost.create({ data: { entityKey: opts.key, userId: opts.userId, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MINUTES * 60_000) } });
+    // Two presses at once can't go past the stack limit.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`koba-boost:${opts.userId}:${opts.key}`}))`;
+    const stacked = await tx.pulseBoost.count({ where: { entityKey: opts.key, userId: opts.userId, endsAt: { gt: now } } });
+    if (stacked >= rule.maxStack)
+      throw new UserError(
+        "pulse_boost_stack",
+        verified ? `You already have ${rule.maxStack} boosts running on this, the most a verified account can stack.` : `You already have ${rule.maxStack} boosts running on this. Verified accounts can stack up to ${BOOST_RULES.verified.maxStack}.`,
+      );
+    const boost = await tx.pulseBoost.create({ data: { entityKey: opts.key, userId: opts.userId, percent: rule.percent, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MINUTES * 60_000) } });
     const balance = await spendKobaCoins(tx, opts.userId, BOOST_COST_COINS, "boost", boost.id);
-    return { ...boost, cost: BOOST_COST_COINS, balance };
+    return { ...boost, cost: BOOST_COST_COINS, balance, verified, stacked: stacked + 1, maxStack: rule.maxStack, stackPercent: (stacked + 1) * rule.percent };
   });
 }
 
