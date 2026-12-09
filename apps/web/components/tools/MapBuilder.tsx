@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { BUILDER_EXAMPLES, GPORTAL_PRESETS, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
 import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
 import type { Monument } from "@kobabot/core/map-render";
-import { type MapReply, drawGrid, drawMonuments, drawWatermark } from "../maps/draw";
+import { type MapReply, drawGrid, drawMonuments, drawWatermark, gridSquare } from "../maps/draw";
 import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
 
 const PX = 512;
+/** The picture is drawn at twice the map's size, so grid names and monument names stay sharp. */
+const OUT = 1024;
 
 /** Where each host keeps the settings. Nitrado's menu names are confirmed on a live Nitrado server before launch. */
 const HOSTS = {
@@ -33,6 +35,7 @@ export function MapBuilder() {
   const [host, setHost] = useState<HostId>("gportal");
   const [names, setNames] = useState(true);
   const [placed, setPlaced] = useState<Monument[]>([]);
+  const [unnamed, setUnnamed] = useState(0);
   const [failed, setFailed] = useState(false);
   const [seedText, setSeedText] = useState("");
   const h = HOSTS[host];
@@ -62,12 +65,19 @@ export function MapBuilder() {
         setFailed(Boolean(e.data.error));
         return;
       }
+      const src = document.createElement("canvas");
+      src.width = src.height = e.data.px;
+      src.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
       const ctx = c.getContext("2d")!;
-      ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
-      drawGrid(ctx, e.data.px, size, false);
-      drawMonuments(ctx, e.data.monuments, e.data.px, names);
-      await drawWatermark(ctx, e.data.px);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(src, 0, 0, OUT, OUT);
+      drawGrid(ctx, OUT, size);
+      const k = OUT / e.data.px;
+      const scaled = e.data.monuments.map((m) => ({ ...m, x: m.x * k, y: m.y * k }));
+      const shown = drawMonuments(ctx, scaled, OUT, names);
+      await drawWatermark(ctx, OUT);
       setPlaced(e.data.monuments);
+      setUnnamed(names ? scaled.length - shown.size : 0);
       setBusy(false);
     };
     w.postMessage({ id, seed, size, px: PX, style: "ingame", gen: built.gen, wanted: wanted.length ? wanted : undefined });
@@ -249,7 +259,7 @@ export function MapBuilder() {
         {built && (
           <section className="card space-y-2 p-2 sm:p-3">
             <div className="relative">
-              <canvas ref={canvas} width={PX} height={PX} className="block aspect-square w-full rounded-xl bg-[#173456]" aria-label="Approximate preview of your map" />
+              <canvas ref={canvas} width={OUT} height={OUT} className="block aspect-square w-full rounded-xl bg-[#173456]" aria-label="Approximate preview of your map" />
               {busy ? <span className="absolute top-2 right-2 rounded-full bg-black/60 px-3 py-1 text-xs">Drawing…</span> : null}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -272,6 +282,23 @@ export function MapBuilder() {
                 <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} className="size-4 accent-[#22c55e]" /> Names
               </label>
             </div>
+            {unnamed > 0 && <p className="px-1 text-xs text-soft">{unnamed} names didn&apos;t fit on the picture. Every monument and its grid square is in the list below.</p>}
+            {placed.length > 0 && (
+              <details className="px-1 text-sm">
+                <summary className="min-h-10 cursor-pointer content-center font-semibold text-white">Monuments and grid squares ({placed.length})</summary>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-1 pb-2 text-xs text-soft">
+                  {[...placed]
+                    .map((m) => ({ m, sq: gridSquare(m.x, m.y, PX, size) }))
+                    .sort((a, b) => a.m.name.localeCompare(b.m.name))
+                    .map(({ m, sq }) => (
+                      <li key={m.name} className="flex justify-between gap-2">
+                        <span className="truncate">{m.name}</span>
+                        <span className="font-semibold text-white">{sq}</span>
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
             {failed && <p className="px-1 text-xs text-koba-gold">This map couldn&apos;t be drawn. Press Refresh map to try another seed.</p>}
             {!busy && missing.length > 0 && <p className="px-1 text-xs text-soft">No room on this map for: {missing.join(", ")}. Try a bigger size or Refresh map.</p>}
             <p className="flex gap-2 px-1 text-xs text-muted">

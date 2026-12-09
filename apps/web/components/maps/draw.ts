@@ -44,14 +44,19 @@ export async function drawWatermark(ctx: CanvasRenderingContext2D, px: number, o
   ctx.restore();
 }
 
+/** The grid square a pixel falls in, like "D12" (same naming as drawGrid's labels). */
+export function gridSquare(x: number, y: number, px: number, size: number) {
+  const step = px / gridCells(size);
+  return `${gridLabel(Math.floor(x / step))}${Math.floor(y / step)}`;
+}
+
+/** Grid lines, and each square's name (A0, B12...) in its top-left corner, like the in-game map. */
 export function drawGrid(ctx: CanvasRenderingContext2D, px: number, size: number, labels = true) {
   const cells = gridCells(size);
   const step = px / cells;
   ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.14)";
-  ctx.lineWidth = 1;
-  ctx.font = `${Math.max(8, Math.round(step * 0.28))}px system-ui, sans-serif`;
-  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = Math.max(1, px / 1024);
   for (let i = 0; i <= cells; i++) {
     const p = Math.round(i * step) + 0.5;
     ctx.beginPath();
@@ -61,20 +66,41 @@ export function drawGrid(ctx: CanvasRenderingContext2D, px: number, size: number
     ctx.lineTo(px, p);
     ctx.stroke();
   }
-  if (labels) for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) ctx.fillText(`${gridLabel(c)}${r}`, c * step + 2, r * step + step * 0.3);
+  if (labels) {
+    // As big as fits "AB29" inside a square, with a soft dark edge so it reads on snow too.
+    const font = Math.max(7, Math.floor(step * 0.34));
+    ctx.font = `600 ${font}px system-ui, sans-serif`;
+    ctx.textBaseline = "top";
+    ctx.lineWidth = Math.max(1.5, font / 5);
+    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    const pad = Math.max(1.5, step * 0.06);
+    for (let r = 0; r < cells; r++) for (let c = 0; c < cells; c++) {
+      const t = `${gridLabel(c)}${r}`;
+      ctx.strokeText(t, c * step + pad, r * step + pad);
+      ctx.fillText(t, c * step + pad, r * step + pad);
+    }
+  }
   ctx.restore();
 }
 
-/** Marker shapes: circle = monument on land or shore, diamond = offshore (oil rigs, labs, cargo), triangle = cave. */
-export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number, labels = true) {
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Marker shapes: circle = monument on land or shore, diamond = offshore (oil rigs, labs, cargo), triangle = cave.
+ * Names are placed around their marker (above, below, right, left, then corners) where they don't cover another name
+ * or marker. A name with no free spot is left off the picture; returns the monuments whose name was drawn.
+ */
+export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number, labels = true): Set<Monument> {
   const r = Math.max(4, px / 100);
+  const font = Math.max(9, Math.round(px / 46));
+  const shown = new Set<Monument>();
   ctx.save();
-  ctx.font = `600 ${Math.max(9, Math.round(px / 46))}px system-ui, sans-serif`;
-  ctx.textAlign = "center";
   for (const m of list) {
     ctx.fillStyle = m.kind === "offshore" ? "rgba(14,40,64,0.92)" : m.kind === "cave" ? "rgba(48,36,20,0.92)" : "rgba(20,24,28,0.88)";
     ctx.strokeStyle = "rgba(255,255,255,0.95)";
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = Math.max(1.5, px / 600);
     ctx.beginPath();
     if (m.kind === "offshore") {
       ctx.moveTo(m.x, m.y - r * 1.25);
@@ -90,18 +116,39 @@ export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], p
     } else ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    if (!labels) continue;
-    // Keep names inside the picture near the edges.
-    const w = ctx.measureText(m.name).width;
-    const x = Math.min(px - w / 2 - 2, Math.max(w / 2 + 2, m.x));
-    const y = m.y - r * 1.3 - 3 < 12 ? m.y + r * 1.3 + 12 : m.y - r * 1.3 - 3;
-    ctx.fillStyle = "rgba(255,255,255,0.97)";
-    ctx.strokeStyle = "rgba(0,0,0,0.75)";
-    ctx.lineWidth = 3;
-    ctx.strokeText(m.name, x, y);
-    ctx.fillText(m.name, x, y);
+  }
+  if (labels) {
+    ctx.font = `600 ${font}px system-ui, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const taken: Box[] = list.map((m) => ({ x: m.x - r * 1.3, y: m.y - r * 1.3, w: r * 2.6, h: r * 2.6 }));
+    const gap = r * 1.4 + 2;
+    const h = font * 1.15;
+    for (const m of list) {
+      const w = ctx.measureText(m.name).width + 4;
+      const spots: Box[] = [
+        { x: m.x - w / 2, y: m.y - gap - h, w, h }, // above
+        { x: m.x - w / 2, y: m.y + gap, w, h }, // below
+        { x: m.x + gap, y: m.y - h / 2, w, h }, // right
+        { x: m.x - gap - w, y: m.y - h / 2, w, h }, // left
+        { x: m.x + gap * 0.6, y: m.y - gap - h * 0.8, w, h },
+        { x: m.x - gap * 0.6 - w, y: m.y - gap - h * 0.8, w, h },
+        { x: m.x + gap * 0.6, y: m.y + gap * 0.8, w, h },
+        { x: m.x - gap * 0.6 - w, y: m.y + gap * 0.8, w, h },
+      ];
+      const spot = spots.find((b) => b.x >= 1 && b.y >= 1 && b.x + b.w <= px - 1 && b.y + b.h <= px - 1 && !taken.some((t) => overlaps(t, b)));
+      if (!spot) continue;
+      taken.push(spot);
+      shown.add(m);
+      ctx.fillStyle = "rgba(255,255,255,0.97)";
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.lineWidth = Math.max(3, font / 4);
+      ctx.strokeText(m.name, spot.x + 2, spot.y + h / 2);
+      ctx.fillText(m.name, spot.x + 2, spot.y + h / 2);
+    }
   }
   ctx.restore();
+  return shown;
 }
 
 export type MapReply = { id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[]; error?: string };
