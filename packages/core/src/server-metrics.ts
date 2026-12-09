@@ -11,14 +11,16 @@ const num = (v: unknown) => {
 
 /**
  * Reads a `serverinfo` reply. Rust sends JSON ({"Players":12,"EntityCount":...,"Framerate":...,"Memory":...});
- * a "Key: value" text reply is read too, in case Rust Console words it differently.
+ * a "Key: value" text reply is read too, in case Rust Console words it differently. Checked against koba's G-Portal
+ * test server (2026-12-09): the console log shows it as `12/08/2026 21:37:36:LOG: {\n "Hostname": "KOBA 3X", ...}`
+ * with a log prefix and the line breaks written as \n, and it has no seed or world size. SaveCreatedTime
+ * ("12/08/2026 06:44:17") changes when the save is wiped.
  */
 export function parseServerInfo(reply: string): ServerInfo {
   let o: Record<string, unknown> = {};
-  try {
-    const j = JSON.parse(reply) as unknown;
-    if (j && typeof j === "object") o = j as Record<string, unknown>;
-  } catch {
+  const j = readJson(reply);
+  if (j) o = j;
+  else {
     for (const line of reply.split("\n")) {
       const m = /^\s*([\w ]+?)\s*[:=]\s*(.+?)\s*$/.exec(line);
       if (m) o[m[1]!.replace(/\s+/g, "")] = m[2];
@@ -38,6 +40,27 @@ export function parseServerInfo(reply: string): ServerInfo {
     memoryMb: num(get("memory", "memoryusagesystem")),
     saveCreated: get("savecreatedtime") === undefined ? undefined : String(get("savecreatedtime")),
   };
+}
+
+/** The JSON object in a reply, also when it has a console log prefix, escaped line breaks or is sent as a JSON string. */
+function readJson(reply: string): Record<string, unknown> | null {
+  const tries = [reply];
+  const a = reply.indexOf("{");
+  const b = reply.lastIndexOf("}");
+  if (a >= 0 && b > a) {
+    const body = reply.slice(a, b + 1);
+    tries.push(body, body.replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\\"/g, '"'));
+  }
+  for (const t of tries) {
+    try {
+      let j = JSON.parse(t) as unknown;
+      if (typeof j === "string") j = JSON.parse(j) as unknown;
+      if (j && typeof j === "object" && !Array.isArray(j)) return j as Record<string, unknown>;
+    } catch {
+      // try the next form
+    }
+  }
+  return null;
 }
 
 /** Stores one reading. When the save time changes (a wipe), the older readings are cleared first. */

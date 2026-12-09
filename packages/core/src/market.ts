@@ -4,6 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { prisma } from "./db";
+import { parseServerInfo } from "./server-metrics";
 import { UserError } from "./errors";
 import { getItem } from "./items";
 import { KitRconError, resolvePublicHost } from "./kit-rcon";
@@ -58,11 +59,7 @@ export async function startClaim(
   let hostname = "";
   try {
     const info = await rcon.send("serverinfo");
-    try {
-      hostname = String((JSON.parse(info) as { Hostname?: string }).Hostname ?? "").slice(0, 120);
-    } catch {
-      hostname = "";
-    }
+    hostname = (parseServerInfo(info).hostname ?? "").slice(0, 120);
     await rcon.send(sayCommand(`KOBA server claim code: ${code}`));
   } catch {
     throw new UserError("rcon", "KOBA couldn't reach the server with those details. Check the address, WebRCON port and password.");
