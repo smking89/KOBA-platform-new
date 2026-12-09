@@ -15,7 +15,7 @@ export default async function DmSettingsPage({ searchParams }: { searchParams: P
   const s = await requireSession("/me/messages/settings");
   const [settings, blocked] = await Promise.all([dmSettings(s.userId), blockedDmUsers(s.userId)]);
   return (
-    <PublicShell>
+    <PublicShell active="/me/messages">
       <div className="mb-4 flex items-center gap-3">
         <Link href="/me/messages" className="btn-ghost min-h-11 px-3" aria-label="Back to messages">
           <Icon name="back" size={20} />
