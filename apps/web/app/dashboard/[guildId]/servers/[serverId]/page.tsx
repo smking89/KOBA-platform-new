@@ -37,7 +37,7 @@ export default async function ServerMap({
   await requireGuild(guildId);
   const s = await prisma.gameServer.findFirst({
     where: { id: serverId, guildId },
-    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true, spawned: true },
+    select: { id: true, name: true, mapSha: true, mapWidth: true, mapHeight: true, mapWorldSize: true, mapBorder: true, monuments: true, monumentsAt: true, spawned: true, seed: true, worldSize: true },
   });
   if (!s) notFound();
   const range = (RANGES.find((r) => r.id === q.range)?.id ?? "7d") as HeatRange;
@@ -222,6 +222,16 @@ export default async function ServerMap({
       </section>
       <section className="card mt-4 space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Monuments this wipe</h2>
+        {s.seed !== null && s.worldSize ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
+            <span>
+              Seed <span className="font-semibold text-white">{s.seed}</span> · World size <span className="font-semibold text-white">{s.worldSize}</span>
+            </span>
+            <Link href={`/maps?seed=${s.seed}&size=${s.worldSize}`} className="inline-flex min-h-10 items-center font-semibold text-white underline">
+              See KOBA&apos;s drawing of this seed
+            </Link>
+          </p>
+        ) : null}
         {spawned.length ? (
           <>
             <p className="text-sm text-soft">What spawned on your server, read from the console{s.monumentsAt ? ` on ${s.monumentsAt.toISOString().slice(0, 10)}` : ""}. Check it against the monuments you picked in your host panel.</p>

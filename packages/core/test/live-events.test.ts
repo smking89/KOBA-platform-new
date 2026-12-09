@@ -76,4 +76,10 @@ describe("custom events", () => {
       "Radtown", "Satellite Dish", "Sewer", "Small Harbour", "Stone Quarry", "Sulfur Quarry", "Train Yard", "Underwater Lab", "Water Treatment Plant", "Water Well B",
     ]);
   });
+  it("reads server.seed and server.worldsize in the usual console shapes", () => {
+    expect(le.parseConVarInt('server.seed: "11412"', "server.seed")).toBe(11412);
+    expect(le.parseConVarInt("12/08/2026 21:50:00:LOG: Executing console system command 'server.seed'.\n12/08/2026 21:50:00:LOG: server.seed: \"11412\"", "server.seed")).toBe(11412);
+    expect(le.parseConVarInt("12/08/2026 21:50:00:LOG: 4500", "server.worldsize")).toBe(4500);
+    expect(le.parseConVarInt("Unknown command: server.seed", "server.seed")).toBeNull();
+  });
 });

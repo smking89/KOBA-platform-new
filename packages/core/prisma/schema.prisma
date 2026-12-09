@@ -93,6 +93,9 @@ model GameServer {
   monumentsAt     DateTime?
   /// Monuments that spawned this wipe, from `zones.listmonumentkillzones` (names, no positions): [{ id, label }].
   spawned         Json?
+  /// Seed and world size read from the console (server.seed, server.worldsize), for KOBA's drawn preview.
+  seed            Int?
+  worldSize       Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

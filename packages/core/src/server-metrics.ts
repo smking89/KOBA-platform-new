@@ -68,7 +68,11 @@ export async function recordServerInfo(serverId: string, reply: string) {
   const i = parseServerInfo(reply);
   if (i.players === undefined && i.entities === undefined && i.fps === undefined && i.memoryMb === undefined) return null;
   const last = await prisma.serverMetric.findFirst({ where: { serverId }, orderBy: { createdAt: "desc" }, select: { saveCreated: true } });
-  if (last?.saveCreated && i.saveCreated && last.saveCreated !== i.saveCreated) await prisma.serverMetric.deleteMany({ where: { serverId } });
+  if (last?.saveCreated && i.saveCreated && last.saveCreated !== i.saveCreated) {
+    // A wipe: start a fresh chart, and have the bot read the new seed, size and monuments on its next pass.
+    await prisma.serverMetric.deleteMany({ where: { serverId } });
+    await prisma.gameServer.update({ where: { id: serverId }, data: { monumentsAt: null } }).catch(() => undefined);
+  }
   await prisma.serverMetric.deleteMany({ where: { serverId, createdAt: { lt: new Date(Date.now() - KEEP_MS) } } });
   return prisma.serverMetric.create({
     data: { serverId, players: i.players, maxPlayers: i.maxPlayers, queued: i.queued, entities: i.entities === undefined ? undefined : Math.round(i.entities), fps: i.fps, memoryMb: i.memoryMb === undefined ? undefined : Math.round(i.memoryMb), saveCreated: i.saveCreated },

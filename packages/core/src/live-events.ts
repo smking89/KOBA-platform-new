@@ -162,6 +162,10 @@ export function storedMonuments(raw: unknown): ServerMonument[] {
 export async function refreshMonuments(serverId: string, send: (command: string) => Promise<string>, now = new Date()): Promise<{ positions: number; spawned: number }> {
   const found = mapMonuments(parseMonuments(await send("world.monuments").catch(() => "")));
   const spawned = parseKillZones(await send("zones.listmonumentkillzones").catch(() => ""));
+  const seed = parseConVarInt(await send("server.seed").catch(() => ""), "server.seed");
+  const size = parseConVarInt(await send("server.worldsize").catch(() => ""), "server.worldsize");
+  const worldSize = size !== null && size >= 1000 && size <= 6000 ? size : null;
+  if (seed !== null || worldSize !== null) await prisma.gameServer.update({ where: { id: serverId }, data: { ...(seed !== null ? { seed } : {}), ...(worldSize ? { worldSize } : {}) } });
   if (!found.length && !spawned.length) return { positions: 0, spawned: 0 };
   await prisma.gameServer.update({
     where: { id: serverId },
@@ -232,6 +236,18 @@ export function parseKillZones(output: string): SpawnedMonument[] {
     out.push({ id, label: label || monumentLabel(id) });
   }
   return out;
+}
+
+/**
+ * Reads a console variable reply, like `server.seed: "11412"`, `server.seed "11412"`, `server.seed = 11412` or a bare
+ * `11412`, also with a console log prefix. Returns the whole number, or null.
+ */
+export function parseConVarInt(output: string, name: string): number | null {
+  const esc = name.replace(/\./g, "\\.");
+  const named = new RegExp(`${esc}\\s*[:=]?\\s*"?(-?\\d+)"?`, "i").exec(output);
+  const v = named?.[1] ?? (/^\s*"?(-?\d+)"?\s*$/m.exec(output.replace(/^.*?LOG:\s*/gm, "")) ?? [])[1];
+  const n = v === undefined ? NaN : Number(v);
+  return Number.isSafeInteger(n) ? n : null;
 }
 
 /** Spawned monuments as "Name" or "Name ×3", sorted by name. */
