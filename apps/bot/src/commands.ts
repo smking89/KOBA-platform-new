@@ -15,6 +15,7 @@ import { buildGamesPanel } from "./panels/games";
 import { buildLfgPanel, lfgCommand } from "./panels/lfg";
 import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
 import { nukeCommand } from "./panels/nuke";
+import { passCommand } from "./panels/pass";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
@@ -78,7 +79,9 @@ export const commandData = [
     .addSubcommand((s) => s.setName("rank").setDescription("Your rank, level, XP and prestige"))
     .addSubcommand((s) => s.setName("strikes").setDescription("Your strikes on this server"))
     .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)"))
-    .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24))),
+    .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24)))
+    .addSubcommand((s) => s.setName("pass").setDescription("Your battle pass: tier, XP and rewards to claim"))
+    .addSubcommand((s) => s.setName("badges").setDescription("Badges you've earned")),
   new SlashCommandBuilder()
     .setName("shop")
     .setDescription("Shops and the marketplace")
@@ -341,6 +344,9 @@ async function meCommand(i: ChatInputCommandInteraction) {
       return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
     case "redeem":
       return void (await redeemCommand(i));
+    case "pass":
+    case "badges":
+      return void (await passCommand(i, i.options.getSubcommand() as "pass" | "badges"));
   }
 }
 

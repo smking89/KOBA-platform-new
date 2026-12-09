@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
+import { UserError, savePassRewards, savePassSettings, startNewSeason, createVoucher, saveBountySettings, saveReferralSettings, createGiveaway, createPoll, parseDuration, prisma, requestRoleMenuPost, saveLfgSettings, saveRoleMenu, saveTicketSettings, splitChoices } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -149,5 +149,46 @@ export async function deleteVoucherAction(guildId: string, id: string) {
   await run(guildId, "/rewards", async () => {
     await prisma.voucher.deleteMany({ where: { id, guildId } });
     await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "voucher.delete", target: id } });
+  });
+}
+
+export async function savePassAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/pass", async () => {
+    await savePassSettings(guildId, {
+      enabled: fd.get("enabled") === "on",
+      seasonName: str(fd, "seasonName", 40),
+      tiers: num(fd, "tiers"),
+      xpPerTier: num(fd, "xpPerTier"),
+      xpKill: num(fd, "xpKill"),
+      xpPveKill: num(fd, "xpPveKill"),
+      xpDaily: num(fd, "xpDaily"),
+      xpGame: num(fd, "xpGame"),
+      currencyId: str(fd, "currencyId", 40) || null,
+      vipRoleId: str(fd, "vipRoleId", 25) || null,
+      vipUrl: str(fd, "vipUrl", 300) || null,
+      vipPrice: str(fd, "vipPrice", 20) || null,
+    });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "pass.settings" } });
+  });
+}
+
+export async function savePassRewardsAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/pass", async () => {
+    const rows = [];
+    for (let tier = 1; tier <= 100; tier++)
+      for (const track of ["free", "vip"])
+        if (fd.has(`${track}-amount-${tier}`)) rows.push({ tier, track, amount: num(fd, `${track}-amount-${tier}`), roleId: str(fd, `${track}-role-${tier}`, 25) || null });
+    const n = await savePassRewards(guildId, rows);
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "pass.rewards", target: String(n) } });
+  });
+}
+
+export async function newSeasonAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  await run(guildId, "/pass", async () => {
+    const s = await startNewSeason(guildId, str(fd, "name", 40));
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "pass.season", target: s.seasonName } });
   });
 }

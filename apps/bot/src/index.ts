@@ -23,6 +23,7 @@ import { handleBountyButton, handleBountyModal, handleRivalButton, startRewardsL
 import { handleGiveawayButton, handlePollButton, handleRoleMenuButton, startCommunityLoop } from "./panels/community";
 import { handleNukeButton, handleNukeModal } from "./panels/nuke";
 import { handleTicketButton, handleTicketModal, handleTicketSelect } from "./panels/tickets";
+import { handlePassButton } from "./panels/pass";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -124,6 +125,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "rm") return handleRoleMenuButton(i, parts);
     if (parts[0] === "bt") return handleBountyButton(i, parts);
     if (parts[0] === "rv") return handleRivalButton(i, parts);
+    if (parts[0] === "bp") return handlePassButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
