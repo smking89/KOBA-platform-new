@@ -1,4 +1,4 @@
-import type { EmoteBind, PlayerCooldown, TeleportPoint, TravelSettings } from "@prisma/client";
+import type { EmoteBind, PlayerCooldown, RideVehicle, TeleportPoint, TravelSettings } from "@prisma/client";
 import { prisma } from "./db";
 import { applyChange } from "./economy";
 import { UserError } from "./errors";
@@ -37,7 +37,7 @@ export interface EmoteDeps {
 
 export type EmoteResult =
   | { kind: "none" }
-  | { kind: "home-set" | "home" | "teleport" | "bind"; target: string }
+  | { kind: "home-set" | "home" | "teleport" | "bind" | "ride" | "ride-confirm"; target: string }
   | { kind: "refused"; reason: "blacklist" | "cooldown" | "monument" | "role" | "money" | "moved" | "position" | "team" };
 
 // ─── Monuments ──────────────────────────────────────────────────────────────────────────────────────────
@@ -75,19 +75,19 @@ export function timeLeft(ms: number): string {
   return `${Math.floor(h / 24)}d ${h % 24}h`;
 }
 
-async function cooldownLeft(serverId: string, key: string, system: string, now: Date): Promise<number> {
+export async function cooldownLeft(serverId: string, key: string, system: string, now: Date): Promise<number> {
   const rows = await prisma.playerCooldown.findMany({ where: { serverId, system, key: { in: [key, "*"] }, until: { gt: now } } });
   return Math.max(0, ...rows.map((r) => r.until.getTime() - now.getTime()));
 }
 
-async function startCooldown(serverId: string, key: string, gamertag: string, system: string, minutes: number, now: Date) {
+export async function startCooldown(serverId: string, key: string, gamertag: string, system: string, minutes: number, now: Date) {
   if (minutes <= 0) return;
   const until = new Date(now.getTime() + minutes * 60_000);
   await prisma.playerCooldown.upsert({ where: { serverId_key_system: { serverId, key, system } }, create: { serverId, key, gamertag, system, until }, update: { gamertag, until } });
 }
 
 export async function listCooldowns(serverId: string, now = new Date()): Promise<PlayerCooldown[]> {
-  return prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now } }, orderBy: { until: "asc" }, take: 500 });
+  return prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now }, NOT: { system: { startsWith: "confirm:" } } }, orderBy: { until: "asc" }, take: 500 });
 }
 
 /** Clears one cooldown, every cooldown of a system ("home", "tp:<id>", "bind:<id>"), or everything (no system). */
@@ -104,15 +104,17 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
   const now = deps.now?.() ?? new Date();
   const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true, monuments: true } });
   if (!server) return { kind: "none" };
-  const [settings, points, binds] = await Promise.all([
+  const [settings, points, binds, rides] = await Promise.all([
     prisma.travelSettings.findUnique({ where: { serverId } }),
     prisma.teleportPoint.findMany({ where: { serverId, enabled: true, emote: chat.emote } }),
     prisma.emoteBind.findMany({ where: { serverId, enabled: true, emote: chat.emote } }),
+    prisma.rideVehicle.findMany({ where: { serverId, enabled: true, emote: chat.emote } }),
   ]);
   const home = settings?.homeEnabled && settings.homeEmote === chat.emote && chatMatches(settings.homeChat, chat.channel);
   const point = points.find((p) => chatMatches(p.chat, chat.channel));
   const bindsHere = binds.filter((b) => chatMatches(b.chat, chat.channel));
-  if (!home && !point && !bindsHere.length) return { kind: "none" };
+  const ridesHere = rides.filter((r) => chatMatches(r.chat, chat.channel));
+  if (!home && !point && !bindsHere.length && !ridesHere.length) return { kind: "none" };
 
   const key = chat.player.toLowerCase();
   const say = (k: string, values: Record<string, string> = {}) => notify(server.guildId, `travel.${k}`, { PlayerName: chat.player, ...values }, { serverIds: [serverId] });
@@ -125,6 +127,14 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
 
   if (home) return runHome(ctx, settings!);
   if (point) return runTeleport(ctx, point);
+  if (ridesHere.length) {
+    const ride = await pickRoleVersion(ridesHere, hasRole);
+    if (!ride) {
+      await say("noRole", { Place: ridesHere[0]!.name });
+      return { kind: "refused", reason: "role" };
+    }
+    return runRide(ctx, ride);
+  }
   // VIP version first: the bind with a role the player has, else the one without a role.
   let bind: EmoteBind | undefined;
   for (const b of bindsHere.filter((x) => x.roleId)) if (await hasRole(b.roleId)) bind = b;
@@ -297,6 +307,44 @@ async function runBind(ctx: Ctx, b: EmoteBind): Promise<EmoteResult> {
   return { kind: "bind", target: b.name };
 }
 
+/** The version for a role the player has (VIP), else the one for everyone. */
+async function pickRoleVersion<T extends { roleId: string | null }>(list: T[], hasRole: (roleId: string | null) => Promise<boolean>): Promise<T | undefined> {
+  for (const x of list.filter((r) => r.roleId)) if (await hasRole(x.roleId)) return x;
+  return list.find((r) => !r.roleId);
+}
+
+const CONFIRM_SECONDS = 10;
+
+/** Dial-a-Ride: first emote asks to confirm; the same emote again within 10 s spawns the vehicle by the player. */
+async function runRide(ctx: Ctx, r: RideVehicle): Promise<EmoteResult> {
+  const system = `ride:${r.id}`;
+  const confirm = `confirm:${system}`;
+  const left = await cooldownLeft(ctx.serverId, ctx.key, system, ctx.now);
+  if (left > 0) {
+    await ctx.say("cooldown", { Place: r.name, TimeLeft: timeLeft(left) });
+    return { kind: "refused", reason: "cooldown" };
+  }
+  const pending = await cooldownLeft(ctx.serverId, ctx.key, confirm, ctx.now);
+  if (pending <= 0) {
+    await prisma.playerCooldown.upsert({
+      where: { serverId_key_system: { serverId: ctx.serverId, key: ctx.key, system: confirm } },
+      create: { serverId: ctx.serverId, key: ctx.key, gamertag: ctx.chat.player, system: confirm, until: new Date(ctx.now.getTime() + CONFIRM_SECONDS * 1000) },
+      update: { until: new Date(ctx.now.getTime() + CONFIRM_SECONDS * 1000) },
+    });
+    await ctx.say("ridePrompt", { Ride: r.name });
+    return { kind: "ride-confirm", target: r.name };
+  }
+  await prisma.playerCooldown.deleteMany({ where: { serverId: ctx.serverId, key: ctx.key, system: confirm } });
+  const pos = await ctx.deps.position(ctx.chat.player);
+  if (!pos) return { kind: "refused", reason: "position" };
+  if (await blockedAt(ctx, pos, r.blockIn)) return { kind: "refused", reason: "monument" };
+  await startCooldown(ctx.serverId, ctx.key, ctx.chat.player, system, r.cooldownMin, ctx.now);
+  await ctx.deps.send(spawnCommand(r.entity, { x: pos.x + r.ahead, y: pos.y + r.up, z: pos.z }));
+  if (r.fuel > 0) await ctx.deps.send(giveItemCommand(ctx.chat.player, "lowgradefuel", r.fuel));
+  await ctx.say("ride", { Ride: r.name });
+  return { kind: "ride", target: r.name };
+}
+
 // ─── Dashboard: saving ──────────────────────────────────────────────────────────────────────────────────
 
 const int = (v: unknown, min: number, max: number, d: number) => {
@@ -319,14 +367,27 @@ function emoteAndChat(emote: unknown, chat: unknown) {
 }
 
 /** Two features can't share an emote in overlapping chats; two binds may, when exactly one has a role (VIP version). */
-async function checkEmoteFree(serverId: string, emote: string, chat: string, self: { kind: "home" | "tp" | "bind"; id?: string; roleId?: string | null }) {
+async function checkEmoteFree(serverId: string, emote: string, chat: string, self: { kind: "home" | "tp" | "bind" | "ride"; id?: string; roleId?: string | null }) {
   const overlaps = (other: string) => other === "any" || chat === "any" || other === chat;
-  const [s, points, binds] = await Promise.all([
+  const [s, points, binds, rides] = await Promise.all([
     prisma.travelSettings.findUnique({ where: { serverId } }),
     prisma.teleportPoint.findMany({ where: { serverId, emote } }),
     prisma.emoteBind.findMany({ where: { serverId, emote } }),
+    prisma.rideVehicle.findMany({ where: { serverId, emote } }),
   ]);
   const name = emoteLabel(emote);
+  const rideOthers = rides.filter((x) => !(self.kind === "ride" && x.id === self.id) && overlaps(x.chat));
+  if (rideOthers.length && self.kind !== "ride") throw new UserError("emote_taken", `"${name}" calls the ride ${rideOthers[0]!.name}.`);
+  if (self.kind === "ride") {
+    if (s?.homeEnabled && s.homeEmote === emote && overlaps(s.homeChat)) throw new UserError("emote_taken", `"${name}" is the home emote. Pick another one.`);
+    const p = points.find((x) => overlaps(x.chat));
+    if (p) throw new UserError("emote_taken", `"${name}" already goes to ${p.name}.`);
+    const b = binds.find((x) => overlaps(x.chat));
+    if (b) throw new UserError("emote_taken", `"${name}" is used by the bind ${b.name}.`);
+    const same = rideOthers.find((x) => (x.roleId ?? null) === (self.roleId ?? null));
+    if (same) throw new UserError("emote_taken", `"${name}" already calls ${same.name} for the same players. Give one of them a Discord role (the VIP version) or pick another emote.`);
+    return;
+  }
   if (self.kind !== "home" && s?.homeEnabled && s.homeEmote === emote && overlaps(s.homeChat)) throw new UserError("emote_taken", `"${name}" is the home emote. Pick another one.`);
   const p = points.find((x) => !(self.kind === "tp" && x.id === self.id) && overlaps(x.chat));
   if (p) throw new UserError("emote_taken", `"${name}" already goes to ${p.name}. Pick another emote or chat.`);
@@ -446,4 +507,36 @@ export async function saveEmoteBind(serverId: string, input: Record<string, unkn
   }
   if ((await prisma.emoteBind.count({ where: { serverId } })) >= MAX_BINDS) throw new UserError("too_many", `Up to ${MAX_BINDS} binds per server.`);
   return prisma.emoteBind.create({ data: { serverId, ...data } });
+}
+
+export const MAX_RIDES = 30;
+
+export async function saveRide(serverId: string, input: Record<string, unknown>, id?: string) {
+  const name = text(input.name, 40);
+  if (!name) throw new UserError("bad_name", "Give the ride a name.");
+  const { emote, chat } = emoteAndChat(input.emote, input.chat);
+  const roleId = roleOrNull(input.roleId);
+  await checkEmoteFree(serverId, emote, chat, { kind: "ride", id, roleId });
+  const entity = text(input.entity, 120);
+  if (!entity) throw new UserError("no_entity", "Pick the vehicle.");
+  spawnCommand(entity, { x: 0, y: 0, z: 0 });
+  const data = {
+    name,
+    enabled: input.enabled !== false,
+    emote,
+    chat,
+    roleId,
+    entity,
+    ahead: num(input.ahead, -20, 20, 4),
+    up: num(input.up, 0, 20, 1),
+    fuel: int(input.fuel, 0, 500, 0),
+    cooldownMin: int(input.cooldownMin, 0, 10080, 30),
+    blockIn: labels(input.blockIn),
+  };
+  if (id) {
+    if (!(await prisma.rideVehicle.findFirst({ where: { id, serverId } }))) throw new UserError("not_found", "That ride is gone.");
+    return prisma.rideVehicle.update({ where: { id }, data });
+  }
+  if ((await prisma.rideVehicle.count({ where: { serverId } })) >= MAX_RIDES) throw new UserError("too_many", `Up to ${MAX_RIDES} rides per server.`);
+  return prisma.rideVehicle.create({ data: { serverId, ...data } });
 }

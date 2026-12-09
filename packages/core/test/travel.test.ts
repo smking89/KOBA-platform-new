@@ -48,3 +48,14 @@ describe("monuments", () => {
     expect(timeLeft(90 * 60_000)).toBe("1h 30m");
   });
 });
+
+describe("portalSide", async () => {
+  const { portalSide } = await import("../src/portals");
+  const p = { entryX: 0, entryY: 0, entryZ: 0, exitX: 100, exitY: 0, exitZ: 0, radius: 5, twoWay: false, kitOnly: false };
+  it("finds the entry, and the exit only for two-way portals", () => {
+    expect(portalSide(p, { x: 3, y: 0, z: 3 })).toBe("entry");
+    expect(portalSide(p, { x: 100, y: 1, z: 0 })).toBe(null);
+    expect(portalSide({ ...p, twoWay: true }, { x: 100, y: 1, z: 0 })).toBe("exit");
+    expect(portalSide(p, { x: 0, y: 9, z: 0 })).toBe(null);
+  });
+});

@@ -13,20 +13,26 @@ import {
   deleteBindAction,
   deleteHomeAction,
   deletePointAction,
+  deletePortalAction,
+  deleteRideAction,
   resetCooldownAction,
   saveBindAction,
   saveHomeAction,
   savePointAction,
+  savePortalAction,
+  saveRideAction,
 } from "../travel-actions";
 import { grabSpotAction } from "../travel-actions";
 
 export const metadata = { title: "Teleports and binds" };
 
-type Tab = "home" | "teleports" | "binds" | "cooldowns";
+type Tab = "home" | "teleports" | "binds" | "rides" | "portals" | "cooldowns";
 const TABS: { id: Tab; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "teleports", label: "Teleport points" },
   { id: "binds", label: "Emote binds" },
+  { id: "rides", label: "Dial-a-Ride" },
+  { id: "portals", label: "Portals" },
   { id: "cooldowns", label: "Cooldowns" },
 ];
 const ACTIONS = [
@@ -35,12 +41,14 @@ const ACTIONS = [
   { id: "spawn", label: "Spawn something" },
   { id: "command", label: "Run commands" },
 ] as const;
-const SAVED: Record<string, string> = { home: "Home saved.", point: "Teleport point saved.", bind: "Bind saved.", deleted: "Deleted.", reset: "Cooldowns cleared." };
+const SAVED: Record<string, string> = { home: "Home saved.", point: "Teleport point saved.", bind: "Bind saved.", ride: "Ride saved.", portal: "Portal saved.", deleted: "Deleted.", reset: "Cooldowns cleared." };
 
-type Search = { server?: string; tab?: string; edit?: string; action?: string; spot?: string; saved?: string; error?: string };
+type Search = { server?: string; tab?: string; edit?: string; action?: string; spot?: string; entry?: string; exit?: string; saved?: string; error?: string };
 type Role = { id: string; name: string };
 type TeleportPoint = Awaited<ReturnType<typeof prisma.teleportPoint.findMany>>[number];
 type EmoteBind = Awaited<ReturnType<typeof prisma.emoteBind.findMany>>[number];
+type RideVehicle = Awaited<ReturnType<typeof prisma.rideVehicle.findMany>>[number];
+type Portal = Awaited<ReturnType<typeof prisma.portal.findMany>>[number];
 
 export default async function Travel({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<Search> }) {
   const { guildId } = await params;
@@ -90,6 +98,8 @@ export default async function Travel({ params, searchParams }: { params: Promise
       {tab === "home" ? <HomeTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} /> : null}
       {tab === "teleports" ? <PointsTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} q={q} link={link} /> : null}
       {tab === "binds" ? <BindsTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} q={q} link={link} /> : null}
+      {tab === "rides" ? <RidesTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} q={q} link={link} /> : null}
+      {tab === "portals" ? <PortalsTab guildId={guildId} serverId={s.id} roles={roles} q={q} link={link} /> : null}
       {tab === "cooldowns" ? <CooldownsTab guildId={guildId} serverId={s.id} /> : null}
       <p className="mt-4 text-xs text-muted">
         What players see in game for each of these is under{" "}
@@ -452,13 +462,20 @@ async function BindsTab({ guildId, serverId, roles, monuments, q, link }: { guil
 
 async function CooldownsTab({ guildId, serverId }: { guildId: string; serverId: string }) {
   const now = new Date();
-  const [rows, points, binds] = await Promise.all([
-    prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now } }, orderBy: { until: "asc" }, take: 300 }),
+  const [rows, points, binds, rides, portals] = await Promise.all([
+    prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now }, NOT: { system: { startsWith: "confirm:" } } }, orderBy: { until: "asc" }, take: 300 }),
     prisma.teleportPoint.findMany({ where: { serverId }, select: { id: true, name: true } }),
     prisma.emoteBind.findMany({ where: { serverId }, select: { id: true, name: true } }),
+    prisma.rideVehicle.findMany({ where: { serverId }, select: { id: true, name: true } }),
+    prisma.portal.findMany({ where: { serverId }, select: { id: true, name: true } }),
   ]);
-  const label = (system: string) =>
-    system === "home" ? "Home" : system.startsWith("tp:") ? (points.find((p) => `tp:${p.id}` === system)?.name ?? "Teleport point") : (binds.find((b) => `bind:${b.id}` === system)?.name ?? "Bind");
+  const names = new Map<string, string>([
+    ...points.map((p) => [`tp:${p.id}`, p.name] as const),
+    ...binds.map((b) => [`bind:${b.id}`, b.name] as const),
+    ...rides.map((r) => [`ride:${r.id}`, r.name] as const),
+    ...portals.map((p) => [`portal:${p.id}`, p.name] as const),
+  ]);
+  const label = (system: string) => (system === "home" ? "Home" : (names.get(system) ?? "Removed"));
   return (
     <section className="card space-y-3">
       <div className="flex items-center gap-2">
@@ -485,6 +502,205 @@ async function CooldownsTab({ guildId, serverId }: { guildId: string; serverId: 
             <form action={resetCooldownAction.bind(null, guildId, serverId, { id: r.id })}>
               <button className="btn-ghost min-h-10 text-sm">Reset</button>
             </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SpawnPicker({ value }: { value?: string | null }) {
+  const known = SPAWNABLES.some((x) => x.id === value);
+  return (
+    <>
+      <Field label="Vehicle">
+        <Select name="entity" defaultValue={value ? (known ? value : "custom") : SPAWNABLES[0]!.id} className="field">
+          {SPAWNABLES.filter((x) => x.group === "Vehicles" || x.group === "Animals").map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.group} · {x.label}
+            </option>
+          ))}
+          <option value="custom">Other (type its spawn name)</option>
+        </Select>
+      </Field>
+      <Field label="Other spawn name" hint="Only for Other.">
+        <input name="customEntity" maxLength={120} defaultValue={known ? "" : (value ?? "")} className="field" />
+      </Field>
+    </>
+  );
+}
+
+async function RidesTab({ guildId, serverId, roles, monuments, q, link }: { guildId: string; serverId: string; roles: Role[]; monuments: string[]; q: Search; link: (p: Record<string, string>) => string }) {
+  const rides = await prisma.rideVehicle.findMany({ where: { serverId }, orderBy: [{ emote: "asc" }, { name: "asc" }] });
+  const editing: RideVehicle | "new" | null = q.edit === "new" ? "new" : (rides.find((r) => r.id === q.edit) ?? null);
+  const roleName = (id: string | null) => (id ? `@${roles.find((r) => r.id === id)?.name ?? "role"}` : "Everyone");
+  if (editing) {
+    const r = editing === "new" ? null : editing;
+    return (
+      <section className="card space-y-4">
+        <div className="flex items-center gap-2">
+          <Link href={link({ tab: "rides" })} className="btn-ghost min-h-10" aria-label="Back">
+            <Icon name="back" size={20} />
+          </Link>
+          <h2 className="flex-1 font-display text-lg font-bold title-shadow">{r ? r.name : "New ride"}</h2>
+        </div>
+        <form action={saveRideAction.bind(null, guildId, serverId, r?.id ?? null)} className="space-y-4">
+          <Toggle name="enabled" label="On" defaultChecked={r?.enabled ?? true} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Name" hint="Players see it, e.g. Minicopter.">
+              <input name="name" required maxLength={40} defaultValue={r?.name ?? ""} className="field" />
+            </Field>
+            <Field label="Emote">
+              <EmoteSelect name="emote" value={r?.emote} />
+            </Field>
+            <Field label="Chat it must be sent in">
+              <ChatSelect name="chat" value={r?.chat} />
+            </Field>
+            <Field label="Who gets this version" hint="Same emote, one for everyone and one for a role: VIPs get theirs (a faster cooldown or a bigger vehicle).">
+              <RoleSelect name="roleId" value={r?.roleId} roles={roles} none="Everyone" />
+            </Field>
+            <SpawnPicker value={r?.entity} />
+            <Field label="Spawn ahead of the player (metres)" hint="Keeps the vehicle from landing on them.">
+              <input name="ahead" type="number" step="0.5" min={-20} max={20} defaultValue={r?.ahead ?? 4} className="field" />
+            </Field>
+            <Field label="Spawn up (metres)">
+              <input name="up" type="number" step="0.5" min={0} max={20} defaultValue={r?.up ?? 1} className="field" />
+            </Field>
+            <Field label="Low grade fuel to give" hint="0 = none.">
+              <input name="fuel" type="number" inputMode="numeric" min={0} max={500} defaultValue={r?.fuel ?? 0} className="field" />
+            </Field>
+            <Field label="Cooldown per player (minutes)">
+              <input name="cooldownMin" type="number" inputMode="numeric" min={0} max={10080} defaultValue={r?.cooldownMin ?? 30} className="field" />
+            </Field>
+          </div>
+          <MonumentChecks name="blockIn" picked={r?.blockIn ?? []} monuments={monuments} legend="Can't call it inside" />
+          <button className="btn-primary w-full sm:w-auto">Save ride</button>
+        </form>
+        {r ? (
+          <form action={deleteRideAction.bind(null, guildId, serverId, r.id)}>
+            <ConfirmButton className="btn-ghost text-koba-red" message={`Delete ${r.name}?`}>
+              Delete
+            </ConfirmButton>
+          </form>
+        ) : null}
+      </section>
+    );
+  }
+  return (
+    <section className="card space-y-3">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 font-display text-lg font-bold title-shadow">Dial-a-Ride · {rides.length}</h2>
+        <Link href={link({ tab: "rides", edit: "new" })} className="btn-primary min-h-10">
+          <Icon name="plus" size={18} /> Add
+        </Link>
+      </div>
+      <p className="text-sm text-soft">A player sends the emote, then sends it again within 10 seconds to confirm, and the vehicle spawns next to them.</p>
+      <ul className="space-y-2">
+        {rides.map((r) => (
+          <li key={r.id}>
+            <Link href={link({ tab: "rides", edit: r.id })} className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:bg-surface-2">
+              <Icon name="anchor" size={22} active={r.enabled} />
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block font-semibold">{r.name}</span>
+                <span className="block text-xs text-muted">
+                  {emoteLabel(r.emote)} · {roleName(r.roleId)} · every {r.cooldownMin} min
+                  {r.enabled ? "" : " · off"}
+                </span>
+              </span>
+              <Icon name="next" size={20} className="text-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const fmt = (x: number, y: number, z: number) => `${x}, ${y}, ${z}`;
+
+async function PortalsTab({ guildId, serverId, roles, q, link }: { guildId: string; serverId: string; roles: Role[]; q: Search; link: (p: Record<string, string>) => string }) {
+  const portals = await prisma.portal.findMany({ where: { serverId }, orderBy: { name: "asc" } });
+  const editing: Portal | "new" | null = q.edit === "new" ? "new" : (portals.find((p) => p.id === q.edit) ?? null);
+  if (editing) {
+    const p = editing === "new" ? null : editing;
+    const entry = q.entry ?? (p ? fmt(p.entryX, p.entryY, p.entryZ) : "");
+    const exit = q.exit ?? (p && !p.kitOnly ? fmt(p.exitX, p.exitY, p.exitZ) : "");
+    const back = (field: "entry" | "exit") => ({ page: "travel" as const, field, params: { tab: "portals", edit: p?.id ?? "new", ...(entry ? { entry } : {}), ...(exit ? { exit } : {}) } });
+    return (
+      <section className="card space-y-4">
+        <div className="flex items-center gap-2">
+          <Link href={link({ tab: "portals" })} className="btn-ghost min-h-10" aria-label="Back">
+            <Icon name="back" size={20} />
+          </Link>
+          <h2 className="flex-1 font-display text-lg font-bold title-shadow">{p ? p.name : "New portal"}</h2>
+        </div>
+        <p className="text-sm text-soft">Stand on the spot in game, type your gamertag and press Grab. Do the entry, then the exit.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <GrabSpot action={grabSpotAction.bind(null, guildId, serverId, back("entry"))} label="Grab entry" />
+          <GrabSpot action={grabSpotAction.bind(null, guildId, serverId, back("exit"))} label="Grab exit" />
+        </div>
+        <form action={savePortalAction.bind(null, guildId, serverId, p?.id ?? null)} className="space-y-4">
+          <Toggle name="enabled" label="On" defaultChecked={p?.enabled ?? true} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Name" hint="Players see it, e.g. Arena portal.">
+              <input name="name" required maxLength={40} defaultValue={p?.name ?? ""} className="field" />
+            </Field>
+            <Field label="Who can use it">
+              <RoleSelect name="roleId" value={p?.roleId} roles={roles} none="Everyone" />
+            </Field>
+            <Field label="Entry (x, y, z)">
+              <input name="entry" defaultValue={entry} className="field font-mono text-sm" placeholder="1203.5, 22.1, -540.8" />
+            </Field>
+            <Field label="Exit (x, y, z)" hint="Not needed for a kit-only portal.">
+              <input name="exit" defaultValue={exit} className="field font-mono text-sm" placeholder="-310, 40, 822" />
+            </Field>
+            <Field label="Size (metres from the spot)" hint="2 to 50.">
+              <input name="radius" type="number" step="0.5" min={2} max={50} defaultValue={p?.radius ?? 6} className="field" />
+            </Field>
+            <Field label="Cooldown per player (minutes)">
+              <input name="cooldownMin" type="number" inputMode="numeric" min={0} max={10080} defaultValue={p?.cooldownMin ?? 5} className="field" />
+            </Field>
+            <Field label="Kit" hint="The kit's name on your server. Empty = none.">
+              <input name="kitName" maxLength={60} defaultValue={p?.kitName ?? ""} className="field" />
+            </Field>
+          </div>
+          <Toggle name="twoWay" label="Two-way (the exit leads back)" defaultChecked={p?.twoWay ?? false} />
+          <Toggle name="kitOnly" label="Kit only (walk in to get the kit, no teleport)" defaultChecked={p?.kitOnly ?? false} />
+          <Toggle name="killFirst" label="Kill the player first (they arrive with a fresh kit)" defaultChecked={p?.killFirst ?? false} />
+          <button className="btn-primary w-full sm:w-auto">Save portal</button>
+        </form>
+        {p ? (
+          <form action={deletePortalAction.bind(null, guildId, serverId, p.id)}>
+            <ConfirmButton className="btn-ghost text-koba-red" message={`Delete ${p.name}?`}>
+              Delete
+            </ConfirmButton>
+          </form>
+        ) : null}
+      </section>
+    );
+  }
+  return (
+    <section className="card space-y-3">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 font-display text-lg font-bold title-shadow">Portals · {portals.length}</h2>
+        <Link href={link({ tab: "portals", edit: "new" })} className="btn-primary min-h-10">
+          <Icon name="plus" size={18} /> Add
+        </Link>
+      </div>
+      <p className="text-sm text-soft">Players walk into the entry and land at the exit, no emote needed. KOBA checks where players are every 5 seconds.</p>
+      <ul className="space-y-2">
+        {portals.map((p) => (
+          <li key={p.id}>
+            <Link href={link({ tab: "portals", edit: p.id })} className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:bg-surface-2">
+              <Icon name="map" size={22} active={p.enabled} />
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block font-semibold">{p.name}</span>
+                <span className="block text-xs text-muted">
+                  {p.kitOnly ? `Kit only · ${p.kitName}` : p.twoWay ? "Two-way" : "One-way"} · {p.radius} m{p.enabled ? "" : " · off"}
+                </span>
+              </span>
+              <Icon name="next" size={20} className="text-muted" />
+            </Link>
           </li>
         ))}
       </ul>
