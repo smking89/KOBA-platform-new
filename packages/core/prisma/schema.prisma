@@ -1419,7 +1419,7 @@ model KobaCoinEntry {
   userId       String
   amount       Int
   balanceAfter Int
-  /// purchase | staff_grant | boost | ad
+  /// purchase | staff_grant | boost | ad | reversal
   reason       String
   refId        String?
   actorId      String?
@@ -1502,4 +1502,21 @@ model KobaCoinSettings {
   boostFeedEvery Int
   updatedBy      String
   updatedAt      DateTime @updatedAt
+}
+
+/// One coin pack bought through Stripe Checkout (KOBA's own account). Credited once, when Stripe says it is paid.
+model KobaCoinPurchase {
+  id              String    @id @default(cuid())
+  userId          String
+  coins           Int
+  priceCents      Int
+  currency        String    @default("usd")
+  stripeSessionId String?   @unique
+  paymentIntent   String?
+  /// pending | paid | expired
+  status          String    @default("pending")
+  createdAt       DateTime  @default(now())
+  paidAt          DateTime?
+
+  @@index([userId, createdAt])
 }
