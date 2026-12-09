@@ -1,5 +1,6 @@
 import { ChannelType, type Client } from "discord.js";
 import { bountyChannel, onPlayerKill } from "./panels/rewards";
+import { passKillXp } from "@kobabot/core";
 import { EmbedBuilder } from "discord.js";
 import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
@@ -29,6 +30,7 @@ export function startKillfeed(client: Client) {
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
       const say = r.inGame ? inGameSay(r.inGame) : null;
       if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));
+      if (kill.killer.trim().toLowerCase() !== kill.victim.trim().toLowerCase()) await passKillXp(server.guildId, kill.killer, kill.pve).catch((err) => console.error("battle pass xp:", err));
       if (!kill.pve) {
         // Bounties and rivals: announced in the bounty channel, or the killfeed channel.
         const lines = await onPlayerKill(server.guildId, kill.killer, kill.victim).catch((err) => (console.error("bounties/rivals:", err), [] as string[]));

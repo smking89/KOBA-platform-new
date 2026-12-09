@@ -1,6 +1,7 @@
 import type { Currency, Wallet } from "@prisma/client";
 import { prisma, type Tx } from "./db";
 import { UserError } from "./errors";
+import { addPassXp } from "./pass";
 
 export type LedgerReason =
   | "starting"
@@ -22,14 +23,27 @@ export type LedgerReason =
   | "bounty_place"
   | "bounty_win"
   | "bounty_refund"
-  | "teleport";
+  | "teleport"
+  | "battlepass"
+  | "network_in"
+  | "network_out";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);
 }
 
+/** A partner network copy keeps its balances on the network's own currency; anything else is itself. */
+export async function walletCurrency(tx: Tx | typeof prisma, currency: Currency): Promise<Currency> {
+  if (!currency.walletCurrencyId) return currency;
+  return (await tx.currency.findUnique({ where: { id: currency.walletCurrencyId } })) ?? currency;
+}
+
+/** The currency ids wallets are stored under, for a list of currencies (network copies map to the network). */
+export const walletIdOf = (c: Pick<Currency, "id" | "walletCurrencyId">) => c.walletCurrencyId ?? c.id;
+
 /** Gets a member's wallet, creating it with the starting balance on first use. */
-export async function getOrCreateWallet(tx: Tx, currency: Currency, discordId: string): Promise<Wallet> {
+export async function getOrCreateWallet(tx: Tx, shown: Currency, discordId: string): Promise<Wallet> {
+  const currency = await walletCurrency(tx, shown);
   const existing = await tx.wallet.findUnique({
     where: { currencyId_discordId: { currencyId: currency.id, discordId } },
   });
@@ -63,6 +77,8 @@ export async function applyChange(
   opts: { refId?: string; actorId?: string; note?: string } = {},
 ): Promise<Wallet> {
   if (!Number.isInteger(amount) || amount === 0) throw new UserError("bad_amount", "Amount must be a whole number.");
+  const shown = currency;
+  currency = await walletCurrency(tx, shown);
   const wallet = await getOrCreateWallet(tx, currency, discordId);
 
   if (amount < 0) {
@@ -100,6 +116,16 @@ export async function applyChange(
       note: opts.note,
     },
   });
+  // Network coins gained or spent in a member server, so they can convert back if it leaves.
+  if (shown.networkId) {
+    await tx.networkEarning.upsert({
+      where: { networkId_guildId_discordId: { networkId: shown.networkId, guildId: shown.guildId, discordId } },
+      create: { networkId: shown.networkId, guildId: shown.guildId, discordId, net: amount },
+      update: { net: { increment: amount } },
+    });
+  }
+  // Every game played earns battle pass XP (a no-op when the pass is off).
+  if (reason === "game_bet") await addPassXp(shown.guildId, discordId, "game", tx);
   return updated;
 }
 
@@ -108,11 +134,11 @@ export async function getBalances(guildId: string, discordId: string) {
   const currencies = await prisma.currency.findMany({
     where: { guildId, archived: false },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    include: { wallets: { where: { discordId } } },
   });
-  return currencies
-    .filter((c) => isCurrencyActive(c))
-    .map((c) => ({ currency: c, balance: c.wallets[0]?.balance ?? c.startingBalance }));
+  const active = currencies.filter((c) => isCurrencyActive(c));
+  const wallets = await prisma.wallet.findMany({ where: { discordId, currencyId: { in: active.map(walletIdOf) } } });
+  const homes = await prisma.currency.findMany({ where: { id: { in: active.filter((c) => c.walletCurrencyId).map(walletIdOf) } } });
+  return active.map((c) => ({ currency: c, balance: wallets.find((w) => w.currencyId === walletIdOf(c))?.balance ?? (homes.find((h) => h.id === c.walletCurrencyId) ?? c).startingBalance }));
 }
 
 /** Picks a daily reward between min and max (inclusive). */
@@ -160,6 +186,7 @@ export async function claimDaily(guildId: string, discordId: string, now = new D
       full.push(currency);
     });
   }
+  if (paid.length) await addPassXp(guildId, discordId, "daily").catch(() => null);
   return { paid, waiting, full };
 }
 
@@ -204,7 +231,13 @@ export async function adminAdjust(currencyId: string, discordId: string, amount:
 }
 
 /** The richest members in one currency, highest first. Members with nothing are left out. */
+async function storedId(currencyId: string) {
+  const c = await prisma.currency.findUnique({ where: { id: currencyId }, select: { id: true, walletCurrencyId: true } });
+  return c ? walletIdOf(c) : currencyId;
+}
+
 export async function leaderboard(currencyId: string, limit = 10) {
+  currencyId = await storedId(currencyId);
   return prisma.wallet.findMany({
     where: { currencyId, balance: { gt: 0 } },
     orderBy: [{ balance: "desc" }, { updatedAt: "asc" }],
@@ -215,6 +248,7 @@ export async function leaderboard(currencyId: string, limit = 10) {
 
 /** A member's place in a currency's leaderboard (1 = top), or null if they have nothing. */
 export async function leaderboardRank(currencyId: string, discordId: string): Promise<number | null> {
+  currencyId = await storedId(currencyId);
   const wallet = await prisma.wallet.findUnique({ where: { currencyId_discordId: { currencyId, discordId } } });
   if (!wallet || wallet.balance <= 0) return null;
   const ahead = await prisma.wallet.count({ where: { currencyId, balance: { gt: wallet.balance } } });

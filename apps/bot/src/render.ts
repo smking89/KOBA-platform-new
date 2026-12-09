@@ -179,12 +179,12 @@ export function renderPlinko(path: number[], mults: readonly number[], bucket: n
 
 // ---------- arcade ----------
 
-const RANKS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../assets/ranks/free");
+const RANKS_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../assets/ranks");
 
 /** A rank badge from the vector ranks pack (CC0), e.g. "gold-6", as a PNG for an embed thumbnail. */
-export async function renderBadge(name: string, size = 160): Promise<Buffer> {
+export async function renderBadge(name: string, size = 160, track: "free" | "vip" = "free"): Promise<Buffer> {
   const { readFile } = await import("node:fs/promises");
-  const svg = await readFile(path.join(RANKS_DIR, `${name}.svg`), "utf8");
+  const svg = await readFile(path.join(RANKS_ROOT, track, `${name}.svg`), "utf8");
   return new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
 }
 

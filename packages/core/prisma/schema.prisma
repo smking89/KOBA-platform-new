@@ -200,6 +200,9 @@ model Currency {
   endsAt             DateTime?
   archived           Boolean   @default(false)
   sortOrder          Int       @default(0)
+  /// Partner network currency in this server: balances live on the network's own currency (walletCurrencyId).
+  networkId          String?
+  walletCurrencyId   String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -2229,4 +2232,160 @@ model PlayerCooldown {
 
   @@unique([serverId, key, system])
   @@index([serverId, until])
+}
+
+/// Battle pass rules for one server. Members earn pass XP from kills, the daily claim and games.
+model PassSettings {
+  guildId    String   @id
+  enabled    Boolean  @default(false)
+  /// Bumped when the owner starts a new season; progress from older seasons is ignored.
+  season     Int      @default(1)
+  seasonName String   @default("Season 1")
+  tiers      Int      @default(30)
+  xpPerTier  Int      @default(1000)
+  xpKill     Int      @default(50)
+  xpPveKill  Int      @default(10)
+  xpDaily    Int      @default(100)
+  xpGame     Int      @default(10)
+  /// Currency the tier rewards are paid in.
+  currencyId String?
+  /// Members with this role also get the VIP track.
+  vipRoleId  String?
+  /// The owner's own store page where VIP is sold (they give the role).
+  vipUrl     String?
+  vipPrice   String?
+  updatedAt  DateTime @updatedAt
+}
+
+/// What one tier gives, on the free or the VIP track.
+model PassReward {
+  id      String  @id @default(cuid())
+  guildId String
+  tier    Int
+  /// free | vip
+  track   String
+  amount  Int     @default(0)
+  roleId  String?
+
+  @@unique([guildId, tier, track])
+}
+
+/// A member's battle pass progress for one season.
+model PassProgress {
+  id         String   @id @default(cuid())
+  guildId    String
+  discordId  String
+  season     Int
+  xp         Int      @default(0)
+  /// Highest tier whose reward was claimed, per track.
+  claimedFree Int     @default(0)
+  claimedVip  Int     @default(0)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([guildId, discordId, season])
+  @@index([guildId, season, xp])
+}
+
+/// A KOBAbot Pro or Max licence key. Made by KOBA staff; belongs to the Discord account that activates it.
+model License {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  /// pro | max
+  tier        String
+  /// Days of plan from first activation; null = lifetime.
+  days        Int?
+  note        String?
+  createdBy   String
+  ownerId     String?
+  guildId     String?
+  activatedAt DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerId])
+  @@index([guildId])
+}
+
+/// Partnership rules for one server: whether it takes requests, and where they go.
+model PartnerSettings {
+  guildId           String   @id
+  open              Boolean  @default(true)
+  inboxChannelId    String?
+  announceChannelId String?
+  minMembers        Int      @default(0)
+  /// This server's own invite link, shared with partners when a request is accepted.
+  inviteUrl         String?
+  updatedAt         DateTime @updatedAt
+}
+
+/// A partnership request from one server to another.
+model Partnership {
+  id          String    @id @default(cuid())
+  fromGuildId String
+  toGuildId   String
+  requesterId String
+  brand       String
+  pitch       String
+  inviteUrl   String?
+  days        Int       @default(30)
+  memberCount Int       @default(0)
+  /// pending | accepted | declined | ended
+  status      String    @default("pending")
+  answeredBy  String?
+  answeredAt  DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([fromGuildId, status])
+  @@index([toGuildId, status])
+  @@index([status, endsAt])
+}
+
+/// A partner network: servers sharing one currency. Its currency lives on a hidden guild row "network:<id>".
+model PartnerNetwork {
+  id           String   @id @default(cuid())
+  name         String
+  ownerGuildId String
+  /// The network's own currency (holds every member's shared balance).
+  currencyId   String   @unique
+  createdAt    DateTime @default(now())
+
+  members NetworkMember[]
+}
+
+/// A server in a network, or invited to one.
+model NetworkMember {
+  id              String         @id @default(cuid())
+  networkId       String
+  guildId         String
+  /// invited | approved | active | left | declined
+  status          String         @default("invited")
+  invitedBy       String?
+  /// Server ids of members that approved this invite.
+  approvals       String[]       @default([])
+  /// The server's own currency players exchange with, and how many of it make 1 network coin.
+  localCurrencyId String?
+  rate            Int            @default(1)
+  /// This server's copy of the network currency (shops, games and /pay use it).
+  mirrorId        String?
+  joinedAt        DateTime?
+  leftAt          DateTime?
+  createdAt       DateTime       @default(now())
+
+  network PartnerNetwork @relation(fields: [networkId], references: [id], onDelete: Cascade)
+
+  @@unique([networkId, guildId])
+  @@index([guildId, status])
+}
+
+/// Network coins a player gained (or spent) in one member server, so they convert back if it leaves.
+model NetworkEarning {
+  id        String @id @default(cuid())
+  networkId String
+  guildId   String
+  discordId String
+  net       Int    @default(0)
+
+  @@unique([networkId, guildId, discordId])
 }
