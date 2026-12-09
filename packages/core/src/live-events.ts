@@ -160,10 +160,20 @@ export function storedMonuments(raw: unknown): ServerMonument[] {
  * which monuments spawned from `zones.listmonumentkillzones`. Returns how many of each were found.
  */
 export async function refreshMonuments(serverId: string, send: (command: string) => Promise<string>, now = new Date()): Promise<{ positions: number; spawned: number }> {
-  const found = mapMonuments(parseMonuments(await send("world.monuments").catch(() => "")));
-  const spawned = parseKillZones(await send("zones.listmonumentkillzones").catch(() => ""));
-  const seed = parseConVarInt(await send("server.seed").catch(() => ""), "server.seed");
-  const size = parseConVarInt(await send("server.worldsize").catch(() => ""), "server.worldsize");
+  // One command failing (an unknown command) is fine; every command failing means the server can't be reached.
+  let failed = 0;
+  let lastError: unknown;
+  const ask = (cmd: string) =>
+    send(cmd).catch((err: unknown) => {
+      failed++;
+      lastError = err;
+      return "";
+    });
+  const found = mapMonuments(parseMonuments(await ask("world.monuments")));
+  const spawned = parseKillZones(await ask("zones.listmonumentkillzones"));
+  const seed = parseConVarInt(await ask("server.seed"), "server.seed");
+  const size = parseConVarInt(await ask("server.worldsize"), "server.worldsize");
+  if (failed === 4) throw lastError instanceof Error ? lastError : new Error(String(lastError));
   const worldSize = size !== null && size >= 1000 && size <= 6000 ? size : null;
   if (seed !== null || worldSize !== null) await prisma.gameServer.update({ where: { id: serverId }, data: { ...(seed !== null ? { seed } : {}), ...(worldSize ? { worldSize } : {}) } });
   if (!found.length && !spawned.length) return { positions: 0, spawned: 0 };

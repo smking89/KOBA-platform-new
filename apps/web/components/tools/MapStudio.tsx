@@ -26,7 +26,10 @@ function savedTerrain(): GenValues | null {
   }
 }
 
-export function MapStudio({ initial }: { initial: { seed?: string; size?: string; style?: string; preset?: string } }) {
+/** A connected server the map was opened from: its name, a link back, and the monuments that spawned this wipe. */
+export type SyncedServer = { name: string; href: string; monuments: string[]; seed: number | null; size: number | null };
+
+export function MapStudio({ initial, synced }: { initial: { seed?: string; size?: string; style?: string; preset?: string }; synced?: SyncedServer | null }) {
   const [seed, setSeed] = useState(initial.seed && isSeed(initial.seed) ? Number(initial.seed) : 0);
   const [seedText, setSeedText] = useState(initial.seed ?? "");
   const [size, setSize] = useState(WORLD_SIZES.includes(Number(initial.size)) ? Number(initial.size) : 3500);
@@ -75,7 +78,9 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
       await drawWatermark(ctx, e.data.px);
       setBusy(false);
     };
-    w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || presetGen(preset) });
+    // On the synced server's own seed and size, mark only the monuments that really spawned there.
+    const own = synced && synced.monuments.length && synced.seed === seed && synced.size === size;
+    w.postMessage({ id, seed, size, px: PX, style, gen: (useTerrain && savedTerrain()) || presetGen(preset), wanted: own ? synced.monuments : undefined });
     const url = new URL(window.location.href);
     url.searchParams.set("seed", String(seed));
     url.searchParams.set("size", String(size));
@@ -84,6 +89,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     else url.searchParams.delete("preset");
     window.history.replaceState(null, "", url);
     setShareUrl(url.toString());
+      // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, size, style, grid, useTerrain, showMonuments, preset]);
 
   const roll = () => {
@@ -129,7 +135,24 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
           <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
           Drawn by KOBA&apos;s own generator. It shows the style of a seed and what each setting does. It won&apos;t match the exact map the game makes, and monument spots are examples.
         </p>
-        <LiveMapCallout />
+        {synced ? (
+          <div className="flex gap-3 rounded-xl border border-line bg-[#0d1433] p-3 text-sm">
+            <Icon name="check" size={20} className="mt-0.5 shrink-0 text-koba-green" />
+            <div className="space-y-1">
+              <p className="font-semibold text-white">Synced from {synced.name}</p>
+              <p className="text-xs text-soft">
+                {synced.monuments.length
+                  ? `Showing the ${synced.monuments.length} monuments that spawned on your server this wipe. The island and the monument spots are KOBA's drawing, not the exact in-game map.`
+                  : "KOBA hasn't read your server's monuments yet. Press Read monuments now on your server page."}
+              </p>
+              <a href={synced.href} className="inline-flex min-h-10 items-center text-xs font-semibold text-white underline">
+                Back to {synced.name}
+              </a>
+            </div>
+          </div>
+        ) : (
+          <LiveMapCallout />
+        )}
       </section>
       <aside className="space-y-3">
         <section className="card space-y-3">
@@ -184,7 +207,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} className="size-4 accent-koba-red" /> Grid
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={showMonuments} onChange={(e) => setShowMonuments(e.target.checked)} className="size-4 accent-koba-red" /> Monuments (example spots)
+            <input type="checkbox" checked={showMonuments} onChange={(e) => setShowMonuments(e.target.checked)} className="size-4 accent-koba-red" /> {synced?.monuments.length ? "Monuments (spawned on your server)" : "Monuments (example spots)"}
           </label>
           <label className={`flex items-center gap-2 text-sm ${hasTerrain ? "" : "text-muted"}`}>
             <input type="checkbox" disabled={!hasTerrain} checked={useTerrain} onChange={(e) => setUseTerrain(e.target.checked)} className="size-4 accent-koba-red" /> Use my terrain settings

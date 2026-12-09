@@ -4,6 +4,7 @@ import { heatPoints, liveEvents, prisma, spawnedSummary, storedMonuments, stored
 import { requireGuild } from "@/lib/session";
 import { PageHeader } from "@/components/Form";
 import { Icon } from "@/components/Icon";
+import { PendingButton } from "@/components/PendingButton";
 import { MapCalibrator } from "@/components/MapCalibrator";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { LiveMap } from "@/components/maps/LiveMap";
@@ -30,7 +31,7 @@ export default async function ServerMap({
   searchParams,
 }: {
   params: Promise<{ guildId: string; serverId: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; range?: string; layer?: string; tab?: string; n?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; range?: string; layer?: string; tab?: string; n?: string; read?: string; readError?: string; at?: string }>;
 }) {
   const { guildId, serverId } = await params;
   const q = await searchParams;
@@ -220,14 +221,24 @@ export default async function ServerMap({
           </form>
         </div>
       </section>
-      <section className="card mt-4 space-y-3">
+      <section id="monuments" className="card mt-4 scroll-mt-24 space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Monuments this wipe</h2>
+        {q.read ? (
+          <p className="flex items-center gap-2 text-sm font-semibold text-white" role="status">
+            <Icon name="check" size={18} className="text-koba-green" /> Updated just now: {q.read} monuments read from your server.
+          </p>
+        ) : null}
+        {q.readError ? (
+          <p className="flex items-center gap-2 text-sm text-white" role="alert">
+            <Icon name="warning" size={18} className="shrink-0 text-koba-gold" /> {q.readError}
+          </p>
+        ) : null}
         {s.seed !== null && s.worldSize ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
             <span>
               Seed <span className="font-semibold text-white">{s.seed}</span> · World size <span className="font-semibold text-white">{s.worldSize}</span>
             </span>
-            <Link href={`/maps?seed=${s.seed}&size=${s.worldSize}`} className="inline-flex min-h-10 items-center font-semibold text-white underline">
+            <Link href={`/maps?seed=${s.seed}&size=${s.worldSize}&server=${s.id}`} className="inline-flex min-h-10 items-center font-semibold text-white underline">
               See KOBA&apos;s drawing of this seed
             </Link>
           </p>
@@ -247,9 +258,9 @@ export default async function ServerMap({
           <p className="text-sm text-soft">KOBA reads which monuments spawned once your server is connected. After a wipe, press Read monuments now.</p>
         )}
         <form action={refreshServerMonuments.bind(null, guildId, s.id)}>
-          <button className="btn-ghost min-h-10">
+          <PendingButton className="btn-ghost min-h-10 disabled:opacity-70" pending={<><Icon name="reset" size={18} className="animate-spin" /> Reading your server…</>}>
             <Icon name="reset" size={18} /> Read monuments now
-          </button>
+          </PendingButton>
         </form>
       </section>
     </>

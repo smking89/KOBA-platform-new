@@ -209,7 +209,9 @@ export function generateMap({ seed, size, px, gen = defaultGen(), wanted }: Rend
       const plain = fbm(nDetail, x, y, N(`terrain.noise_${band}_plain`), 6);
       const hill = fbm(nDetail, x + 40, y - 40, N(`terrain.noise_${band}_hill`), 4);
       const ridge = 1 - Math.abs(fbm(nMount, x, y, N("terrain.noise_mountain"), 2.2) / Math.max(0.001, N("terrain.noise_mountain").amp));
-      h = h * 0.35 * inland + plain * elevPlain * 4 * inland + Math.max(0, hill) * elevHill * 3 * Math.pow(inland, 1 / fadeHill);
+      // How much land rises inland follows the hill and mountain heights, so "flat" presets really look flat.
+      const rise = Math.min(2, Math.max(0.25, (elevHill + elevMount) / 0.5));
+      h = h * 0.35 * rise * inland + plain * elevPlain * 4 * inland + Math.max(0, hill) * elevHill * 3 * Math.pow(inland, 1 / fadeHill);
       h += Math.pow(Math.max(0, ridge), 3) * elevMount * 1.2 * Math.pow(inland, 1 / fadeMount);
       // Lakes, well inland only.
       const lake = fbm(nLake, x, y, N("terrain.noise_base_lake"), 1.2);
@@ -325,7 +327,8 @@ export function generateMap({ seed, size, px, gen = defaultGen(), wanted }: Rend
     ...(km >= 2 ? DEFAULT_OFFSHORE : []),
     ...DEFAULT_CAVES.slice(0, Math.max(1, Math.round(km))),
   ])
-    .filter((name, i, a) => a.indexOf(name) === i && !NOT_MARKED.test(name))
+    // Repeats are kept: a synced server can have three gas stations.
+    .filter((name) => !NOT_MARKED.test(name))
     .sort((a, b) => footprint(b) - footprint(a));
   const monuments: Monument[] = [];
   let gap = Math.min(px * 0.14, (px * 0.62) / Math.sqrt(list.length + 1));
