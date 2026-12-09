@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
+import { HeaderMenu, type MenuLink } from "./HeaderMenu";
 import { Icon, type IconName } from "./Icon";
 import { TabIcon, type TabIconName } from "./TabIcon";
 
@@ -10,8 +11,11 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
   { href: "/kits", label: "Kit builder", short: "Kits", icon: "kit", tab: "kit" },
   { href: "/maps", label: "Maps", short: "Maps", icon: "map", tab: "map" },
   { href: "/tools", label: "Tools", short: "Tools", icon: "toolbox", tab: "tools" },
-  { href: "/wiki", label: "Wiki", short: "Wiki", icon: "book", tab: "wiki" },
+  { href: "/me/messages", label: "Messages", short: "DMs", icon: "dm", tab: "dm" },
 ];
+
+/** Links in the hamburger menu at the top right. */
+const MENU: MenuLink[] = [{ href: "/wiki", label: "Wiki", icon: "book" }];
 
 /** Header and footer for the public KOBA pages (no login needed). */
 export function PublicShell({ children, active, wide }: { children: ReactNode; active?: string; wide?: boolean }) {
@@ -33,14 +37,11 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
               );
             })}
           </nav>
-          <Link href="/me/messages" className="ml-auto flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="Messages">
-            <Icon name="chat" size={20} className="text-white" />
-            <span className="hidden sm:inline">Messages</span>
-          </Link>
-          <Link href="/me/coins" className=" flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="KOBA coins">
+          <Link href="/me/coins" className="ml-auto flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 font-display text-sm font-bold text-koba-gold hover:text-white" aria-label="KOBA coins">
             <Icon name="coin" size={20} className="text-white" />
             <span className="hidden sm:inline">KOBA coins</span>
           </Link>
+          <HeaderMenu links={MENU} active={active} />
         </div>
       </header>
       <main className={`mx-auto w-full flex-1 px-4 pt-4 pb-10 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>{children}</main>

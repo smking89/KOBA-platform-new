@@ -4,7 +4,7 @@
  * line rises to trace around it. KOBA's own shapes, drawn on a 24-unit grid.
  */
 
-export type TabIconName = "home" | "shops" | "money" | "sales" | "more" | "market" | "kit" | "map" | "tools" | "wiki";
+export type TabIconName = "home" | "shops" | "money" | "sales" | "more" | "market" | "kit" | "map" | "tools" | "wiki" | "dm";
 
 const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number, number, number][] }> = {
   home: {
@@ -44,6 +44,11 @@ const SHAPES: Record<TabIconName, { body: string; lines?: string; dots?: [number
   wiki: {
     body: "M2 4.6c0-.6.5-1.1 1.1-1.1 3.3 0 6.1.8 8.9 2.6 2.8-1.8 5.6-2.6 8.9-2.6.6 0 1.1.5 1.1 1.1V18c0 .6-.5 1.1-1.1 1.1-3 0-5.7.8-8.3 2.5-.4.3-.8.3-1.2 0-2.6-1.7-5.3-2.5-8.3-2.5-.6 0-1.1-.5-1.1-1.1Z",
     lines: "M12 6.4v14.6M5 8.6c1.7.1 3.2.5 4.6 1.2M5 12.2c1.7.1 3.2.5 4.6 1.2M19 8.6c-1.7.1-3.2.5-4.6 1.2M19 12.2c-1.7.1-3.2.5-4.6 1.2",
+  },
+  // Direct messages: a paper plane tilted up to the right, with its fold cut in.
+  dm: {
+    body: "M20.6 2.6c.7-.3 1.4.4 1.1 1.1l-6.6 17.2c-.3.8-1.4.8-1.7.1l-3.4-7.3-7.3-3.4c-.7-.3-.7-1.4.1-1.7Z",
+    lines: "M10 13.7 21.2 3.1",
   },
 };
 

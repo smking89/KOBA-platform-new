@@ -112,6 +112,8 @@ import {
   Play,
   ArrowLineDown,
   Broom,
+  List,
+  PaperPlaneTilt,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AmmoIcon, SkullIcon } from "./CustomIcons";
@@ -202,6 +204,8 @@ const ICONS = {
   gift: Gift,
   rank: Medal,
   chat: ChatCircleText,
+  dm: PaperPlaneTilt,
+  menu: List,
   market: ShoppingBag,
   at: At,
   map: MapTrifold,

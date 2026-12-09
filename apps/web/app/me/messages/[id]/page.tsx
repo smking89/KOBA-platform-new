@@ -28,7 +28,7 @@ export default async function Chat({ params, searchParams }: { params: Promise<{
   const seen = lastMine && chat.otherReadAt >= lastMine.at;
 
   return (
-    <PublicShell>
+    <PublicShell active="/me/messages">
       {before ? null : <LiveRefresh every={5_000} />}
       <div className="mb-3 flex items-center gap-3">
         <Link href="/me/messages" className="btn-ghost min-h-11 px-3" aria-label="Back to messages">

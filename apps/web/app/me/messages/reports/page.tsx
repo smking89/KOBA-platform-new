@@ -14,7 +14,7 @@ export default async function DmReports() {
   if (!isDevStaff(s.userId)) redirect("/me/messages");
   const reports = await openDmReports();
   return (
-    <PublicShell>
+    <PublicShell active="/me/messages">
       <h1 className="mb-4 font-display text-2xl font-bold uppercase">Message reports</h1>
       {reports.length === 0 ? <p className="card text-sm text-soft">No open reports.</p> : null}
       <ul className="flex flex-col gap-3">

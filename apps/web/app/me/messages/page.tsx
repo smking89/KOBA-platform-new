@@ -24,7 +24,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
   const s = await requireSession("/me/messages");
   const chats = await listDmConversations(s.userId);
   return (
-    <PublicShell>
+    <PublicShell active="/me/messages">
       <LiveRefresh every={15_000} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold uppercase">Messages</h1>
