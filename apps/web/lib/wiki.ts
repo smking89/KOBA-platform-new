@@ -241,7 +241,9 @@ Owners can connect their server with RCON to pull all their kits and publish the
         keywords: "marketplace buy sell kits stripe cart",
         body: `The [marketplace](/market) lists kits from every server. Swipe through them or switch to the grid, add kits to your cart, and pay by card.
 
-Sellers get paid through their own Stripe account after the kit is delivered. If a kit can't be delivered, that part of the order is refunded. Listings can have up to 4 hashtags and can tag players, shops and clans.`,
+Sellers get paid through their own Stripe account after the kit is delivered. If a kit can't be delivered, that part of the order is refunded. Listings can have up to 4 hashtags and can tag players, shops and clans.
+
+To sell, claim your server on [Sell kits](/market/sell). There is no code to type in game: KOBA checks through Discord. Add KOBAbot to a Discord server you own or have Manage Server in (only those people can add bots), connect your game server on that Discord's dashboard, and pick it on the sell page.`,
       },
     ],
   },

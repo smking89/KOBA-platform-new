@@ -853,16 +853,21 @@ model OrpZone {
   @@index([serverId, state])
 }
 
-/// A Rust Console server proved to be controlled by a KOBA user (RCON code check). Needed to sell kits.
+/// A Rust Console server a KOBA user may sell kits for. Ownership is proven through Discord: the server is connected
+/// on the dashboard of a Discord server that KOBAbot is in, and the user owns that Discord server or has Manage Server
+/// there (only they can add a bot). No in-game code (koba, 2026-12-09).
 model ServerClaim {
   id              String    @id @default(cuid())
   ownerId         String /// Discord user id
   host            String
   rconPort        Int
-  /// AES-256-GCM, only after the claim is verified.
+  /// The dashboard server this claim comes from, and its Discord server. Kits are delivered with that server's current RCON details.
+  serverId        String?
+  guildId         String?
+  /// AES-256-GCM. Copy of the RCON password at claim time; used only for older claims without serverId.
   rconPasswordEnc String?
   hostname        String    @default("")
-  /// One-time code shown in game chat; hashed.
+  /// Left from the old in-game code check. No longer used; kept so the schema push doesn't drop data.
   codeHash        String?
   codeExpires     DateTime?
   attempts        Int       @default(0)
@@ -873,6 +878,7 @@ model ServerClaim {
 
   @@unique([host, rconPort, ownerId])
   @@index([ownerId])
+  @@index([serverId])
 }
 
 /// A seller on the public marketplace (one per Discord user). Paid out through Stripe Connect.

@@ -73,3 +73,13 @@ export async function requireGuild(guildId: string) {
   if (botIn && !botIn.has(guildId)) redirect("/dashboard");
   return { session, guild };
 }
+
+/**
+ * Discord servers this user owns or has Manage Server in (from their Discord sign-in) where KOBAbot is installed now.
+ * Only people with that permission can add a bot, so this is how KOBA knows a game server is theirs.
+ */
+export async function managedBotGuildIds(session: Session): Promise<string[]> {
+  if (!session.guildIds.length) return [];
+  const botIn = await getBotGuildIds();
+  return botIn ? session.guildIds.filter((id) => botIn.has(id)) : session.guildIds;
+}

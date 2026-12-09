@@ -14,27 +14,35 @@ run("marketplace", async () => {
   const fakeRcon = (reply = "") => () => ({ send: async (c: string) => (sent.push(c), c === "serverinfo" ? '{"Hostname":"KOBA Test"}' : reply), close: () => undefined });
   const kit = { name: "Raider", items: [{ shortname: "rifle.ak", amount: 1, condition: 1, container: "Belt" as const, slot: 0 }] };
 
+  const guildId = "market-guild-1";
+  let serverId = "";
+
   beforeEach(async () => {
     sent.length = 0;
     await prisma.serverClaim.deleteMany({ where: { ownerId: owner } });
     await prisma.marketSeller.deleteMany({ where: { id: owner } });
+    await prisma.guild.deleteMany({ where: { id: guildId } });
+    const { encryptSecret } = await import("../src/crypto");
+    await prisma.guild.create({ data: { id: guildId, name: "Owner's Discord" } });
+    serverId = (await prisma.gameServer.create({ data: { guildId, name: "KOBA Test", host: "1.2.3.4", rconPort: 28016, rconPasswordEnc: encryptSecret("pw") } })).id;
   });
 
-  it("claims a server with the code from game chat", async () => {
-    const c = await m.startClaim({ ownerId: owner, host: "1.2.3.4", port: 28016, password: "pw" }, { connect: fakeRcon(), code: "ABC234" });
-    expect(sent).toEqual(["serverinfo", 'global.say "KOBA server claim code: ABC234"']);
-    expect(c.hostname).toBe("KOBA Test");
-    await expect(m.startClaim({ ownerId: owner, host: "10.0.0.1", port: 28016, password: "pw" }, { connect: fakeRcon() })).rejects.toThrow(/public game server/);
-    await expect(m.verifyClaim(owner, c.id, "WRONG1")).rejects.toThrow(/doesn't match/);
-    await expect(m.verifyClaim("someone-else", c.id, "ABC234")).rejects.toThrow(/expired/);
-    const v = await m.verifyClaim(owner, c.id, "abc234");
-    expect(v.verifiedAt).not.toBeNull();
+  it("claims a server through Discord: only from a Discord server the user manages with KOBAbot in it", async () => {
+    expect((await m.claimableServers([guildId])).map((x) => x.id)).toEqual([serverId]);
+    expect(await m.claimableServers([])).toEqual([]);
+    await expect(m.claimServer({ ownerId: owner, serverId, managedGuildIds: [] })).rejects.toThrow(/Discord server you own or manage/);
+    await expect(m.claimServer({ ownerId: owner, serverId, managedGuildIds: ["someone-elses-guild"] })).rejects.toThrow(/Discord server you own or manage/);
+    const c = await m.claimServer({ ownerId: owner, serverId, managedGuildIds: [guildId] });
+    expect(c).toMatchObject({ serverId, guildId, host: "1.2.3.4", rconPort: 28016, hostname: "KOBA Test" });
+    expect(c.verifiedAt).not.toBeNull();
+    expect(sent).toEqual([]); // nothing is said in game
+    // Claiming again updates the same claim.
+    expect((await m.claimServer({ ownerId: owner, serverId, managedGuildIds: [guildId] })).id).toBe(c.id);
   });
 
   it("lists kits with up to 4 hashtags and tags, hidden until payouts work, then delivers and retries", async () => {
-    const c = await m.startClaim({ ownerId: owner, host: "1.2.3.4", port: 28016, password: "pw" }, { connect: fakeRcon(), code: "ABC234" });
-    await expect(m.createListing(owner, { claimId: c.id, title: "Raider kit", description: "", kit, priceCents: 499, hashtags: "#pvp", tags: [] })).rejects.toThrow(/Claim the server/);
-    await m.verifyClaim(owner, c.id, "ABC234");
+    await expect(m.createListing(owner, { claimId: "not-claimed", title: "Raider kit", description: "", kit, priceCents: 499, hashtags: "#pvp", tags: [] })).rejects.toThrow(/Claim the server/);
+    const c = await m.claimServer({ ownerId: owner, serverId, managedGuildIds: [guildId] });
     const seller = await m.ensureSeller(owner, "Koba Shop!");
     expect(seller.handle).toBe("kobashop");
     await expect(m.createListing(owner, { claimId: c.id, title: "Raider kit", description: "", kit, priceCents: 499, hashtags: "#a1 #b2 #c3 #d4 #e5", tags: [] })).rejects.toThrow(/at most 4/);
