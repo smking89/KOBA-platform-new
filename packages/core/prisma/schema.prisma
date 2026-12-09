@@ -1902,3 +1902,76 @@ model Ticket {
   @@index([guildId, status])
   @@index([channelId])
 }
+
+/// A giveaway message: players press Enter, winners are drawn when it ends.
+model Giveaway {
+  id             String   @id @default(cuid())
+  guildId        String
+  channelId      String
+  /// Empty until KOBAbot posts it (giveaways made in the dashboard are posted by the bot).
+  messageId      String?
+  prize          String
+  details        String   @default("")
+  winnerCount    Int      @default(1)
+  /// Only members with this role can enter, if set.
+  requiredRoleId String?
+  hostId         String
+  entries        String[] @default([])
+  winnerIds      String[] @default([])
+  /// open | ended | cancelled
+  status         String   @default("open")
+  endsAt         DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([guildId, status])
+  @@index([status, endsAt])
+}
+
+/// A poll with up to 10 choices; one vote per member, which they can change until it ends.
+model Poll {
+  id        String     @id @default(cuid())
+  guildId   String
+  channelId String
+  messageId String?
+  question  String
+  choices   String[]
+  createdBy String
+  /// open | ended
+  status    String     @default("open")
+  /// Empty = stays open until closed.
+  endsAt    DateTime?
+  createdAt DateTime   @default(now())
+  votes     PollVote[]
+
+  @@index([guildId, status])
+  @@index([status, endsAt])
+}
+
+model PollVote {
+  pollId String
+  userId String
+  choice Int
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@id([pollId, userId])
+}
+
+/// Self-assign roles: a message with one button per role. Players press to add or remove the role.
+model RoleMenu {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  description String   @default("")
+  roleIds     String[]
+  /// At most this many roles from the menu at once. 0 = no limit.
+  maxPick     Int      @default(0)
+  channelId   String?
+  messageId   String?
+  /// Set when the dashboard asks KOBAbot to post or update the message.
+  needsPost   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([guildId, name])
+  @@index([needsPost])
+}

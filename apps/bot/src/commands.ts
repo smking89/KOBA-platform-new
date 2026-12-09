@@ -15,11 +15,12 @@ import { buildGamesPanel } from "./panels/games";
 import { buildLfgPanel, lfgCommand } from "./panels/lfg";
 import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
 import { nukeCommand } from "./panels/nuke";
+import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
 /**
  * Slash commands are the backup to the panels. One parent command per area, grouped by who uses it:
- *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket
+ *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket /roles
  *   Staff:   /staff (hidden from players)
  *   Admins:  /admin /post /nuke (hidden from players)
  * Staff and admin commands default to Manage Server, so Discord hides them from players. Staff
@@ -41,6 +42,9 @@ const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
   announcements: { label: "Announcements", path: "/broadcasts" },
   lfg: { label: "Looking for group", path: "/lfg" },
   tickets: { label: "Support tickets", path: "/tickets" },
+  giveaways: { label: "Giveaways", path: "/giveaways" },
+  polls: { label: "Polls", path: "/polls" },
+  roles: { label: "Self-assign roles", path: "/roles" },
   staff: { label: "Staff", path: "/staff" },
   strikes: { label: "Strikes", path: "/strikes" },
   rankings: { label: "Rankings", path: "/rankings" },
@@ -109,6 +113,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("add").setDescription("Staff: let someone see this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true)))
     .addSubcommand((s) => s.setName("remove").setDescription("Staff: remove someone from this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true))),
 
+  new SlashCommandBuilder().setName("roles").setDescription("Pick roles for yourself: pings, platform, region and more"),
+
   // ── Staff ──
   new SlashCommandBuilder()
     .setName("staff")
@@ -172,7 +178,25 @@ export const commandData = [
     .addSubcommand((s) => s.setName("template").setDescription("Apply or save a server template"))
     .addSubcommand((s) => s.setName("announce").setDescription("Schedule Discord and in-game announcements"))
     .addSubcommand((s) => s.setName("kits").setDescription("Make and edit kits"))
-    .addSubcommand((s) => s.setName("sales").setDescription("See shop sales")),
+    .addSubcommand((s) => s.setName("sales").setDescription("See shop sales"))
+    .addSubcommand((s) =>
+      s
+        .setName("giveaway")
+        .setDescription("Start a giveaway in this channel")
+        .addStringOption((o) => o.setName("prize").setDescription("What they win").setRequired(true).setMaxLength(100))
+        .addStringOption((o) => o.setName("duration").setDescription("How long, like 30m, 2h or 3d").setRequired(true).setMaxLength(20))
+        .addIntegerOption((o) => o.setName("winners").setDescription("How many winners (default 1)").setMinValue(1).setMaxValue(20))
+        .addRoleOption((o) => o.setName("role").setDescription("Only members with this role can enter"))
+        .addStringOption((o) => o.setName("details").setDescription("Anything else").setMaxLength(500)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("poll")
+        .setDescription("Post a poll in this channel")
+        .addStringOption((o) => o.setName("question").setDescription("The question").setRequired(true).setMaxLength(200))
+        .addStringOption((o) => o.setName("choices").setDescription("Choices split by |, like Red | Blue | Green").setRequired(true).setMaxLength(900))
+        .addStringOption((o) => o.setName("duration").setDescription("How long, like 2h or 3d (empty = until you end it)").setMaxLength(20)),
+    ),
   new SlashCommandBuilder()
     .setName("post")
     .setDescription("Post a KOBAbot panel in this channel")
@@ -182,6 +206,7 @@ export const commandData = [
     .addSubcommand((s) => s.setName("games").setDescription("The Games panel"))
     .addSubcommand((s) => s.setName("lfg").setDescription("The Looking for group panel"))
     .addSubcommand((s) => s.setName("tickets").setDescription("The Support tickets panel"))
+    .addSubcommand((s) => s.setName("roles").setDescription("A self-assign role menu").addStringOption((o) => o.setName("menu").setDescription("Which menu").setRequired(true).setAutocomplete(true)))
     .addSubcommand((s) => s.setName("staff").setDescription("The staff panel (give, refund, kick, ban)"))
     .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard")),
   new SlashCommandBuilder()
@@ -346,6 +371,10 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await i.reply(dashPage(guildId, "kits")));
     case "sales":
       return void (await i.reply(dashPage(guildId, "sales")));
+    case "giveaway":
+      return void (await giveawayCommand(i));
+    case "poll":
+      return void (await pollCommand(i));
   }
 }
 
@@ -359,6 +388,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (sub === "lfg") await i.channel.send(buildLfgPanel());
   else if (sub === "tickets") await i.channel.send(buildTicketPanel());
   else if (sub === "setup") await i.channel.send(await buildSetupPanel(guildId));
+  else if (sub === "roles") await postRoleMenu(i);
   else {
     const shop = await findShop(guildId, i.options.getString("shop", true));
     const msg = await i.channel.send(await buildShopPanel(shop.id));
@@ -406,6 +436,8 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
       }
       case "lfg":
         return await lfgCommand(i);
+      case "roles":
+        return await rolesCommand(i);
       case "ticket":
         if (i.options.getSubcommand() === "open") return await supportCommand(i);
         return await ticketCommand(i);
@@ -482,6 +514,10 @@ export async function handleAutocomplete(i: AutocompleteInteraction) {
   const focused = i.options.getFocused(true);
   const q = String(focused.value);
   const where = { guildId: i.guildId!, name: { contains: q, mode: "insensitive" as const } };
+  if (focused.name === "menu") {
+    const menus = await prisma.roleMenu.findMany({ where: { guildId: i.guildId!, name: { contains: q, mode: "insensitive" } }, take: 25, orderBy: { name: "asc" } });
+    return void (await i.respond(menus.map((m) => ({ name: m.name, value: m.id }))).catch(() => {}));
+  }
   const rows =
     focused.name === "shop"
       ? await prisma.shop.findMany({ where: { ...where, system: false }, take: 25, orderBy: { name: "asc" } })

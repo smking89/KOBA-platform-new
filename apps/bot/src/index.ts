@@ -19,6 +19,7 @@ import { buildShopPanel, handleBuy, handleBuyCancel, handleBuyConfirm, handleSho
 import { closeAll, sendCommand } from "./rcon/manager";
 import { ensureGuild } from "./ui";
 import { handleLfgButton, handleLfgModal, startLfgExpiry } from "./panels/lfg";
+import { handleGiveawayButton, handlePollButton, handleRoleMenuButton, startCommunityLoop } from "./panels/community";
 import { handleNukeButton, handleNukeModal } from "./panels/nuke";
 import { handleTicketButton, handleTicketModal, handleTicketSelect } from "./panels/tickets";
 
@@ -44,6 +45,7 @@ client.once(Events.ClientReady, async (c) => {
   startServerSensor();
   startStaffLoop(c);
   startLfgExpiry(c);
+  startCommunityLoop(c);
 });
 
 // Staff clock-in counts a Discord voice channel as being present.
@@ -115,6 +117,9 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "lfg") return handleLfgButton(i, parts);
     if (parts[0] === "tk") return handleTicketButton(i, parts);
     if (parts[0] === "nk") return handleNukeButton(i, parts);
+    if (parts[0] === "gw") return handleGiveawayButton(i, parts);
+    if (parts[0] === "pl") return handlePollButton(i, parts);
+    if (parts[0] === "rm") return handleRoleMenuButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
