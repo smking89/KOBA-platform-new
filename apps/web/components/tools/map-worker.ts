@@ -2,7 +2,7 @@ import { generateMap, paintMap, type MapStyle } from "@kobabot/core/map-render";
 import { seedMask, shapeScore, type ShapeMask } from "@kobabot/core/map-tools";
 import { randomSeed, type GenValues } from "@kobabot/core/tools";
 
-type RenderJob = { kind?: "render"; id: number; seed: number; size: number; px: number; style: MapStyle; gen: GenValues };
+type RenderJob = { kind?: "render"; id: number; seed: number; size: number; px: number; style: MapStyle; gen: GenValues; wanted?: string[] };
 type ShapeJob = { kind: "shape"; id: number; size: number; target: { n: number; cells: number[] }; count: number };
 
 self.onmessage = (e: MessageEvent<RenderJob | ShapeJob>) => {
@@ -21,8 +21,13 @@ self.onmessage = (e: MessageEvent<RenderJob | ShapeJob>) => {
     }
     return;
   }
-  const { id, seed, size, px, style, gen } = d;
-  const map = generateMap({ seed, size, px, gen });
-  const pixels = paintMap(map, style);
-  (self as unknown as Worker).postMessage({ id, px, pixels, height: map.height, landShare: map.landShare, monuments: map.monuments }, [pixels.buffer, map.height.buffer]);
+  const { id, seed, size, px, style, gen, wanted } = d;
+  try {
+    const map = generateMap({ seed, size, px, gen, wanted });
+    const pixels = paintMap(map, style);
+    (self as unknown as Worker).postMessage({ id, px, pixels, height: map.height, landShare: map.landShare, monuments: map.monuments }, [pixels.buffer, map.height.buffer]);
+  } catch (err) {
+    // Always answer, so the page never waits forever on a map that failed to draw.
+    (self as unknown as Worker).postMessage({ id, px, error: String(err) });
+  }
 };

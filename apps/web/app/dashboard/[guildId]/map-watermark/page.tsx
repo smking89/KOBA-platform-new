@@ -17,7 +17,7 @@ export default async function MapWatermark({ params, searchParams }: { params: P
   const pct = (n: number) => Math.round(n * 100);
   return (
     <>
-      <PageHeader title="Map watermark" subtitle="The mark on maps KOBA draws for your server. Every map gets the grey KOBA mark bottom right; Pro and Max can use their own." />
+      <PageHeader title="Map watermark" subtitle="The mark on maps KOBA draws for your server. Every map gets the faded KOBA flame bottom right; Pro and Max can use their own." />
       {saved ? (
         <p className="card mb-3 flex items-center gap-2 text-sm">
           <Icon name="check" size={18} /> {saved === "removed" ? "Removed. Your maps use the KOBA mark again." : "Saved."}

@@ -36,7 +36,7 @@ export async function drawWatermark(ctx: CanvasRenderingContext2D, px: number, o
       ctx.drawImage(img, b.x, b.y, iw, ih);
     }
   } else {
-    const k = kobaMarkSvg(w, style.opacity);
+    const k = kobaMarkSvg(w);
     const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(k.svg)}`);
     const b = markBox(px, w, k.h, style.position);
     if (img.naturalWidth) ctx.drawImage(img, b.x, b.y, w, k.h);
@@ -65,29 +65,46 @@ export function drawGrid(ctx: CanvasRenderingContext2D, px: number, size: number
   ctx.restore();
 }
 
-export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number) {
-  const r = Math.max(4, px / 110);
+/** Marker shapes: circle = monument on land or shore, diamond = offshore (oil rigs, labs, cargo), triangle = cave. */
+export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], px: number, labels = true) {
+  const r = Math.max(4, px / 100);
   ctx.save();
-  ctx.font = `600 ${Math.max(9, Math.round(px / 48))}px system-ui, sans-serif`;
+  ctx.font = `600 ${Math.max(9, Math.round(px / 46))}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   for (const m of list) {
-    ctx.fillStyle = "rgba(20,24,28,0.85)";
-    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.fillStyle = m.kind === "offshore" ? "rgba(14,40,64,0.92)" : m.kind === "cave" ? "rgba(48,36,20,0.92)" : "rgba(20,24,28,0.88)";
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+    if (m.kind === "offshore") {
+      ctx.moveTo(m.x, m.y - r * 1.25);
+      ctx.lineTo(m.x + r * 1.25, m.y);
+      ctx.lineTo(m.x, m.y + r * 1.25);
+      ctx.lineTo(m.x - r * 1.25, m.y);
+      ctx.closePath();
+    } else if (m.kind === "cave") {
+      ctx.moveTo(m.x, m.y - r * 1.2);
+      ctx.lineTo(m.x + r * 1.15, m.y + r * 0.9);
+      ctx.lineTo(m.x - r * 1.15, m.y + r * 0.9);
+      ctx.closePath();
+    } else ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
-    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    if (!labels) continue;
+    // Keep names inside the picture near the edges.
+    const w = ctx.measureText(m.name).width;
+    const x = Math.min(px - w / 2 - 2, Math.max(w / 2 + 2, m.x));
+    const y = m.y - r * 1.3 - 3 < 12 ? m.y + r * 1.3 + 12 : m.y - r * 1.3 - 3;
+    ctx.fillStyle = "rgba(255,255,255,0.97)";
+    ctx.strokeStyle = "rgba(0,0,0,0.75)";
     ctx.lineWidth = 3;
-    ctx.strokeText(m.name, m.x, m.y - r - 3);
-    ctx.fillText(m.name, m.x, m.y - r - 3);
+    ctx.strokeText(m.name, x, y);
+    ctx.fillText(m.name, x, y);
   }
   ctx.restore();
 }
 
-export type MapReply = { id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[] };
+export type MapReply = { id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[]; error?: string };
 
 /** Saved maps live in the browser. */
 export type SavedMap = { seed: number; size: number; style: string; preset: string; name: string; thumb: string; savedAt: number };

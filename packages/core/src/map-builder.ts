@@ -199,3 +199,9 @@ export function buildFromPrompt(prompt: string): BuiltMap {
   if (!understood.length) understood.push("Nothing to change: try words like snowy, desert, mountains, flat, rivers, no roads or small island");
   return { gen, size, understood };
 }
+
+/**
+ * G-Portal's map presets for 4.5k servers, as listed in koba's panel (Map preset tab, 2026-12-08). Each is named
+ * size-seed, like "4500-11412". KOBA's preview of the seed is its own drawing, so it won't look like G-Portal's picture.
+ */
+export const GPORTAL_PRESETS = { size: 4500, seeds: [11412, 11442, 11491, 11505, 11541, 11543, 11585, 11627, 11629, 11660] } as const;

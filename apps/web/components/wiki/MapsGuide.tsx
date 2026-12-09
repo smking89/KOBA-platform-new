@@ -79,7 +79,7 @@ export function MapsGuide() {
         </section>
         <section id={id("Monuments")} className="card space-y-2">
           <h2 className="font-display text-lg font-bold text-white">Monuments</h2>
-          <p>Bigger maps fit more monuments. KOBA Maps marks example spots so you can picture the layout; the game places the real ones.</p>
+          <p>Bigger maps fit more monuments. KOBA Maps marks example spots so you can picture the layout (circles on land, diamonds for oil rigs, labs and cargo ships at sea, triangles for caves); the game places the real ones.</p>
           <p>{MONUMENT_NAMES.join(", ")}.</p>
         </section>
       </article>

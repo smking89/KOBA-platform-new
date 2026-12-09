@@ -33,4 +33,23 @@ describe("map renderer", () => {
     expect(gridCells(3500)).toBe(23);
     expect(gridRef(-1749, 1749, 3500)).toBe("A0");
   });
+  it("marks the monuments asked for: land, offshore and caves", () => {
+    const wanted = ["Launch Site", "Large Oil Rig", "Oil Rig", "Cave Small Easy", "Lighthouse", "Junkyard"];
+    const m = generateMap({ seed: 11412, size: 4500, px: 256, wanted });
+    const by = Object.fromEntries(m.monuments.map((x) => [x.name, x]));
+    expect(by["Junkyard"]).toBeUndefined();
+    expect(by["Launch Site"]?.kind).toBe("land");
+    expect(by["Cave Small Easy"]?.kind).toBe("cave");
+    for (const rig of ["Large Oil Rig", "Oil Rig"]) {
+      const r = by[rig]!;
+      expect(r.kind).toBe("offshore");
+      expect(m.height[r.y * 256 + r.x]).toBeLessThan(0);
+    }
+    expect(m.height[by["Launch Site"]!.y * 256 + by["Launch Site"]!.x]).toBeGreaterThan(0);
+  });
+  it("fills most of the square, with all four biomes", () => {
+    const m = generateMap({ seed: 11505, size: 4500, px: 128 });
+    expect(m.landShare).toBeGreaterThan(0.6);
+    expect(new Set(m.biome).size).toBe(4);
+  });
 });

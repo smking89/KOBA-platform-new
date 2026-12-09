@@ -293,7 +293,7 @@ Players see it on the server's page under [KOBA Maps servers](/maps/servers) whi
 - **Discover**: a new random map every minute.
 - **Your maps**: maps you saved on this device.
 
-Every map carries the grey KOBA mark in the bottom right. Pro and Max servers can use their own mark and set its size, see-through level and position under **Map watermark**.`,
+Every map carries the faded KOBA flame in the bottom right. Pro and Max servers can use their own mark and set its size, see-through level and position under **Map watermark**.`,
       },
     ],
   },

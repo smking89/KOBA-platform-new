@@ -35,7 +35,7 @@ async function markLayer(px: number, mark?: { png: Buffer; style: MarkStyle }) {
   const style = mark?.style ?? KOBA_MARK;
   const w = Math.max(24, Math.round(px * style.size));
   if (!mark) {
-    const k = kobaMarkSvg(w, style.opacity);
+    const k = kobaMarkSvg(w);
     const box = markBox(px, w, k.h, style.position);
     return { input: Buffer.from(k.svg), left: box.x, top: box.y };
   }

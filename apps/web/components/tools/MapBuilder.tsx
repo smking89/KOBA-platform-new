@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BUILDER_EXAMPLES, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
+import { BUILDER_EXAMPLES, GPORTAL_PRESETS, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
 import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
-import { type MapReply, drawGrid, drawWatermark } from "../maps/draw";
+import type { Monument } from "@kobabot/core/map-render";
+import { type MapReply, drawGrid, drawMonuments, drawWatermark } from "../maps/draw";
 import { Icon } from "../Icon";
 import { CopyButton } from "./CopyButton";
 
@@ -30,6 +31,10 @@ export function MapBuilder() {
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<string[]>([]);
   const [host, setHost] = useState<HostId>("gportal");
+  const [names, setNames] = useState(true);
+  const [placed, setPlaced] = useState<Monument[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [seedText, setSeedText] = useState("");
   const h = HOSTS[host];
   const canvas = useRef<HTMLCanvasElement>(null);
   const worker = useRef<Worker | null>(null);
@@ -41,21 +46,47 @@ export function MapBuilder() {
     return () => worker.current?.terminate();
   }, []);
 
+  // Redraws whenever the settings, seed, size or picked monuments change. Only the newest drawing is shown.
+  const wantedKey = wanted.join("|");
   useEffect(() => {
     const w = worker.current;
     if (!w || !built || !seed) return;
     const id = ++job.current;
     setBusy(true);
+    setFailed(false);
     w.onmessage = async (e: MessageEvent<MapReply>) => {
       if (e.data.id !== job.current) return;
-      const ctx = canvas.current!.getContext("2d")!;
+      const c = canvas.current;
+      if (e.data.error || !c) {
+        setBusy(false);
+        setFailed(Boolean(e.data.error));
+        return;
+      }
+      const ctx = c.getContext("2d")!;
       ctx.putImageData(new ImageData(new Uint8ClampedArray(e.data.pixels), e.data.px, e.data.px), 0, 0);
-      drawGrid(ctx, e.data.px, size);
+      drawGrid(ctx, e.data.px, size, false);
+      drawMonuments(ctx, e.data.monuments, e.data.px, names);
       await drawWatermark(ctx, e.data.px);
+      setPlaced(e.data.monuments);
       setBusy(false);
     };
-    w.postMessage({ id, seed, size, px: PX, style: "ingame", gen: built.gen });
-  }, [built, seed, size]);
+    w.postMessage({ id, seed, size, px: PX, style: "ingame", gen: built.gen, wanted: wanted.length ? wanted : undefined });
+    // wanted is read through wantedKey, so a new array with the same picks doesn't redraw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [built, seed, size, wantedKey, names]);
+  const refresh = () => {
+    let s = randomSeed(secureRandom);
+    while (s === seed) s = randomSeed(secureRandom);
+    setSeed(s);
+    setSeedText("");
+  };
+  const usePreset = (s: number) => {
+    setSize(GPORTAL_PRESETS.size);
+    setSeed(s);
+    setSeedText("");
+    if (!built) build(prompt);
+  };
+  const missing = wanted.filter((m) => !NEVER_SPAWNS.includes(m) && !placed.some((p) => p.name === m));
 
   const build = (text: string) => {
     setPrompt(text);
@@ -117,7 +148,7 @@ export function MapBuilder() {
       )}
       <p className="text-sm font-semibold text-white">If a monument doesn&apos;t show in game, press Refresh map here for a new seed with the same settings, and put the new seed in {h.name}.</p>
       {built && (
-        <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
+        <button type="button" onClick={refresh} className="btn-ghost min-h-10">
           <Icon name="reset" size={18} /> Refresh map
         </button>
       )}
@@ -171,6 +202,48 @@ export function MapBuilder() {
               <Icon name="map" size={18} /> Build map
             </button>
           </div>
+          <div className="space-y-2 border-t border-line pt-3">
+            <h3 className="text-sm font-bold text-white">G-Portal 4.5k presets</h3>
+            <div className="grid grid-cols-5 gap-1.5">
+              {GPORTAL_PRESETS.seeds.map((s) => {
+                const on = seed === s && size === GPORTAL_PRESETS.size && Boolean(built);
+                return (
+                  <button
+                    key={s}
+                    aria-label={`Preset ${GPORTAL_PRESETS.size}-${s}`}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => usePreset(s)}
+                    className={`min-h-10 rounded-full text-xs ${on ? "border-2 border-white bg-[#050d22] font-bold text-white" : "border border-line text-soft hover:text-white"}`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={seedText}
+                onChange={(e) => setSeedText(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                inputMode="numeric"
+                placeholder="Or type your server's seed"
+                aria-label="Seed"
+                className="field min-w-0 flex-1 text-base"
+              />
+              <button
+                type="button"
+                disabled={!seedText}
+                onClick={() => {
+                  setSeed(Number(seedText));
+                  if (!built) build(prompt);
+                }}
+                className="btn-ghost min-h-10 whitespace-nowrap disabled:opacity-50"
+              >
+                Use seed
+              </button>
+            </div>
+            <p className="text-xs text-muted">Each preset is named size-seed, like 4500-11412. KOBA draws the seed with its own generator, so it won&apos;t look like G-Portal&apos;s picture.</p>
+          </div>
         </form>
 
         {built && (
@@ -181,10 +254,26 @@ export function MapBuilder() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <span className="text-xs text-muted">Seed {seed}</span>
-              <button type="button" onClick={() => setSeed(randomSeed(secureRandom))} className="btn-ghost min-h-10">
+              <button type="button" onClick={refresh} className="btn-ghost min-h-10">
                 <Icon name="reset" size={18} /> Refresh map
               </button>
             </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-soft">
+              <span className="inline-flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><circle cx="6" cy="6" r="4.5" fill="#14181c" stroke="#fff" strokeWidth="1.5" /></svg> Monument
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M6 .8 11.2 6 6 11.2.8 6z" fill="#0e2840" stroke="#fff" strokeWidth="1.5" /></svg> Offshore
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M6 1 11 10.5H1z" fill="#302414" stroke="#fff" strokeWidth="1.5" /></svg> Cave
+              </span>
+              <label className="ml-auto inline-flex min-h-10 items-center gap-2">
+                <input type="checkbox" checked={names} onChange={(e) => setNames(e.target.checked)} className="size-4 accent-[#22c55e]" /> Names
+              </label>
+            </div>
+            {failed && <p className="px-1 text-xs text-koba-gold">This map couldn&apos;t be drawn. Press Refresh map to try another seed.</p>}
+            {!busy && missing.length > 0 && <p className="px-1 text-xs text-soft">No room on this map for: {missing.join(", ")}. Try a bigger size or Refresh map.</p>}
             <p className="flex gap-2 px-1 text-xs text-muted">
               <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
               Approximate preview drawn by KOBA&apos;s own generator. Your server&apos;s real map will have the same feel but won&apos;t match exactly.

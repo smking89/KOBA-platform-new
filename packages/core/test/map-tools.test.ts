@@ -21,9 +21,11 @@ describe("KOBA Maps tools", () => {
     expect(shapeScore(a, seedMask(999, 3500, 24))).toBeLessThan(1);
   });
   it("puts the watermark where there is no land when it can", () => {
-    const m = generateMap({ seed: 42, size: 3500, px: 128 });
-    const w = watermarkSpot(m, 24, 8);
-    expect(w.x).toBeGreaterThanOrEqual(0);
+    // Land everywhere except a patch of sea in the bottom-left corner.
+    const height = new Float32Array(128 * 128).fill(0.5);
+    for (let j = 100; j < 128; j++) for (let i = 0; i < 40; i++) height[j * 128 + i] = -0.3;
+    const w = watermarkSpot({ px: 128, height }, 24, 8);
+    expect(w.x).toBeLessThan(40);
     expect(w.y + w.h).toBeLessThanOrEqual(128);
     expect(w.overLand).toBe(false);
   });

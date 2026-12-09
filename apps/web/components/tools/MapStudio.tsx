@@ -63,6 +63,7 @@ export function MapStudio({ initial }: { initial: { seed?: string; size?: string
     setBusy(true);
     w.onmessage = async (e: MessageEvent<MapReply>) => {
       if (e.data.id !== job.current) return;
+      if (e.data.error) return setBusy(false);
       heights.current = e.data.height;
       setLand(e.data.landShare);
       const c = canvas.current!;
