@@ -6,6 +6,7 @@ import { SOCIALS, type ProfileLink, type Socials } from "@kobabot/core/socials";
 import { Icon, type IconName } from "../Icon";
 import { SocialIcon } from "../SocialIcon";
 import { ProfileCards } from "./ProfileCards";
+import { openChatAction } from "@/lib/dm-actions";
 import type { Card } from "./page-data";
 
 export type ProfileCard = {
@@ -84,6 +85,15 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
         </div>
         <p className="mt-0.5 font-mono text-sm text-muted">@{p.slug}</p>
         {meta ? <p className="mt-1 text-xs text-soft">{meta}</p> : null}
+        {p.kind === "player" && !preview ? (
+          <form action={openChatAction} className="mt-3">
+            <input type="hidden" name="slug" value={p.slug} />
+            <button className="btn-go inline-flex min-h-11 items-center gap-2 px-5">
+              <Icon name="chat" size={18} />
+              Message
+            </button>
+          </form>
+        ) : null}
 
         {p.about ? <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed whitespace-pre-line text-soft [overflow-wrap:anywhere]">{p.about}</p> : null}
 

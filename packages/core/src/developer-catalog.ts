@@ -30,6 +30,7 @@ export const OWNER_SCOPES: ApiScope[] = API_SCOPES.filter((s) => s.needsOwner).m
 export const OAUTH_SCOPES = [
   { id: "identify", hint: "Your Discord name and picture." },
   { id: "rank", hint: "Your linked gamertag and KOBA Score." },
+  { id: "messages", hint: "Read and send your KOBA direct messages, and manage who can message you." },
 ] as const;
 
 export type WebhookEvent = "kill" | "purchase" | "market.order" | "rank.change" | "stream.live" | "server.wipe" | "giveaway.end" | "ping";
@@ -58,7 +59,7 @@ export type ApiParam = { name: string; in: "path" | "query" | "body"; type: "str
 
 export interface ApiEndpoint {
   id: string;
-  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account";
+  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account" | "Messages";
   method: "GET" | "POST";
   path: string;
   scope: ApiScope | "oauth";
@@ -149,6 +150,62 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     id: "me", group: "Account", method: "GET", path: "/v1/me", scope: "oauth",
     summary: "The signed-in user, with a \"Login with KOBA\" access token.",
     params: [],
+  },
+  {
+    id: "dm-list", group: "Messages", method: "GET", path: "/v1/me/messages", scope: "oauth",
+    summary: "The signed-in player's chats, newest first, with unread flags. Needs the messages scope. Players are KOBA @handles.",
+    params: [],
+  },
+  {
+    id: "dm-open", group: "Messages", method: "POST", path: "/v1/me/messages", scope: "oauth",
+    summary: "Open (or find) the chat with a player by their KOBA @handle. Needs the messages scope.",
+    params: [{ name: "to", in: "body", type: "string", required: true, hint: "Their KOBA @handle", example: "rustwolf" }],
+  },
+  {
+    id: "dm-read", group: "Messages", method: "GET", path: "/v1/me/messages/{chatId}", scope: "oauth",
+    summary: "One chat's messages, oldest first (50 at a time). Reading the newest page marks the chat read everywhere. Needs the messages scope.",
+    params: [
+      { name: "chatId", in: "path", type: "string", required: true, hint: "From the chat list" },
+      { name: "before", in: "query", type: "string", hint: "ISO time: older messages than this" },
+    ],
+  },
+  {
+    id: "dm-send", group: "Messages", method: "POST", path: "/v1/me/messages/{chatId}", scope: "oauth",
+    summary: "Send text (up to 1,000 characters) and/or one GIF or sticker from /v1/gifs. Needs the messages scope.",
+    params: [
+      { name: "chatId", in: "path", type: "string", required: true, hint: "From the chat list" },
+      { name: "text", in: "body", type: "string", hint: "The message" },
+      { name: "gif", in: "body", type: "string", hint: "A whole item from /v1/gifs (object)" },
+    ],
+  },
+  {
+    id: "dm-action", group: "Messages", method: "POST", path: "/v1/me/messages/{chatId}/{action}", scope: "oauth",
+    summary: "unsend or report a message (body: messageId, reason), or block / unblock the other player. Needs the messages scope.",
+    params: [
+      { name: "chatId", in: "path", type: "string", required: true, hint: "From the chat list" },
+      { name: "action", in: "path", type: "string", required: true, hint: "unsend, report, block or unblock", example: "block" },
+      { name: "messageId", in: "body", type: "string", hint: "For unsend and report" },
+      { name: "reason", in: "body", type: "string", hint: "For report" },
+    ],
+  },
+  {
+    id: "dm-unread", group: "Messages", method: "GET", path: "/v1/me/messages/unread", scope: "oauth",
+    summary: "How many chats have unread messages, for app badges. Needs the messages scope.",
+    params: [],
+  },
+  {
+    id: "dm-settings", group: "Messages", method: "POST", path: "/v1/me/messages/settings", scope: "oauth",
+    summary: "Who can start a chat with the player: everyone or nobody. GET returns the current setting. Needs the messages scope.",
+    params: [{ name: "allow", in: "body", type: "string", hint: "everyone or nobody", example: "everyone" }],
+  },
+  {
+    id: "gifs", group: "Messages", method: "GET", path: "/v1/gifs", scope: "oauth",
+    summary: "GIF and sticker search powered by KLIPY (trending when q is empty). Show \"Powered by KLIPY\" in your picker. Needs the messages scope.",
+    params: [
+      { name: "kind", in: "query", type: "string", hint: "gif or sticker", example: "gif" },
+      { name: "q", in: "query", type: "string", hint: "Search words", example: "gg" },
+      { name: "page", in: "query", type: "number", hint: "1 to 20", example: "1" },
+    ],
   },
 ];
 
