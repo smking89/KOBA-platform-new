@@ -15,12 +15,13 @@ import { buildGamesPanel } from "./panels/games";
 import { buildLfgPanel, lfgCommand } from "./panels/lfg";
 import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
 import { nukeCommand } from "./panels/nuke";
+import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
 /**
  * Slash commands are the backup to the panels. One parent command per area, grouped by who uses it:
- *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket /roles
+ *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket /roles /refer /bounty /rival
  *   Staff:   /staff (hidden from players)
  *   Admins:  /admin /post /nuke (hidden from players)
  * Staff and admin commands default to Manage Server, so Discord hides them from players. Staff
@@ -45,6 +46,7 @@ const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
   giveaways: { label: "Giveaways", path: "/giveaways" },
   polls: { label: "Polls", path: "/polls" },
   roles: { label: "Self-assign roles", path: "/roles" },
+  rewards: { label: "Referrals, codes and bounties", path: "/rewards" },
   staff: { label: "Staff", path: "/staff" },
   strikes: { label: "Strikes", path: "/strikes" },
   rankings: { label: "Rankings", path: "/rankings" },
@@ -75,7 +77,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("unlink").setDescription("Unlink your gamertag"))
     .addSubcommand((s) => s.setName("rank").setDescription("Your rank, level, XP and prestige"))
     .addSubcommand((s) => s.setName("strikes").setDescription("Your strikes on this server"))
-    .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)")),
+    .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)"))
+    .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24))),
   new SlashCommandBuilder()
     .setName("shop")
     .setDescription("Shops and the marketplace")
@@ -112,6 +115,35 @@ export const commandData = [
     .addSubcommand((s) => s.setName("close").setDescription("Close this ticket (inside a ticket)")),
 
   new SlashCommandBuilder().setName("roles").setDescription("Pick roles for yourself: pings, platform, region and more"),
+  new SlashCommandBuilder()
+    .setName("refer")
+    .setDescription("Invite friends and both get a reward")
+    .addSubcommand((s) => s.setName("code").setDescription("Get your referral code"))
+    .addSubcommand((s) => s.setName("redeem").setDescription("New here? Use a friend's code").addStringOption((o) => o.setName("code").setDescription("Their code").setRequired(true).setMaxLength(24)))
+    .addSubcommand((s) => s.setName("top").setDescription("Top referrers")),
+  new SlashCommandBuilder()
+    .setName("bounty")
+    .setDescription("Put currency on a player's head")
+    .addSubcommand((s) =>
+      s
+        .setName("place")
+        .setDescription("Place a bounty: whoever kills them on the server collects it")
+        .addStringOption((o) => o.setName("gamertag").setDescription("Target's gamertag").setRequired(true).setMaxLength(32))
+        .addStringOption(currencyOpt)
+        .addIntegerOption((o) => o.setName("amount").setDescription("How much").setRequired(true).setMinValue(1)),
+    )
+    .addSubcommand((s) => s.setName("list").setDescription("See the bounty board")),
+  new SlashCommandBuilder()
+    .setName("rival")
+    .setDescription("Race another player to a number of kills")
+    .addSubcommand((s) =>
+      s
+        .setName("challenge")
+        .setDescription("Challenge a player: first to the kills wins")
+        .addUserOption((o) => o.setName("player").setDescription("Who").setRequired(true))
+        .addIntegerOption((o) => o.setName("kills").setDescription("First to").setRequired(true).addChoices({ name: "3 kills", value: 3 }, { name: "5 kills", value: 5 }, { name: "10 kills", value: 10 })),
+    )
+    .addSubcommand((s) => s.setName("status").setDescription("Your rivalries and the score")),
 
   // ── Staff ──
   new SlashCommandBuilder()
@@ -196,6 +228,17 @@ export const commandData = [
         .addStringOption((o) => o.setName("question").setDescription("The question").setRequired(true).setMaxLength(200))
         .addStringOption((o) => o.setName("choices").setDescription("Choices split by |, like Red | Blue | Green").setRequired(true).setMaxLength(900))
         .addStringOption((o) => o.setName("duration").setDescription("How long, like 2h or 3d (empty = until you end it)").setMaxLength(20)),
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("voucher")
+        .setDescription("Make a redeem code (currency, a role, or both)")
+        .addStringOption((o) => o.setName("code").setDescription("The code (empty = random)").setMaxLength(24))
+        .addStringOption((o) => o.setName("currency").setDescription("Currency to give").setAutocomplete(true))
+        .addIntegerOption((o) => o.setName("amount").setDescription("How much").setMinValue(1))
+        .addRoleOption((o) => o.setName("role").setDescription("Role to give"))
+        .addIntegerOption((o) => o.setName("uses").setDescription("How many people can use it (default 1)").setMinValue(1).setMaxValue(100000))
+        .addIntegerOption((o) => o.setName("days").setDescription("Expires after this many days").setMinValue(1).setMaxValue(365)),
     ),
   new SlashCommandBuilder()
     .setName("post")
@@ -206,6 +249,7 @@ export const commandData = [
     .addSubcommand((s) => s.setName("games").setDescription("The Games panel"))
     .addSubcommand((s) => s.setName("lfg").setDescription("The Looking for group panel"))
     .addSubcommand((s) => s.setName("tickets").setDescription("The Support tickets panel"))
+    .addSubcommand((s) => s.setName("bounties").setDescription("The bounty board"))
     .addSubcommand((s) => s.setName("roles").setDescription("A self-assign role menu").addStringOption((o) => o.setName("menu").setDescription("Which menu").setRequired(true).setAutocomplete(true)))
     .addSubcommand((s) => s.setName("staff").setDescription("The staff panel (give, refund, kick, ban)"))
     .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard")),
@@ -295,6 +339,8 @@ async function meCommand(i: ChatInputCommandInteraction) {
     }
     case "orp":
       return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
+    case "redeem":
+      return void (await redeemCommand(i));
   }
 }
 
@@ -378,6 +424,8 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await giveawayCommand(i));
     case "poll":
       return void (await pollCommand(i));
+    case "voucher":
+      return void (await voucherCommand(i));
   }
 }
 
@@ -392,6 +440,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (sub === "tickets") await i.channel.send(buildTicketPanel());
   else if (sub === "setup") await i.channel.send(await buildSetupPanel(guildId));
   else if (sub === "roles") await postRoleMenu(i);
+  else if (sub === "bounties") await i.channel.send(await buildBountyBoard(guildId));
   else {
     const shop = await findShop(guildId, i.options.getString("shop", true));
     const msg = await i.channel.send(await buildShopPanel(shop.id));
@@ -441,6 +490,12 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         return await lfgCommand(i);
       case "roles":
         return await rolesCommand(i);
+      case "refer":
+        return await referCommand(i);
+      case "bounty":
+        return await bountyCommand(i);
+      case "rival":
+        return await rivalCommand(i);
       case "ticket":
         if (i.options.getSubcommand() === "open") return await supportCommand(i);
         return await ticketCommand(i);

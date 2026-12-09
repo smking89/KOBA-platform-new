@@ -64,3 +64,4 @@ export * from "./email";
 export * from "./lfg";
 export * from "./tickets";
 export * from "./community";
+export * from "./rewards";
