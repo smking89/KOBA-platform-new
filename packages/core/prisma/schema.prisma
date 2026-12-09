@@ -1827,3 +1827,78 @@ model XboxAccount {
 
   @@index([gamertag])
 }
+
+/// Looking for group: where posts go and how big a group can be.
+model LfgSettings {
+  guildId     String   @id
+  enabled     Boolean  @default(true)
+  /// Where new posts go. Empty = the channel the player is in.
+  channelId   String?
+  /// Pinged on new posts, if set.
+  pingRoleId  String?
+  maxSize     Int      @default(8)
+  expiryHours Int      @default(4)
+  updatedAt   DateTime @updatedAt
+}
+
+/// One looking-for-group post with its Join / Leave / Close buttons.
+model LfgPost {
+  id        String   @id @default(cuid())
+  guildId   String
+  ownerId   String
+  /// What they're doing, e.g. "Raid night on Main".
+  title     String
+  note      String   @default("")
+  /// How many players in total, owner included.
+  size      Int
+  /// Discord ids, owner first.
+  members   String[]
+  channelId String?
+  messageId String?
+  /// open | full | closed
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([guildId, status])
+  @@index([status, expiresAt])
+}
+
+/// Support tickets: private channels between a player and staff.
+model TicketSettings {
+  guildId        String   @id
+  enabled        Boolean  @default(true)
+  /// Category new ticket channels go in. Empty = no category.
+  categoryId     String?
+  /// Besides KOBAbot staff roles, these roles see every ticket.
+  supportRoleIds String[] @default([])
+  /// Closed tickets post a transcript here.
+  logChannelId   String?
+  topics         String[] @default(["Support", "Report a player", "Shop or purchase", "Appeal a ban"])
+  welcome        String   @default("Thanks for opening a ticket. Tell us what happened and staff will reply here.")
+  /// Most open tickets one player can have at once.
+  maxOpen        Int      @default(1)
+  updatedAt      DateTime @updatedAt
+}
+
+model Ticket {
+  id        String    @id @default(cuid())
+  guildId   String
+  /// 1, 2, 3 ... per Discord server, shown as ticket-0001.
+  number    Int
+  openerId  String
+  topic     String
+  subject   String
+  channelId String?
+  /// open | closed
+  status    String    @default("open")
+  claimedBy String?
+  closedBy  String?
+  closeNote String?
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+
+  @@unique([guildId, number])
+  @@index([guildId, status])
+  @@index([channelId])
+}

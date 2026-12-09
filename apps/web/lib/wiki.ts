@@ -56,14 +56,14 @@ On **Servers**, add your server's IP, RCON port and RCON password (from your hos
 Make a currency on **Money**, then a shop on **Shops**, and add items by picture: no shortnames to type.
 
 ## 4. Panels in Discord
-In Discord run \`/panel player\` and \`/panel shop\` in the channels you want. Players use the buttons; slash commands are there as a backup.`,
+In Discord run \`/post player\` and \`/post shop\` in the channels you want. Players use the buttons; slash commands are there as a backup.`,
       },
       {
         slug: "link-gamertag",
         title: "Link your gamertag",
         summary: "Players link their console gamertag so purchases and rewards reach them in game.",
         keywords: "link gamertag xbox psn player",
-        body: `Players press **Link gamertag** on the player panel, or run \`/link\`. Shop items, kill rewards and kits are delivered to the linked gamertag over RCON.
+        body: `Players press **Link gamertag** on the player panel, or run \`/me link\`. Shop items, kill rewards and kits are delivered to the linked gamertag over RCON.
 
 A gamertag can be linked to one Discord member per server. Staff can fix a wrong link from the staff panel.`,
       },
@@ -102,7 +102,7 @@ X, Kick, Twitch, TikTok, YouTube, Instagram, Snapchat, Facebook, Discord and a w
         keywords: "money coins balance wallet daily pay economy",
         body: `Each server can have several currencies: an everyday one, an event one, a VIP one. Each has its own name, icon, starting balance, daily reward and optional cap.
 
-Players check with \`/balance\`, claim \`/daily\` and send coins with \`/pay\`. Staff use \`/economy give\` and \`/economy take\`; every change is logged.
+Players check with \`/me balance\`, claim \`/me daily\` and send coins with \`/pay\`. Staff use \`/staff give\` and \`/staff take\`; every change is logged.
 
 All KOBA currencies are virtual. They can't be bought or cashed out for real money.`,
       },
@@ -113,7 +113,7 @@ All KOBA currencies are virtual. They can't be bought or cashed out for real mon
         keywords: "shop buy items kits stock delivery bag",
         body: `Make as many shops as you need, each with its own categories, prices and currencies. Add Rust items from the built-in console list by picture, or custom items that run commands.
 
-When a player buys, KOBA sends the items in game over RCON. If auto-delivery is off or the player is offline, items wait in their **bag** (\`/bag\`) until they claim them.`,
+When a player buys, KOBA sends the items in game over RCON. If auto-delivery is off or the player is offline, items wait in their **bag** (\`/me bag\`) until they claim them.`,
       },
       {
         slug: "games",
@@ -124,7 +124,7 @@ When a player buys, KOBA sends the items in game over RCON. If auto-delivery is 
 
 **Solo games** (only the player sees them): coin flip, dice, slots, blackjack, wheel, roulette, Peg Drop, crash, mines, scratch card, tower, minefield, defuse, range, loot box, lucky ticket and Last Card (KOBA's own card game against the dealer).
 
-**Item spin** costs the game's min bet and always wins a real Rust item. It goes to the player's bag (\`/bag\`) to claim on a server. Explosives and tier 3 guns only drop if the owner turns them on.
+**Item spin** costs the game's min bet and always wins a real Rust item. It goes to the player's bag (\`/me bag\`) to claim on a server. Explosives and tier 3 guns only drop if the owner turns them on.
 
 **Group games** are posted in the channel for everyone: duel (one on one), jackpot (bigger share, better odds), raffle (buy tickets, one wins), heist (bigger crews have better odds) and trivia (first right answer wins). A round with fewer than two players gives everyone their coins back.
 

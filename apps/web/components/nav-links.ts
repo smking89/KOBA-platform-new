@@ -14,6 +14,8 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/rankings", label: "Rankings", icon: "jackpot", hint: "KOBA Score, tiers and seasons" },
   { href: "/zones", label: "ZORP and ORP", icon: "shield", hint: "Raid protection for every base or each player" },
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },
+  { href: "/lfg", label: "Looking for group", icon: "users", hint: "LFG channel, ping role, group size" },
+  { href: "/tickets", label: "Support tickets", icon: "chat", hint: "Private help channels, topics and transcripts" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now and timed announcements" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },
   { href: "/map-watermark", label: "Map watermark", icon: "picture", hint: "Your own mark on your maps (Pro and Max)" },

@@ -1,74 +1,134 @@
 import {
+  ActionRowBuilder,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type AutocompleteInteraction,
+  type ButtonBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { UserError, adminAdjust, prisma, transfer } from "@kobabot/core";
+import { UserError, adminAdjust, issueStrike, myStrikes, prisma, rankCard, rankKey, strikeLabel, transfer, wipeViews } from "@kobabot/core";
 import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leaderboardView, linkGamertag, orpView, shopPicker } from "./panels/player";
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
 import { buildGamesPanel } from "./panels/games";
-import { STAFF_COMMANDS, extraCommandData, handleExtraCommand, isExtraCommand } from "./commands-extra";
-import { PRIVATE, dashboardUrl, embed, formatAmount, isStaff, memberRoleIds, replyError } from "./ui";
+import { buildLfgPanel, lfgCommand } from "./panels/lfg";
+import { buildTicketPanel, supportCommand, ticketCommand } from "./panels/tickets";
+import { nukeCommand } from "./panels/nuke";
+import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
-/** Slash commands are the backup to the panels. */
+/**
+ * Slash commands are the backup to the panels. One parent command per area, grouped by who uses it:
+ *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket
+ *   Staff:   /staff (hidden from players)
+ *   Admins:  /admin /post /nuke (hidden from players)
+ * Staff and admin commands default to Manage Server, so Discord hides them from players. Staff
+ * roles without it get /staff in Server Settings > Integrations > KOBAbot.
+ */
+
+const ADMIN = PermissionFlagsBits.ManageGuild;
+
+/** Commands staff use. Everything else with a default permission is admin only. */
+const STAFF_COMMANDS = new Set(["staff"]);
+
+/** Dashboard pages /admin config can open. */
+const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
+  shops: { label: "Shops and products", path: "/shops" },
+  currencies: { label: "Currencies and economy", path: "/currencies" },
+  kits: { label: "Items and kits", path: "/items" },
+  killfeed: { label: "Killfeed", path: "/killfeed" },
+  messages: { label: "Messages", path: "/messages" },
+  announcements: { label: "Announcements", path: "/broadcasts" },
+  lfg: { label: "Looking for group", path: "/lfg" },
+  tickets: { label: "Support tickets", path: "/tickets" },
+  staff: { label: "Staff", path: "/staff" },
+  strikes: { label: "Strikes", path: "/strikes" },
+  rankings: { label: "Rankings", path: "/rankings" },
+  zones: { label: "ZORP and ORP", path: "/zones" },
+  servers: { label: "Rust servers", path: "/servers" },
+  games: { label: "Games", path: "/games" },
+  templates: { label: "Server templates", path: "/templates" },
+  backup: { label: "Backup and restore", path: "/backup" },
+  sales: { label: "Shop sales", path: "/purchases" },
+  settings: { label: "Settings", path: "/settings" },
+};
+
+const currencyOpt = (o: import("discord.js").SlashCommandStringOption) => o.setName("currency").setDescription("Which currency").setRequired(true).setAutocomplete(true);
+const shopOpt = (o: import("discord.js").SlashCommandStringOption) => o.setName("shop").setDescription("Which shop").setRequired(true).setAutocomplete(true);
+
 export const commandData = [
-  new SlashCommandBuilder().setName("help").setDescription("List every KOBAbot command"),
-  new SlashCommandBuilder().setName("menu").setDescription("Open the player menu (shop, balance, daily, bag, link)"),
-  new SlashCommandBuilder().setName("orp").setDescription("See your base protection (ORP)"),
-  new SlashCommandBuilder().setName("dashboard").setDescription("Get the link to this server's KOBAbot dashboard"),
-  // Hidden from players in Discord's command list. Staff roles without Manage
-  // Server get it via Server Settings > Integrations > KOBAbot > /staff.
+  // ── Players ──
+  new SlashCommandBuilder().setName("commands").setDescription("List every command your roles can use"),
+  new SlashCommandBuilder().setName("help").setDescription("List every command your roles can use"),
   new SlashCommandBuilder()
-    .setName("staff")
-    .setDescription("Open the staff tools (give, refund, kick, ban) just for you")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+    .setName("me")
+    .setDescription("You: wallet, bag, gamertag, rank and more")
+    .addSubcommand((s) => s.setName("menu").setDescription("Open the player menu just for you"))
+    .addSubcommand((s) => s.setName("balance").setDescription("See all your currencies"))
+    .addSubcommand((s) => s.setName("daily").setDescription("Claim your daily reward"))
+    .addSubcommand((s) => s.setName("bag").setDescription("See and claim what you bought or won"))
+    .addSubcommand((s) => s.setName("link").setDescription("Link your console gamertag").addStringOption((o) => o.setName("gamertag").setDescription("Your Xbox or PlayStation name").setRequired(true)))
+    .addSubcommand((s) => s.setName("unlink").setDescription("Unlink your gamertag"))
+    .addSubcommand((s) => s.setName("rank").setDescription("Your rank, level, XP and prestige"))
+    .addSubcommand((s) => s.setName("strikes").setDescription("Your strikes on this server"))
+    .addSubcommand((s) => s.setName("orp").setDescription("Your base protection (ORP)")),
   new SlashCommandBuilder()
-    .setName("setup")
-    .setDescription("Open the setup wizard just for you")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-  new SlashCommandBuilder().setName("balance").setDescription("See all your currencies"),
-  new SlashCommandBuilder().setName("daily").setDescription("Claim your daily reward"),
-  new SlashCommandBuilder().setName("bag").setDescription("See and claim what you bought"),
-  new SlashCommandBuilder().setName("shop").setDescription("Open the shops"),
-  new SlashCommandBuilder().setName("top").setDescription("See the leaderboards"),
-  new SlashCommandBuilder().setName("play").setDescription("Open the Games panel: every solo and multiplayer game"),
-  new SlashCommandBuilder()
-    .setName("link")
-    .setDescription("Link your console gamertag")
-    .addStringOption((o) => o.setName("gamertag").setDescription("Your Xbox or PlayStation name").setRequired(true)),
+    .setName("shop")
+    .setDescription("Shops and the marketplace")
+    .addSubcommand((s) => s.setName("open").setDescription("Open the shops"))
+    .addSubcommand((s) => s.setName("market").setDescription("Open the KOBA player marketplace")),
   new SlashCommandBuilder()
     .setName("pay")
     .setDescription("Send currency to another player")
     .addUserOption((o) => o.setName("user").setDescription("Who to pay").setRequired(true))
-    .addStringOption((o) => o.setName("currency").setDescription("Which currency").setRequired(true).setAutocomplete(true))
+    .addStringOption(currencyOpt)
     .addIntegerOption((o) => o.setName("amount").setDescription("How much").setRequired(true).setMinValue(1)),
+  new SlashCommandBuilder().setName("play").setDescription("Open the Games panel: every solo and multiplayer game"),
+  new SlashCommandBuilder().setName("top").setDescription("See the leaderboards"),
+  new SlashCommandBuilder().setName("team").setDescription("Open your KOBA clan"),
+  new SlashCommandBuilder().setName("wipe").setDescription("When each server last wiped, with the map"),
   new SlashCommandBuilder()
-    .setName("panel")
-    .setDescription("Post a KOBAbot panel in this channel")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .addSubcommand((s) => s.setName("player").setDescription("Post the player panel (shop, balance, daily, bag, link)"))
-    .addSubcommand((s) => s.setName("staff").setDescription("Post the staff panel (give, refund, kick, ban)"))
-    .addSubcommand((s) => s.setName("setup").setDescription("Post the setup wizard"))
-    .addSubcommand((s) => s.setName("games").setDescription("Post the Games panel"))
+    .setName("lfg")
+    .setDescription("Looking for group")
     .addSubcommand((s) =>
       s
-        .setName("shop")
-        .setDescription("Post a shop panel")
-        .addStringOption((o) => o.setName("shop").setDescription("Which shop").setRequired(true).setAutocomplete(true)),
-    ),
+        .setName("create")
+        .setDescription("Post a group (leave the options empty to fill in a form)")
+        .addStringOption((o) => o.setName("what").setDescription("What you're doing").setMinLength(3).setMaxLength(80))
+        .addIntegerOption((o) => o.setName("size").setDescription("Group size, you included").setMinValue(2).setMaxValue(25))
+        .addStringOption((o) => o.setName("note").setDescription("Anything else").setMaxLength(300)),
+    )
+    .addSubcommand((s) => s.setName("browse").setDescription("See open groups and join one"))
+    .addSubcommand((s) => s.setName("close").setDescription("Close a group you made"))
+    .addSubcommand((s) => s.setName("panel").setDescription("Open the LFG panel just for you")),
   new SlashCommandBuilder()
-    .setName("economy")
-    .setDescription("Staff: give or take currency")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setName("ticket")
+    .setDescription("Support tickets")
+    .addSubcommand((s) => s.setName("open").setDescription("Open a private ticket with staff"))
+    .addSubcommand((s) => s.setName("close").setDescription("Close this ticket (inside a ticket)"))
+    .addSubcommand((s) => s.setName("add").setDescription("Staff: let someone see this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true)))
+    .addSubcommand((s) => s.setName("remove").setDescription("Staff: remove someone from this ticket").addUserOption((o) => o.setName("user").setDescription("Who").setRequired(true))),
+
+  // ── Staff ──
+  new SlashCommandBuilder()
+    .setName("staff")
+    .setDescription("Staff tools")
+    .setDefaultMemberPermissions(ADMIN)
+    .addSubcommand((s) => s.setName("panel").setDescription("Open the staff tools (give, refund, kick, ban) just for you"))
+    .addSubcommand((s) =>
+      s
+        .setName("strike")
+        .setDescription("Give a player a strike (3 strikes is a ban)")
+        .addStringOption((o) => o.setName("gamertag").setDescription("Exactly as shown in-game").setRequired(true).setMaxLength(32))
+        .addStringOption((o) => o.setName("reason").setDescription("What it's for. The player sees this.").setRequired(true).setMaxLength(500))
+        .addStringOption((o) => o.setName("proof").setDescription("Clip or screenshot link").setMaxLength(1000)),
+    )
     .addSubcommand((s) =>
       s
         .setName("give")
         .setDescription("Give currency to a player")
         .addUserOption((o) => o.setName("user").setDescription("Player").setRequired(true))
-        .addStringOption((o) => o.setName("currency").setDescription("Currency").setRequired(true).setAutocomplete(true))
+        .addStringOption(currencyOpt)
         .addIntegerOption((o) => o.setName("amount").setDescription("Amount").setRequired(true).setMinValue(1)),
     )
     .addSubcommand((s) =>
@@ -76,111 +136,287 @@ export const commandData = [
         .setName("take")
         .setDescription("Take currency from a player")
         .addUserOption((o) => o.setName("user").setDescription("Player").setRequired(true))
-        .addStringOption((o) => o.setName("currency").setDescription("Currency").setRequired(true).setAutocomplete(true))
+        .addStringOption(currencyOpt)
         .addIntegerOption((o) => o.setName("amount").setDescription("Amount").setRequired(true).setMinValue(1)),
-    ),
-].map((c) => c.setDMPermission(false).toJSON()).concat(extraCommandData);
+    )
+    .addSubcommand((s) =>
+      s
+        .setName("lookup")
+        .setDescription("A player's gamertag, rank and strikes")
+        .addUserOption((o) => o.setName("user").setDescription("Discord member"))
+        .addStringOption((o) => o.setName("gamertag").setDescription("Or their gamertag").setMaxLength(32)),
+    )
+    .addSubcommand((s) => s.setName("blacklist").setDescription("Players banned by the 3-strike rule")),
+
+  // ── Admins ──
+  new SlashCommandBuilder()
+    .setName("admin")
+    .setDescription("Server owner and admin tools")
+    .setDefaultMemberPermissions(ADMIN)
+    .addSubcommand((s) => s.setName("setup").setDescription("Open the setup wizard just for you"))
+    .addSubcommand((s) => s.setName("dashboard").setDescription("Link to this server's KOBAbot dashboard"))
+    .addSubcommand((s) =>
+      s
+        .setName("config")
+        .setDescription("Open a settings page in the dashboard")
+        .addStringOption((o) =>
+          o
+            .setName("section")
+            .setDescription("Which settings")
+            .setRequired(true)
+            .addChoices(...Object.entries(CONFIG_PAGES).map(([value, p]) => ({ name: p.label, value }))),
+        ),
+    )
+    .addSubcommand((s) => s.setName("servers").setDescription("Your Rust servers: on or off, last sync, last wipe"))
+    .addSubcommand((s) => s.setName("backup").setDescription("Back up or restore this Discord and KOBAbot settings"))
+    .addSubcommand((s) => s.setName("template").setDescription("Apply or save a server template"))
+    .addSubcommand((s) => s.setName("announce").setDescription("Schedule Discord and in-game announcements"))
+    .addSubcommand((s) => s.setName("kits").setDescription("Make and edit kits"))
+    .addSubcommand((s) => s.setName("sales").setDescription("See shop sales")),
+  new SlashCommandBuilder()
+    .setName("post")
+    .setDescription("Post a KOBAbot panel in this channel")
+    .setDefaultMemberPermissions(ADMIN)
+    .addSubcommand((s) => s.setName("player").setDescription("The player panel (shop, balance, daily, bag, link)"))
+    .addSubcommand((s) => s.setName("shop").setDescription("A shop panel").addStringOption(shopOpt))
+    .addSubcommand((s) => s.setName("games").setDescription("The Games panel"))
+    .addSubcommand((s) => s.setName("lfg").setDescription("The Looking for group panel"))
+    .addSubcommand((s) => s.setName("tickets").setDescription("The Support tickets panel"))
+    .addSubcommand((s) => s.setName("staff").setDescription("The staff panel (give, refund, kick, ban)"))
+    .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard")),
+  new SlashCommandBuilder()
+    .setName("nuke")
+    .setDescription("Server owner only: wipe every channel and role, or rebuild from the backup")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addBooleanOption((o) => o.setName("restore").setDescription("Rebuild from the backup saved by the last nuke")),
+].map((c) => c.setDMPermission(false).toJSON());
+
+function webUrl(path: string) {
+  const base = process.env.WEB_URL?.replace(/\/+$/, "");
+  return base ? base + path : null;
+}
+
+/** A private reply with one button to a dashboard or site page. */
+function linkReply(title: string, text: string, url: string | null, label: string) {
+  if (!url) return { embeds: [embed().setTitle(title).setDescription("The dashboard address isn't set up yet.")], ...PRIVATE };
+  return { embeds: [embed().setTitle(title).setDescription(text)], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(linkButton(url, label))], ...PRIVATE };
+}
+
+const dashPage = (guildId: string, key: string) => {
+  const p = CONFIG_PAGES[key]!;
+  return linkReply(p.label, "Open this in the dashboard.", dashboardUrl(guildId, p.path), `Open ${p.label}`);
+};
+
+const ts = (d: Date, style = "d") => `<t:${Math.floor(d.getTime() / 1000)}:${style}>`;
+
+async function linkedGamertag(guildId: string, discordId: string) {
+  return (await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId } } }))?.gamertag ?? null;
+}
+
+async function rankEmbed(gamertag: string) {
+  const c = rankCard(await prisma.rankedPlayer.findUnique({ where: { key: rankKey(gamertag) } }));
+  return embed()
+    .setTitle(`${gamertag} · ${c.tier.label}`)
+    .addFields(
+      { name: "Rank score", value: String(c.score), inline: true },
+      { name: "Level", value: String(c.level), inline: true },
+      { name: "XP", value: String(c.xp), inline: true },
+      { name: "Prestige", value: String(c.prestige), inline: true },
+    );
+}
+
+const strikeLine = (s: { level: number; createdAt: Date; reason: string; expiresAt: Date | null }) =>
+  `**${strikeLabel(s.level)}** · ${ts(s.createdAt)} · ${s.reason}${s.expiresAt ? ` · ends ${ts(s.expiresAt, "R")}` : ""}`;
+
+async function serversView(guildId: string) {
+  const servers = await prisma.gameServer.findMany({ where: { guildId }, select: { id: true, name: true, enabled: true }, orderBy: { name: "asc" } });
+  const wipes = await wipeViews(servers.map((s) => s.id));
+  return servers.map((s) => ({ ...s, wipe: wipes.find((w) => w.serverId === s.id) }));
+}
+
+async function requireStaffHere(i: ChatInputCommandInteraction) {
+  if (!(await isStaff(i.guildId!, i.member, i.memberPermissions))) throw new UserError("staff", "Only staff can use this.");
+}
+
+async function meCommand(i: ChatInputCommandInteraction) {
+  const guildId = i.guildId!;
+  switch (i.options.getSubcommand()) {
+    case "menu":
+      return void (await i.reply({ ...buildPlayerPanel(i.guild!.name), ...PRIVATE }));
+    case "balance":
+      return void (await i.reply({ ...(await balanceView(guildId, i.user.id)), ...PRIVATE }));
+    case "daily":
+      await i.deferReply(PRIVATE);
+      return void (await i.editReply(await dailyView(guildId, i.user.id)));
+    case "bag":
+      return void (await i.reply({ ...(await bagView(guildId, i.user.id)), ...PRIVATE }));
+    case "link": {
+      const saved = await linkGamertag(guildId, i.user.id, i.options.getString("gamertag", true).trim());
+      await giveLinkRole(i);
+      return void (await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)], ...PRIVATE }));
+    }
+    case "unlink": {
+      const { count } = await prisma.playerLink.deleteMany({ where: { guildId, discordId: i.user.id } });
+      return void (await i.reply({ embeds: [embed().setTitle("Unlinked").setDescription(count ? "Your gamertag is no longer linked here. Use `/me link` to link again." : "You don't have a gamertag linked here.")], ...PRIVATE }));
+    }
+    case "rank": {
+      const tag = await linkedGamertag(guildId, i.user.id);
+      if (!tag) throw new UserError("link", "Link your gamertag first with `/me link`.");
+      return void (await i.reply({ embeds: [await rankEmbed(tag)], ...PRIVATE }));
+    }
+    case "strikes": {
+      const rows = (await myStrikes(guildId, i.user.id)).filter((s) => s.status === "active" && (!s.expiresAt || s.expiresAt > new Date()));
+      return void (await i.reply({ embeds: [embed().setTitle("Your strikes").setDescription(rows.length ? rows.map(strikeLine).join("\n").slice(0, 4000) : "You have no strikes here.")], ...PRIVATE }));
+    }
+    case "orp":
+      return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
+  }
+}
+
+async function staffCommand(i: ChatInputCommandInteraction) {
+  const guildId = i.guildId!;
+  await requireStaffHere(i);
+  const sub = i.options.getSubcommand();
+  switch (sub) {
+    case "panel":
+      return void (await i.reply({ ...buildStaffPanel(), ...PRIVATE }));
+    case "strike": {
+      const s = await issueStrike(guildId, i.user.id, { gamertag: i.options.getString("gamertag", true), reason: i.options.getString("reason", true), proof: i.options.getString("proof") ?? "" });
+      await audit(guildId, i.user.id, "strike.issue", s.gamertag, { level: s.level, strikeId: s.id });
+      return void (await i.reply({ embeds: [embed().setTitle("Strike given").setDescription(`**${s.gamertag}** now has **${strikeLabel(s.level)}**.\n${s.reason}`)], ...PRIVATE }));
+    }
+    case "give":
+    case "take": {
+      const user = i.options.getUser("user", true);
+      const currency = await findCurrency(guildId, i.options.getString("currency", true));
+      const amount = i.options.getInteger("amount", true) * (sub === "take" ? -1 : 1);
+      const w = await adminAdjust(currency.id, user.id, amount, i.user.id);
+      await audit(guildId, i.user.id, `economy.${sub}`, user.id, { currencyId: currency.id, amount });
+      return void (await i.reply({ embeds: [embed().setDescription(`${user} now has ${currency.emoji} **${formatAmount(w.balance)} ${currency.name}**.`)], ...PRIVATE }));
+    }
+    case "lookup": {
+      const user = i.options.getUser("user");
+      let tag = i.options.getString("gamertag")?.trim() || null;
+      let discordId = user?.id ?? null;
+      if (user) tag = (await linkedGamertag(guildId, user.id)) ?? tag;
+      else if (tag) discordId = (await prisma.playerLink.findFirst({ where: { guildId, gamertag: { equals: tag, mode: "insensitive" } } }))?.discordId ?? null;
+      if (!tag && !discordId) throw new UserError("lookup", "Pick a member or type a gamertag.");
+      const strikes = tag
+        ? await prisma.strike.findMany({ where: { guildId, key: tag.toLowerCase(), status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] }, orderBy: { createdAt: "asc" } })
+        : [];
+      const e = tag ? await rankEmbed(tag) : embed().setTitle("No gamertag linked");
+      e.setDescription([discordId ? `Discord: <@${discordId}>` : "Discord: not linked", `Gamertag: ${tag ?? "not linked"}`].join("\n"));
+      e.addFields({ name: `Active strikes (${strikes.length})`, value: strikes.length ? strikes.map(strikeLine).join("\n").slice(0, 1024) : "None" });
+      return void (await i.reply({ embeds: [e], ...PRIVATE, allowedMentions: { parse: [] } }));
+    }
+    case "blacklist": {
+      const now = new Date();
+      const rows = await prisma.strike.findMany({ where: { guildId, level: 3, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, orderBy: { createdAt: "desc" }, take: 50 });
+      const text = rows.length ? rows.map((s) => `**${s.gamertag}** · ${ts(s.createdAt)} · ${s.reason}`).join("\n").slice(0, 4000) : "Nobody is banned by the 3-strike rule.";
+      return void (await i.reply({ embeds: [embed().setTitle("Blacklist").setDescription(text)], ...PRIVATE }));
+    }
+  }
+}
+
+async function adminCommand(i: ChatInputCommandInteraction) {
+  const guildId = i.guildId!;
+  const sub = i.options.getSubcommand();
+  switch (sub) {
+    case "setup":
+      return void (await i.reply({ ...(await buildSetupPanel(guildId)), ...PRIVATE }));
+    case "dashboard":
+      return void (await i.reply(linkReply("Dashboard", "Manage KOBAbot for this server.", dashboardUrl(guildId), "Open the dashboard")));
+    case "config":
+      return void (await i.reply(dashPage(guildId, CONFIG_PAGES[i.options.getString("section", true)] ? i.options.getString("section", true) : "settings")));
+    case "servers": {
+      const rows = await serversView(guildId);
+      const text = rows.length
+        ? rows.map((s) => `**${s.name}** · ${s.enabled ? "on" : "off"} · ${s.wipe?.synced ? `last sync ${s.wipe.synced}` : "not synced yet"}${s.wipe?.wiped ? ` · wiped ${s.wipe.wiped}` : ""}`).join("\n")
+        : "No Rust servers added yet.";
+      const url = dashboardUrl(guildId, "/servers");
+      return void (await i.reply({ embeds: [embed().setTitle("Servers").setDescription(text)], components: url ? [new ActionRowBuilder<ButtonBuilder>().addComponents(linkButton(url, "Open servers"))] : [], ...PRIVATE }));
+    }
+    case "backup":
+      return void (await i.reply(dashPage(guildId, "backup")));
+    case "template":
+      return void (await i.reply(dashPage(guildId, "templates")));
+    case "announce":
+      return void (await i.reply(dashPage(guildId, "announcements")));
+    case "kits":
+      return void (await i.reply(dashPage(guildId, "kits")));
+    case "sales":
+      return void (await i.reply(dashPage(guildId, "sales")));
+  }
+}
+
+async function postCommand(i: ChatInputCommandInteraction) {
+  const guildId = i.guildId!;
+  if (!i.channel?.isSendable()) throw new UserError("channel", "I can't post in this channel.");
+  const sub = i.options.getSubcommand();
+  if (sub === "player") await i.channel.send(buildPlayerPanel(i.guild!.name));
+  else if (sub === "staff") await i.channel.send(buildStaffPanel());
+  else if (sub === "games") await i.channel.send(buildGamesPanel());
+  else if (sub === "lfg") await i.channel.send(buildLfgPanel());
+  else if (sub === "tickets") await i.channel.send(buildTicketPanel());
+  else if (sub === "setup") await i.channel.send(await buildSetupPanel(guildId));
+  else {
+    const shop = await findShop(guildId, i.options.getString("shop", true));
+    const msg = await i.channel.send(await buildShopPanel(shop.id));
+    await prisma.shop.update({ where: { id: shop.id }, data: { panelChannelId: msg.channelId, panelMessageId: msg.id } });
+  }
+  await i.reply({ embeds: [embed().setDescription("Panel posted.")], ...PRIVATE });
+}
 
 export async function handleCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   try {
-    if (isExtraCommand(i.commandName)) return void (await handleExtraCommand(i, () => helpView(i)));
     switch (i.commandName) {
+      case "commands":
       case "help":
-        await i.reply({ ...(await helpView(i)), ...PRIVATE });
-        return;
-      case "menu":
-        await i.reply({ ...buildPlayerPanel(i.guild!.name), ...PRIVATE });
-        return;
-      case "orp":
-        await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE });
-        return;
-      case "dashboard": {
-        const url = dashboardUrl(guildId);
-        await i.reply({ embeds: [embed().setTitle("Dashboard").setDescription(url ? `Manage KOBAbot for this server here:\n${url}` : "The dashboard address isn't set up yet.")], ...PRIVATE });
-        return;
-      }
-      case "staff":
-        if (!(await isStaff(guildId, i.member, i.memberPermissions))) throw new UserError("staff", "Only staff can use the staff tools.");
-        await i.reply({ ...buildStaffPanel(), ...PRIVATE });
-        return;
-      case "setup":
-        await i.reply({ ...(await buildSetupPanel(guildId)), ...PRIVATE });
-        return;
-      case "balance":
-        await i.reply({ ...(await balanceView(guildId, i.user.id)), ...PRIVATE });
-        return;
-      case "daily":
-        await i.deferReply(PRIVATE);
-        await i.editReply(await dailyView(guildId, i.user.id));
-        return;
-      case "bag":
-        await i.reply({ ...(await bagView(guildId, i.user.id)), ...PRIVATE });
-        return;
-      case "top":
-        await i.reply({ ...(await leaderboardView(guildId, i.user.id)), ...PRIVATE });
-        return;
-      case "play": {
-        // One command, one panel: every game starts from its buttons.
-        await i.reply({ ...buildGamesPanel(), ...PRIVATE });
-        return;
-      }
+        return void (await i.reply({ ...(await helpView(i)), ...PRIVATE }));
+      case "me":
+        return await meCommand(i);
       case "shop":
-        await i.reply({ ...(await shopPicker(guildId, memberRoleIds(i.member))), ...PRIVATE });
-        return;
-      case "link": {
-        const tag = i.options.getString("gamertag", true).trim();
-        const saved = await linkGamertag(guildId, i.user.id, tag);
-        await giveLinkRole(i);
-        await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)], ...PRIVATE });
-        return;
-      }
+        if (i.options.getSubcommand() === "market") return void (await i.reply(linkReply("KOBA Marketplace", "Buy and sell with other players.", webUrl("/market"), "Open the marketplace")));
+        return void (await i.reply({ ...(await shopPicker(guildId, memberRoleIds(i.member))), ...PRIVATE }));
       case "pay": {
         const user = i.options.getUser("user", true);
         if (user.bot) throw new UserError("bot", "You can't pay a bot.");
         const currency = await findCurrency(guildId, i.options.getString("currency", true));
         const amount = i.options.getInteger("amount", true);
         const { from } = await transfer(currency.id, i.user.id, user.id, amount);
-        await i.reply({
-          embeds: [
-            embed().setDescription(
-              `You sent ${currency.emoji} **${formatAmount(amount)} ${currency.name}** to ${user}. You have ${formatAmount(from.balance)} left.`,
-            ),
-          ],
+        return void (await i.reply({
+          embeds: [embed().setDescription(`You sent ${currency.emoji} **${formatAmount(amount)} ${currency.name}** to ${user}. You have ${formatAmount(from.balance)} left.`)],
           ...PRIVATE,
-        });
-        return;
+        }));
       }
-      case "panel": {
-        if (!i.channel?.isSendable()) throw new UserError("channel", "I can't post in this channel.");
-        const sub = i.options.getSubcommand();
-        if (sub === "player") {
-          await i.channel.send(buildPlayerPanel(i.guild!.name));
-        } else if (sub === "staff") {
-          await i.channel.send(buildStaffPanel());
-        } else if (sub === "games") {
-          await i.channel.send(buildGamesPanel());
-        } else if (sub === "setup") {
-          await i.channel.send(await buildSetupPanel(guildId));
-        } else {
-          const shop = await findShop(guildId, i.options.getString("shop", true));
-          const msg = await i.channel.send(await buildShopPanel(shop.id));
-          await prisma.shop.update({ where: { id: shop.id }, data: { panelChannelId: msg.channelId, panelMessageId: msg.id } });
-        }
-        await i.reply({ embeds: [embed().setDescription("Panel posted.")], ...PRIVATE });
-        return;
+      case "play":
+        // One command, one panel: every game starts from its buttons.
+        return void (await i.reply({ ...buildGamesPanel(), ...PRIVATE }));
+      case "top":
+        return void (await i.reply({ ...(await leaderboardView(guildId, i.user.id)), ...PRIVATE }));
+      case "team":
+        return void (await i.reply(linkReply("Your clan", "Clans live on your KOBA account: make one, invite players, see your clan score.", webUrl("/me/clan"), "Open my clan")));
+      case "wipe": {
+        const rows = (await serversView(guildId)).filter((s) => s.enabled && s.wipe);
+        const text = rows.length
+          ? rows.map((s) => `**${s.name}** · ${s.wipe!.wiped ? `wiped ${s.wipe!.wiped}` : "wipe date not known yet"}${s.wipe!.size ? ` · map ${s.wipe!.size}` : ""}${s.wipe!.seed != null ? ` · seed ${s.wipe!.seed}` : ""}`).join("\n")
+          : "No server has synced yet.";
+        return void (await i.reply({ embeds: [embed().setTitle("Wipes").setDescription(text)], ...PRIVATE }));
       }
-      case "economy": {
-        const user = i.options.getUser("user", true);
-        const currency = await findCurrency(guildId, i.options.getString("currency", true));
-        const amount = i.options.getInteger("amount", true) * (i.options.getSubcommand() === "take" ? -1 : 1);
-        const w = await adminAdjust(currency.id, user.id, amount, i.user.id);
-        await i.reply({
-          embeds: [embed().setDescription(`${user} now has ${currency.emoji} **${formatAmount(w.balance)} ${currency.name}**.`)],
-          ...PRIVATE,
-        });
-        return;
-      }
+      case "lfg":
+        return await lfgCommand(i);
+      case "ticket":
+        if (i.options.getSubcommand() === "open") return await supportCommand(i);
+        return await ticketCommand(i);
+      case "staff":
+        return await staffCommand(i);
+      case "admin":
+        return await adminCommand(i);
+      case "post":
+        return await postCommand(i);
+      case "nuke":
+        return await nukeCommand(i);
     }
   } catch (err) {
     await replyError(i, err);
@@ -190,24 +426,24 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
 /** One line per command and subcommand, built from commandData so it never goes out of date. */
 async function helpView(i: ChatInputCommandInteraction) {
   const admin = i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
+  const owner = i.guild?.ownerId === i.user.id || (i.memberPermissions?.has(PermissionFlagsBits.Administrator) ?? false);
   const staff = admin || (await isStaff(i.guildId!, i.member, i.memberPermissions));
   type Opt = { type: number; name: string; description: string };
-  const player: string[] = [];
-  const team: string[] = [];
+  const groups = { Players: [] as string[], Staff: [] as string[], Admins: [] as string[] };
   for (const c of commandData) {
+    if (c.name === "help") continue;
     const staffCmd = STAFF_COMMANDS.has(c.name);
     const adminOnly = c.default_member_permissions != null && !staffCmd;
-    if (adminOnly && !admin) continue;
     if (staffCmd && !staff) continue;
-    const list = adminOnly || staffCmd ? team : player;
+    if (adminOnly && !admin) continue;
+    if (c.name === "nuke" && !owner) continue;
+    const list = staffCmd ? groups.Staff : adminOnly ? groups.Admins : groups.Players;
     const subs = ((c.options ?? []) as Opt[]).filter((o) => o.type === 1);
     if (subs.length) for (const sub of subs) list.push(`\`/${c.name} ${sub.name}\` · ${sub.description}`);
     else list.push(`\`/${c.name}\` · ${c.description}`);
   }
-  const e = embed()
-    .setTitle("KOBAbot commands")
-    .setDescription("The panels and buttons do the same things. Type `/` and pick KOBAbot to see these in Discord.");
-  for (const [name, lines] of [["Players", player], ["Staff and admins", team]] as const) {
+  const e = embed().setTitle("KOBAbot commands").setDescription("The panels and buttons do the same things. You only see the commands you can use.");
+  for (const [name, lines] of Object.entries(groups)) {
     // Embed fields hold 1024 characters, so long lists continue in another field.
     let chunk: string[] = [];
     let first = true;

@@ -237,7 +237,7 @@ async function spinItem(i: Player, currencyId: string): Promise<View> {
   return view(
     embed()
       .setTitle(`${tier.label}: ${label}`)
-      .setDescription(`The spin cost ${amount(r.currency, r.bet)}. Your prize is in your bag: open **Bag** on the player panel or use \`/bag\` to claim it to a server.\nBalance: ${amount(r.currency, r.balance)}`)
+      .setDescription(`The spin cost ${amount(r.currency, r.bet)}. Your prize is in your bag: open **Bag** on the player panel or use \`/me bag\` to claim it to a server.\nBalance: ${amount(r.currency, r.balance)}`)
       .setImage("attachment://prize.png"),
     [row(button(cid("a", "is", currencyId), "Spin again", "itemspin", ButtonStyle.Danger))],
     [new AttachmentBuilder(await renderPrize(r.item.shortname, label, TIER_BADGE[r.tier]!), { name: "prize.png" })],

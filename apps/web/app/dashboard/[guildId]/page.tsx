@@ -85,7 +85,7 @@ export default async function Overview({ params }: { params: Promise<{ guildId: 
           <li className="row-item text-sm">
             <Step n={5} />
             <span>
-              In Discord, run <code className="font-bold text-koba-gold">/panel player</code> and <code className="font-bold text-koba-gold">/panel shop</code> in the
+              In Discord, run <code className="font-bold text-koba-gold">/post player</code> and <code className="font-bold text-koba-gold">/post shop</code> in the
               channels you want.
             </span>
           </li>
