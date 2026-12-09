@@ -53,3 +53,4 @@ export * from "./arcade";
 export * from "./group-games";
 export * from "./staff";
 export * from "./strikes";
+export * from "./pulse";

@@ -1532,3 +1532,47 @@ model Strike {
   @@index([banState])
   @@index([discordId])
 }
+
+// ---------------------------------------------------------------- KOBA Pulse
+// The personal discovery feed (core/src/pulse). Things are named by an entity key: "server:<id>", "listing:<id>",
+// "clan:<id>", "player:<discord id>", later "stream:", "creator:", "drop:", "program:", "campaign:".
+
+/// Staff visibility label for one thing. Separate from its score: a high score can't buy its way past a hold or drop.
+model PulseOverride {
+  entityKey  String   @id
+  /// allow | hold | drop
+  visibility String
+  note       String   @default("")
+  staffId    String
+  updatedAt  DateTime @updatedAt
+}
+
+/// A 10-minute boost an owner started on their own thing. Triples exposure, never click order; labelled in the feed.
+model PulseBoost {
+  id        String   @id @default(cuid())
+  entityKey String
+  /// Discord user id of the owner who started it.
+  userId    String
+  startsAt  DateTime @default(now())
+  endsAt    DateTime
+
+  @@index([entityKey, endsAt])
+  @@index([userId, startsAt])
+}
+
+/// "Not interested": the player never sees this thing in Pulse again.
+model PulseDismiss {
+  userId    String
+  entityKey String
+  createdAt DateTime @default(now())
+
+  @@id([userId, entityKey])
+}
+
+/// Staff-set action weights for the heavy ranker. One row, id "global".
+model PulseConfig {
+  id        String   @id
+  weights   Json
+  updatedBy String
+  updatedAt DateTime @updatedAt
+}
