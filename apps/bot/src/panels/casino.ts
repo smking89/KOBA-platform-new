@@ -8,7 +8,6 @@ import {
   TextInputStyle,
   type ButtonBuilder,
   type ButtonInteraction,
-  type ChatInputCommandInteraction,
   type Client,
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
@@ -424,22 +423,6 @@ export async function handleCasinoModal(i: ModalSubmitInteraction, parts: string
   } catch (err) {
     await replyError(i, err);
   }
-}
-
-/** /play dice|slots|blackjack|wheel|roulette|plinko. */
-export async function playCasinoCommand(i: ChatInputCommandInteraction, game: CasinoGame) {
-  const currencyId = i.options.getString("currency", true);
-  const bet = i.options.getInteger("bet", true);
-  await i.deferReply(PRIVATE);
-  if (game === "dice") await i.editReply(await rollDice(i, currencyId, bet, (i.options.getString("pick", true) as DicePick) ?? "over"));
-  else if (game === "slots") await i.editReply(await spin(i, currencyId, bet));
-  else if (game === "wheel") await i.editReply(await spinWheel(i, currencyId, bet));
-  else if (game === "plinko") await i.editReply(await dropPlinko(i, currencyId, bet));
-  else if (game === "roulette") {
-    const n = i.options.getInteger("number");
-    await i.editReply(await spinRoulette(i, currencyId, bet, n != null ? `n${n}` : i.options.getString("pick", true)));
-  }
-  else await i.editReply(await deal(i, currencyId, bet));
 }
 
 /** Idle blackjack hands stand on their own every minute, so no bet stays stuck. */

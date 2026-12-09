@@ -9,9 +9,7 @@ import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leader
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
-import { buildGamesPanel, playCoinflipCommand, playDuelCommand } from "./panels/games";
-import { playCasinoCommand, type CasinoGame } from "./panels/casino";
-import { ARCADE_GAMES, ARCADE_NAMES, playArcadeCommand } from "./panels/arcade";
+import { buildGamesPanel } from "./panels/games";
 import { PRIVATE, embed, formatAmount, memberRoleIds, replyError } from "./ui";
 
 /** Slash commands are the backup to the panels. */
@@ -21,95 +19,7 @@ export const commandData = [
   new SlashCommandBuilder().setName("bag").setDescription("See and claim what you bought"),
   new SlashCommandBuilder().setName("shop").setDescription("Open the shops"),
   new SlashCommandBuilder().setName("top").setDescription("See the leaderboards"),
-  new SlashCommandBuilder()
-    .setName("play")
-    .setDescription("Games")
-    .addSubcommand((s) => s.setName("games").setDescription("Open the Games panel"))
-    .addSubcommand((s) =>
-      s
-        .setName("coinflip")
-        .setDescription("Flip the KOBA coin")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
-        .addStringOption((o) => o.setName("side").setDescription("Your call").setRequired(true).addChoices({ name: "Heads", value: "heads" }, { name: "Tails", value: "tails" })),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("duel")
-        .setDescription("Challenge a player to a coin flip")
-        .addUserOption((o) => o.setName("opponent").setDescription("Who to duel").setRequired(true))
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much each").setRequired(true).setMinValue(1)),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("dice")
-        .setDescription("Bet on two dice: under 7, exactly 7, or over 7")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
-        .addStringOption((o) =>
-          o.setName("pick").setDescription("Your call").setRequired(true).addChoices({ name: "Under 7 (2.4x)", value: "under" }, { name: "Exactly 7 (6x)", value: "seven" }, { name: "Over 7 (2.4x)", value: "over" }),
-        ),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("slots")
-        .setDescription("Spin three reels of Rust loot")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("wheel")
-        .setDescription("Spin the wheel for up to 10x")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("plinko")
-        .setDescription("Peg Drop: drop a ball for up to 18x")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("roulette")
-        .setDescription("Red, black, a dozen, or one number")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1))
-        .addStringOption((o) =>
-          o
-            .setName("pick")
-            .setDescription("What you bet on")
-            .setRequired(true)
-            .addChoices(
-              { name: "Red (2x)", value: "red" },
-              { name: "Black (2x)", value: "black" },
-              { name: "Odd (2x)", value: "odd" },
-              { name: "Even (2x)", value: "even" },
-              { name: "1 to 18 (2x)", value: "low" },
-              { name: "19 to 36 (2x)", value: "high" },
-              { name: "1 to 12 (3x)", value: "d1" },
-              { name: "13 to 24 (3x)", value: "d2" },
-              { name: "25 to 36 (3x)", value: "d3" },
-            ),
-        )
-        .addIntegerOption((o) => o.setName("number").setDescription("Or one number, 0 to 36, for 36x (overrides pick)").setMinValue(0).setMaxValue(36)),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("game")
-        .setDescription("Open any other game: crash, mines, tower, loot box, jackpot, trivia and more")
-        .addStringOption((o) => o.setName("name").setDescription("Which game").setRequired(true).addChoices(...ARCADE_GAMES.map((g) => ({ name: ARCADE_NAMES[g], value: g })))),
-    )
-    .addSubcommand((s) =>
-      s
-        .setName("blackjack")
-        .setDescription("Beat the dealer to 21")
-        .addStringOption((o) => o.setName("currency").setDescription("What to bet").setRequired(true).setAutocomplete(true))
-        .addIntegerOption((o) => o.setName("bet").setDescription("How much").setRequired(true).setMinValue(1)),
-    ),
+  new SlashCommandBuilder().setName("play").setDescription("Open the Games panel: every solo and multiplayer game"),
   new SlashCommandBuilder()
     .setName("link")
     .setDescription("Link your console gamertag")
@@ -174,12 +84,8 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         await i.reply({ ...(await leaderboardView(guildId, i.user.id)), ...PRIVATE });
         return;
       case "play": {
-        const sub = i.options.getSubcommand();
-        if (sub === "games") await i.reply({ ...buildGamesPanel(), ...PRIVATE });
-        else if (sub === "coinflip") await playCoinflipCommand(i);
-        else if (sub === "game") await playArcadeCommand(i);
-        else if (["dice", "slots", "blackjack", "wheel", "roulette", "plinko"].includes(sub)) await playCasinoCommand(i, sub as CasinoGame);
-        else await playDuelCommand(i);
+        // One command, one panel: every game starts from its buttons.
+        await i.reply({ ...buildGamesPanel(), ...PRIVATE });
         return;
       }
       case "shop":

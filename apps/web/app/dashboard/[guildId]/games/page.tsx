@@ -26,7 +26,7 @@ export default async function Games({ params, searchParams }: { params: Promise<
   const games = [...GAMES.filter((g) => g.ready), ...GAMES.filter((g) => !g.ready)];
   return (
     <>
-      <PageHeader title="Games" subtitle="Players use /play or the Games panel. Virtual currency only: nothing can be bought or cashed out with real money." />
+      <PageHeader title="Games" subtitle="Players type /play to open the Games panel, where every solo and multiplayer game starts. Virtual currency only: nothing can be bought or cashed out with real money." />
       {saved ? (
         <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
           <Icon name="check" size={18} className="text-white" /> Saved {GAMES.find((g) => g.id === saved)?.name}.

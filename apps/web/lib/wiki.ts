@@ -128,7 +128,7 @@ When a player buys, KOBA sends the items in game over RCON. If auto-delivery is 
 
 **Group games** are posted in the channel for everyone: duel (one on one), jackpot (bigger share, better odds), raffle (buy tickets, one wins), heist (bigger crews have better odds) and trivia (first right answer wins). A round with fewer than two players gives everyone their coins back.
 
-- Open the Games panel, or use \`/play game\` and pick one.
+- Players type \`/play\` (or press a posted Games panel) and pick any solo or multiplayer game from its buttons. There are no separate game commands.
 - Odds are checked for every game: each one gives back about 97% to 98% of what is bet over time, before your house edge, so coins don't flood the economy.
 - Games with moves (mines, tower, crash...) finish on their own if left: cash-out games pay what you had, so no bet is ever stuck.
 - Owners can upload their own game art. Every upload is virus-scanned.`,
