@@ -10,11 +10,19 @@ let timer: NodeJS.Timeout | null = null;
 
 /** Queues a console line; lines are written in batches about once a second. */
 export function recordConsoleLine(serverId: string, type: string | undefined, text: string) {
-  const clean = text.replace(/\r/g, "").trimEnd();
+  // Postgres text can't hold NUL bytes (0x00), and RCE console output sometimes
+  // has them; one such line used to make the whole batch fail to save.
+  const clean = stripControl(text).trimEnd();
   if (!clean) return;
-  buffer.push({ serverId, type: (type || "Generic").slice(0, 20), text: clean.slice(0, MAX_TEXT) });
+  buffer.push({ serverId, type: stripControl(type || "Generic").slice(0, 20) || "Generic", text: clean.slice(0, MAX_TEXT) });
   if (buffer.length > 5000) buffer.splice(0, buffer.length - 5000);
   timer ??= setTimeout(() => void flushConsoleLines(), 1000);
+}
+
+/** Removes NUL, carriage returns and other control characters, keeping tabs and newlines. */
+export function stripControl(text: string) {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "");
 }
 
 export async function flushConsoleLines() {
