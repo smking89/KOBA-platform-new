@@ -10,6 +10,7 @@
  * - Separate from every server currency (Wallet / LedgerEntry).
  */
 import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { prisma } from "./db";
 import { isDevStaff } from "./developer";
 import { UserError } from "./errors";
@@ -63,4 +64,51 @@ export async function grantKobaCoins(staffId: string, userId: string, amount: nu
 
 export function kobaCoinHistory(userId: string, take = 50) {
   return prisma.kobaCoinEntry.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: Math.min(200, take) });
+}
+
+// ---------------------------------------------------------------- settings (KOBA staff only)
+// koba 2026-12-09: 100 coins = $1; packs $5 = 500, $10 = 1,100, $25 = 3,000; a boost is 50 coins for everyone;
+// at most 1 boosted card in every 5. Only KOBA sells coins and boosts: server owners never sell or price them.
+
+export interface KobaCoinPack {
+  coins: number;
+  priceCents: number;
+}
+export interface KobaCoinSettingsValue {
+  packs: KobaCoinPack[];
+  boostCost: number;
+  boostFeedEvery: number;
+}
+export const DEFAULT_KOBA_COIN_SETTINGS: KobaCoinSettingsValue = {
+  packs: [
+    { coins: 500, priceCents: 500 },
+    { coins: 1100, priceCents: 1000 },
+    { coins: 3000, priceCents: 2500 },
+  ],
+  boostCost: 50,
+  boostFeedEvery: 5,
+};
+
+const settingsSchema = z.object({
+  packs: z.array(z.object({ coins: z.number().int().min(1).max(1_000_000), priceCents: z.number().int().min(50).max(100_000) })).min(1).max(8),
+  boostCost: z.number().int().min(1).max(100_000),
+  boostFeedEvery: z.number().int().min(2).max(50),
+});
+
+export async function kobaCoinSettings(): Promise<KobaCoinSettingsValue> {
+  const row = await prisma.kobaCoinSettings.findUnique({ where: { id: "global" } });
+  if (!row) return structuredClone(DEFAULT_KOBA_COIN_SETTINGS);
+  const parsed = settingsSchema.safeParse({ packs: row.packs, boostCost: row.boostCost, boostFeedEvery: row.boostFeedEvery });
+  return parsed.success ? parsed.data : structuredClone(DEFAULT_KOBA_COIN_SETTINGS);
+}
+
+/** KOBA staff change coin packs, the boost price or the feed limit. Logged. */
+export async function setKobaCoinSettings(staffId: string, input: Partial<KobaCoinSettingsValue>) {
+  if (!isDevStaff(staffId)) throw new UserError("staff", "Only KOBA staff can do that.");
+  const parsed = settingsSchema.safeParse({ ...(await kobaCoinSettings()), ...input });
+  if (!parsed.success) throw new UserError("koba_coins_settings", "Those settings don't work. Check the packs, the boost price and the feed limit.");
+  const data = { packs: parsed.data.packs as unknown as Prisma.InputJsonValue, boostCost: parsed.data.boostCost, boostFeedEvery: parsed.data.boostFeedEvery, updatedBy: staffId };
+  await prisma.kobaCoinSettings.upsert({ where: { id: "global" }, create: { id: "global", ...data }, update: data });
+  await prisma.devAudit.create({ data: { actorId: staffId, action: "koba_coins.settings", details: parsed.data as unknown as Prisma.InputJsonValue } });
+  return parsed.data;
 }

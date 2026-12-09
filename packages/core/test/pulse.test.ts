@@ -101,7 +101,7 @@ describe("Pulse engine", () => {
     expect(run({ boosts: { [lastId]: b(2.5, 3) } }).feed.find((s) => s.candidate.id === lastId)!.boostMultiplier).toBeCloseTo(1.075);
   });
 
-  it("a boosted card the feed missed shows in about its percent of feeds, at most two per feed", () => {
+  it("a boosted card the feed missed shows in about its percent of feeds, at most 1 boosted card in every 5", () => {
     const base = run({ limit: 6 });
     const outside = many()
       .map((c) => c.id)
@@ -119,7 +119,9 @@ describe("Pulse engine", () => {
     expect(shownIn(5)).toBeLessThan(0.07);
     expect(shownIn(50)).toBeGreaterThan(0.45);
     const all = Object.fromEntries(outside.slice(0, 6).map((x) => [x, [{ percent: 100, endsAt: NOW + 60_000 }]]));
-    expect(run({ limit: 6, boosts: all }).feed.filter((s) => outside.includes(s.candidate.id)).length).toBe(2);
+    expect(run({ limit: 6, boosts: all }).feed.filter((s) => outside.includes(s.candidate.id)).length).toBe(1);
+    expect(run({ limit: 4, boosts: all }).feed.filter((s) => outside.includes(s.candidate.id)).length).toBe(0);
+    expect(run({ limit: 6, boostEvery: 3, boosts: all }).feed.filter((s) => outside.includes(s.candidate.id)).length).toBe(2);
   });
 
   it("an expired boost does nothing", () => {

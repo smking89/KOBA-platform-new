@@ -24,6 +24,8 @@ run("verified accounts", async () => {
     const claim = await prisma.serverClaim.create({ data: { ownerId: S, host: "h", rconPort: 1, verifiedAt: now } });
     await prisma.marketSeller.create({ data: { id: S, handle: "va-seller", name: "VA" } });
     await prisma.marketListing.create({ data: { id: "va-kit", sellerId: S, claimId: claim.id, title: "Kit", kitName: "kit", items: [], priceCents: 100 } });
+    // Smaller numbers so the test stays short; the rule's shape is what's tested.
+    await v.setVerificationRule("va-staff", { minFollowers: 1000, minMonthlySales: 10, minReviews: 2, minAccountDays: 0 });
   });
 
   const rate = (who: string, stars: number) =>
@@ -37,6 +39,7 @@ run("verified accounts", async () => {
     await v.recordLinkedSocial({ userId: S, platform: "youtube", platformUserId: "y1", handle: "va", followers: 1200, now });
     expect(await v.recheckVerifiedAccount(S, now)).toBe(false); // no rating yet
     await rate("va-a", 5);
+    expect(await v.recheckVerifiedAccount(S, now)).toBe(false); // one review isn't enough
     await rate("va-b", 3);
     expect((await v.verificationStatus(S, now)).rating).toBe(4);
     expect(await v.recheckVerifiedAccount(S, now)).toBe(true);
@@ -69,10 +72,40 @@ run("verified accounts", async () => {
     await expect(v.setVerificationRule("va-staff", { minRating: 9 })).rejects.toThrow();
     await v.setVerificationRule("va-staff", { minRating: 3 });
     expect(await v.recheckVerifiedAccount(S, now)).toBe(true);
+    // The account must be old enough.
+    await v.setVerificationRule("va-staff", { minAccountDays: 30 });
+    expect(await v.recheckVerifiedAccount(S, now)).toBe(false);
+    expect(await v.recheckVerifiedAccount(S, new Date(now.getTime() + 31 * 86_400_000))).toBe(false); // followers stale by then, sales too old
+    await v.setVerificationRule("va-staff", { minAccountDays: 0 });
     await expect(v.setVerificationOverride(S, S, true)).rejects.toThrow(/staff/);
     expect(await v.setVerificationOverride("va-staff", S, false, "test")).toBe(false);
     expect(await v.recheckVerifiedAccount(S, now)).toBe(false);
     expect(await v.setVerificationOverride("va-staff", S, null)).toBe(true);
+  });
+
+  it("an active strike blocks verification", async () => {
+    expect(await v.recheckVerifiedAccount(S, now)).toBe(true);
+    // Stand-in for the strikes table that comes with the staff and strikes work.
+    await prisma.$executeRawUnsafe(`CREATE TABLE IF NOT EXISTS "Strike" ("discordId" text, status text, "expiresAt" timestamp)`);
+    try {
+      await prisma.$executeRawUnsafe(`INSERT INTO "Strike" VALUES ('${S}', 'overturned', NULL), ('${S}', 'active', now() - interval '1 day')`);
+      expect(await v.recheckVerifiedAccount(S, now)).toBe(true); // overturned and expired don't count
+      await prisma.$executeRawUnsafe(`INSERT INTO "Strike" VALUES ('${S}', 'active', NULL)`);
+      expect(await v.recheckVerifiedAccount(S, now)).toBe(false);
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TABLE "Strike"`);
+    }
+  });
+
+  it("the full re-check runs once a month", async () => {
+    await prisma.verificationConfig.update({ where: { id: "global" }, data: { lastRecheckAt: null } });
+    expect(await v.recheckVerifiedAccountsIfDue(now)).not.toBeNull();
+    expect(await v.recheckVerifiedAccountsIfDue(new Date(now.getTime() + 29 * 86_400_000))).toBeNull();
+    expect(await v.recheckVerifiedAccountsIfDue(new Date(now.getTime() + 31 * 86_400_000))).not.toBeNull();
+  });
+
+  it("uses koba's numbers by default", () => {
+    expect(v.DEFAULT_VERIFICATION).toEqual({ minFollowers: 10_000, minPlatforms: 2, minMonthlySales: 100, minRating: 4, minReviews: 10, minAccountDays: 30 });
   });
 
   it("one social account can't verify two KOBA accounts", async () => {

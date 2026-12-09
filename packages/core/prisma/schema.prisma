@@ -1453,7 +1453,7 @@ model VerificationOverride {
 
 /// The verification rule's numbers, set by KOBA staff (id "global").
 model VerificationConfig {
-  id              String   @id @default("global")
+  id              String    @id @default("global")
   /// Followers needed on each counted platform.
   minFollowers    Int
   /// How many linked platforms must each have minFollowers.
@@ -1462,8 +1462,14 @@ model VerificationConfig {
   minMonthlySales Int
   /// Average KOBA rating needed (1 to 5 stars).
   minRating       Float
+  /// Reviews needed before the rating counts (so one 5-star review can't qualify).
+  minReviews      Int       @default(10)
+  /// How old the KOBA account must be.
+  minAccountDays  Int       @default(30)
+  /// When everyone was last re-checked (monthly).
+  lastRecheckAt   DateTime?
   updatedBy       String
-  updatedAt       DateTime @updatedAt
+  updatedAt       DateTime  @updatedAt
 }
 
 /// A social account the player linked by signing in (OAuth), never typed in. Follower counts come from the
@@ -1482,4 +1488,18 @@ model LinkedSocialAccount {
 
   @@unique([platform, platformUserId])
   @@unique([userId, platform])
+}
+
+/// KOBA coin and boost settings, set by KOBA staff (id "global"). Only KOBA sells coins and boosts; server owners
+/// never sell or price them.
+model KobaCoinSettings {
+  id             String   @id @default("global")
+  /// [{ coins, priceCents }]
+  packs          Json
+  /// KOBA coins one 10-minute boost costs (the same for everyone).
+  boostCost      Int
+  /// At most 1 boosted card in every N cards of a feed.
+  boostFeedEvery Int
+  updatedBy      String
+  updatedAt      DateTime @updatedAt
 }

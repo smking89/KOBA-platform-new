@@ -8,7 +8,7 @@
  * 3. Heavy rank: the chance of each action (join, buy, challenge...) times what that action is worth. Every
  *    coefficient is written out below, so the model stays readable; it stands in for a trained model later.
  * 4. KOBA Boost: each boost adds 2.5% exposure (5% from a verified account) for 10 minutes, and boosts stack. It never
- *    changes click order. A boosted card the organic cut missed is added to that share of feeds, at most two per feed;
+ *    changes click order. A boosted card the organic cut missed is added to that share of feeds, at most 1 boosted card in every 5;
  *    cut missed are added.
  * 5. Visibility gate: staff allow, hold or drop, separately from score. A high score can't buy eligibility.
  * 6. Diversity (MMR), then one labelled sponsored card in slot 4.
@@ -75,7 +75,6 @@ const GRAPH_K = 10;
 const AFFINITY_K = 10;
 const HEAT_K = 8;
 const SEARCH_K = 8;
-const BOOST_CAP = 2;
 const SPONSOR_SLOT = 3; // fourth card
 
 /** Thin data leans on the population prior instead of being trusted (old cold-start.ts). */
@@ -375,16 +374,18 @@ export function runPulse(input: PulseInput): PulseResult {
     limit,
   );
   const seen = new Set(organic.map((s) => s.candidate.id));
+  // At most 1 boosted card in every `boostEvery` (koba: 5), counting boosted cards that made the feed on their own.
+  const boostCap = Math.max(0, Math.floor(limit / Math.max(2, input.boostEvery ?? 5)) - organic.filter((s) => s.boostMultiplier > 1).length);
   const reserved = allow
     // +5% exposure = added to about 5 in 100 feeds it would otherwise miss.
     .filter((s) => s.boostMultiplier > 1 && !seen.has(s.candidate.id) && s.candidate.kind !== "campaign" && roll(s.candidate.id) < s.boostMultiplier - 1)
     .sort((a, b) => b.distributionScore - a.distributionScore)
-    .slice(0, BOOST_CAP);
+    .slice(0, boostCap);
   const feed = [...organic, ...reserved].sort((a, b) => b.clickScore - a.clickScore);
   trace.push({
     id: "diversity",
     title: "Variety and boost cap",
-    purpose: "Picks for variety by organic relevance, then adds boosted cards the organic cut missed to their boost's share of feeds (at most two), sorted by organic relevance.",
+    purpose: "Picks for variety by organic relevance, then adds boosted cards the organic cut missed to their boost's share of feeds (at most 1 boosted card in every 5), sorted by organic relevance.",
     entered: allow.length,
     kept: feed.length,
     rows: allow.map((s) => ({ id: s.candidate.id, title: s.candidate.title, score: s.clickScore, kept: feed.includes(s), note: feed.includes(s) ? "selected" : "held back" })),

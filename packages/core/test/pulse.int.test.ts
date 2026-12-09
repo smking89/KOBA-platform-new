@@ -91,38 +91,45 @@ run("pulse", async () => {
     await expect(pulse.dismissPulse("pl-me", "bad key")).rejects.toThrow();
   });
 
-  it("only owners can boost, and a boost costs KOBA coins", async () => {
-    const cost = pulse.BOOST_COST_COINS;
-    await expect(pulse.startBoost({ userId: "pl-me", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/your own/);
-    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/KOBA coins/);
+  it("anyone can boost live content, a boost costs 50 KOBA coins, and staff-held things can't be boosted", async () => {
+    const cost = (await coins.kobaCoinSettings()).boostCost;
+    expect(cost).toBe(50);
+    await expect(pulse.startBoost({ userId: "pl-me", key: "player:pl-other", now })).rejects.toThrow(/can't be boosted/); // someone else's player page
+    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", now })).rejects.toThrow(/KOBA coins/);
     expect(await prisma.pulseBoost.count({ where: { userId: "pl-other" } })).toBe(0); // nothing started without coins
     await coins.grantKobaCoins("pl-staff", "pl-other", cost * 4 - 1, "test");
-    const b = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    const b = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", now });
     expect(b.balance).toBe(cost * 3 - 1);
     expect(b.percent).toBe(2.5); // unverified
+    const st = await pulse.boostStatus("listing:pl-kit", "pl-other", now);
+    expect(st).toMatchObject({ percent: 2.5, mine: 1, maxStack: 3, perBoost: 2.5, cost: 50, minutes: 10, balance: cost * 3 - 1, canBoost: true });
+    expect((await pulse.boostStatus("listing:pl-kit", null, now)).canBoost).toBe(false);
     const f = await pulse.pulseFeed({ userId: "pl-me", limit: 30, now });
     const card = f.cards.find((c) => c.key === "listing:pl-kit");
     if (card) expect(card).toMatchObject({ boosted: true, boostPercent: 2.5 });
+    await pulse.setPulseVisibility("pl-staff", `server:${G}`, "hold", "test");
+    expect(await pulse.canBoost("pl-other", `server:${G}`)).toBe(false);
+    await pulse.clearPulseVisibility("pl-staff", `server:${G}`);
   });
 
   it("unverified accounts stack 3 boosts at +2.5%, verified ones 10 at +5%", async () => {
     // pl-other already has one running from the test above, with coins for 3 more.
-    await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
-    const third = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", now });
+    const third = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", now });
     expect(third).toMatchObject({ stacked: 3, maxStack: 3, stackPercent: 7.5 });
-    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/Verified accounts can stack up to 10/);
-    expect(await coins.kobaCoinBalance("pl-other")).toBe(pulse.BOOST_COST_COINS - 1); // the refused one cost nothing
+    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", now })).rejects.toThrow(/Verified accounts can stack up to 10/);
+    expect(await coins.kobaCoinBalance("pl-other")).toBe(50 - 1); // the refused one cost nothing
 
     await expect(accounts.setVerificationOverride("pl-me", "pl-me", true)).rejects.toThrow(/staff/);
     await accounts.setVerificationOverride("pl-staff", "pl-me", true, "test");
-    await coins.grantKobaCoins("pl-staff", "pl-me", pulse.BOOST_COST_COINS * 11, "test");
+    await coins.grantKobaCoins("pl-staff", "pl-me", 50 * 11, "test");
     let last;
-    for (let i = 0; i < 10; i++) last = await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now });
+    for (let i = 0; i < 10; i++) last = await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", now });
     expect(last).toMatchObject({ percent: 5, stacked: 10, maxStack: 10, stackPercent: 50 });
-    await expect(pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now })).rejects.toThrow(/most a verified account/);
+    await expect(pulse.startBoost({ userId: "pl-me", key: "player:pl-me", now })).rejects.toThrow(/most a verified account/);
     // Once the first ten minutes pass, the stack frees up.
     const later = new Date(now.getTime() + 11 * 60_000);
-    expect((await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", managedGuildIds: [], now: later })).stacked).toBe(1);
+    expect((await pulse.startBoost({ userId: "pl-me", key: "player:pl-me", now: later })).stacked).toBe(1);
   });
 
   it("staff labels win over score, and only staff can set them", async () => {

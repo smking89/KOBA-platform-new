@@ -42,4 +42,21 @@ run("koba coins", async () => {
     await expect(kc.grantKobaCoins(U, U, 1000, "me")).rejects.toThrow(/staff/);
     expect(await kc.grantKobaCoins("kc-staff", U, 1000, "support")).toBe(1000);
   });
+  it("coin packs and the boost price are koba's numbers, and only staff change them", async () => {
+    await prisma.kobaCoinSettings.deleteMany({});
+    expect(await kc.kobaCoinSettings()).toEqual({
+      packs: [
+        { coins: 500, priceCents: 500 },
+        { coins: 1100, priceCents: 1000 },
+        { coins: 3000, priceCents: 2500 },
+      ],
+      boostCost: 50,
+      boostFeedEvery: 5,
+    });
+    await expect(kc.setKobaCoinSettings("kc-a", { boostCost: 1 })).rejects.toThrow(/staff/);
+    await expect(kc.setKobaCoinSettings("kc-staff", { boostCost: 0 })).rejects.toThrow();
+    expect((await kc.setKobaCoinSettings("kc-staff", { boostCost: 60 })).boostCost).toBe(60);
+    expect((await kc.kobaCoinSettings()).boostCost).toBe(60);
+    await prisma.kobaCoinSettings.deleteMany({});
+  });
 });

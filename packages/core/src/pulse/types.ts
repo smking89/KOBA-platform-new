@@ -161,6 +161,8 @@ export interface PulseInput {
   /** entity key → its KOBA Boosts: each adds `percent` exposure until `endsAt` (ms). Stacked boosts add up. */
   boosts?: Record<string, { percent: number; endsAt: number }[]>;
   overrides?: Record<string, { visibility: Visibility; note: string }>;
+  /** At most 1 boosted card in every N cards of the feed (koba: 5). */
+  boostEvery?: number;
   dismissed?: string[];
   nowMs: number;
   limit?: number;

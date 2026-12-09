@@ -17,7 +17,7 @@ import {
   parseLayout,
   prisma,
   rankTick,
-  recheckVerifiedAccounts,
+  recheckVerifiedAccountsIfDue,
   restoreConfig,
   type GuildJob,
   type Layout,
@@ -60,8 +60,8 @@ function startMarketLoops() {
     }
   }, 120_000).unref();
   setInterval(() => void rankTick().catch((e) => console.error("Rank tick error", e)), 300_000).unref();
-  // Verified accounts: re-checked every hour, so an account that stops meeting the rule loses verification.
-  setInterval(() => void recheckVerifiedAccounts().catch((e) => console.error("Verification recheck error", e)), 3_600_000).unref();
+  // Verified accounts: everyone is re-checked monthly (koba), so an account that stops meeting the rule loses the badge.
+  setInterval(() => void recheckVerifiedAccountsIfDue().catch((e) => console.error("Verification recheck error", e)), 86_400_000).unref();
   // Developer webhooks: send due events every 30 s (retries back off), and drop logs older than 30 days.
   setInterval(() => void deliverWebhooks().catch((e) => console.error("Webhook delivery error", e)), 30_000).unref();
   setInterval(() => void purgeWebhookLog().catch((e) => console.error("Webhook log purge error", e)), 86_400_000).unref();
