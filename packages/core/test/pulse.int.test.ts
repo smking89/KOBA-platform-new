@@ -9,6 +9,7 @@ const run = url ? describe : describe.skip;
 run("pulse", async () => {
   const { prisma } = await import("../src/db");
   const pulse = await import("../src/pulse");
+  const coins = await import("../src/koba-coins");
   const G = "pl-guild";
   const now = new Date();
   const ago = (min: number) => new Date(now.getTime() - min * 60_000);
@@ -23,6 +24,7 @@ run("pulse", async () => {
     await prisma.pulseBoost.deleteMany({ where: { userId: { startsWith: "pl-" } } });
     await prisma.pulseDismiss.deleteMany({ where: { userId: { startsWith: "pl-" } } });
     await prisma.pulseOverride.deleteMany({ where: { staffId: "pl-staff" } });
+    await prisma.kobaCoinWallet.deleteMany({ where: { userId: { startsWith: "pl-" } } });
 
     await prisma.guild.create({ data: { id: G, name: "Pulse test" } });
     const server = await prisma.gameServer.create({ data: { guildId: G, name: "Main", host: "h", rconPort: 1, rconPasswordEnc: "x" } });
@@ -86,13 +88,17 @@ run("pulse", async () => {
     await expect(pulse.dismissPulse("pl-me", "bad key")).rejects.toThrow();
   });
 
-  it("only owners can boost, one boost a day without Astro", async () => {
+  it("only owners can boost, and a boost costs KOBA coins", async () => {
+    const cost = pulse.BOOST_COST_COINS;
     await expect(pulse.startBoost({ userId: "pl-me", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/your own/);
-    await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/KOBA coins/);
+    expect(await prisma.pulseBoost.count({ where: { userId: "pl-other" } })).toBe(0); // nothing started without coins
+    await coins.grantKobaCoins("pl-staff", "pl-other", cost * 2 - 1, "test");
+    const b = await pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now });
+    expect(b.balance).toBe(cost - 1);
     await expect(pulse.startBoost({ userId: "pl-other", key: "listing:pl-kit", managedGuildIds: [], now })).rejects.toThrow(/already running/);
-    await expect(pulse.startBoost({ userId: "pl-other", key: "player:pl-other", managedGuildIds: [], now })).rejects.toThrow(/No boosts left/);
-    await pulse.startBoost({ userId: "pl-other", key: "player:pl-other", managedGuildIds: [], astro: true, now });
-    await pulse.startBoost({ userId: "pl-admin", key: `server:${G}`, managedGuildIds: [G], now });
+    await expect(pulse.startBoost({ userId: "pl-other", key: "player:pl-other", managedGuildIds: [], now })).rejects.toThrow(/KOBA coins/);
+    expect(await coins.kobaCoinBalance("pl-other")).toBe(cost - 1);
     const f = await pulse.pulseFeed({ userId: "pl-me", limit: 30, now });
     expect(f.cards.find((c) => c.key === "listing:pl-kit")?.boosted).toBe(true);
   });

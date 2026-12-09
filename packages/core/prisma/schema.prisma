@@ -1396,3 +1396,35 @@ model PulseConfig {
   updatedBy String
   updatedAt DateTime @updatedAt
 }
+
+// ---------------------------------------------------------------- KOBA coins
+// koba's rules (2026-12-09): bought with real money, non-refundable, spent ONLY on KOBA ads and boosts. Never cashed
+// out, never sent to another player, never used for cosmetics (Astro is paid through Stripe). A closed prepaid balance,
+// not a currency. Separate from every server currency.
+
+/// One player's KOBA coin balance. Discord user id.
+model KobaCoinWallet {
+  userId    String   @id
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  entries KobaCoinEntry[]
+}
+
+/// Every change to a balance. Positive = coins added (a purchase, or staff), negative = spent (boost, ad).
+model KobaCoinEntry {
+  id           String   @id @default(cuid())
+  userId       String
+  amount       Int
+  balanceAfter Int
+  /// purchase | staff_grant | boost | ad
+  reason       String
+  refId        String?
+  actorId      String?
+  createdAt    DateTime @default(now())
+
+  wallet KobaCoinWallet @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([reason, refId])
+  @@index([userId, createdAt])
+}

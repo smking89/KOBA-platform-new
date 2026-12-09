@@ -6,14 +6,15 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { isDevStaff } from "../developer";
 import { UserError } from "../errors";
+import { spendKobaCoins } from "../koba-coins";
 import { loadWorld, viewerFrom } from "./corpus";
 import { runPulse } from "./engine";
 import type { PulseAction, PulseResult, Visibility } from "./types";
 import { DEFAULT_WEIGHTS, KIND_LABEL } from "./types";
 
 export const BOOST_MINUTES = 10;
-/** Boosts an owner may start per UTC day. Astro members get more, as in the old Pulse (4 against 1). */
-export const boostCredits = (astro: boolean) => (astro ? 4 : 1);
+/** What one 10-minute boost costs in KOBA coins (koba: coins pay for ads and boosts). Placeholder until koba sets it. */
+export const BOOST_COST_COINS = Number(process.env.PULSE_BOOST_COST_COINS) || 100;
 
 const ENTITY_KEY = /^(server|listing|clan|player|stream|creator|drop|program|campaign):[A-Za-z0-9_-]{1,64}$/;
 function checkKey(key: string) {
@@ -113,21 +114,20 @@ export async function canBoost(userId: string, key: string, managedGuildIds: str
 }
 
 /**
- * Starts a 10-minute boost. One running boost per thing; credits reset each UTC day. A boost triples how often the card
- * can be shown; it never moves it up the list, and the card is labelled Boosted.
+ * Starts a 10-minute boost, paid with KOBA coins (non-refundable). One running boost per thing. A boost triples how
+ * often the card can be shown; it never moves it up the list, and the card is labelled Boosted.
  */
-export async function startBoost(opts: { userId: string; key: string; managedGuildIds: string[]; astro?: boolean; now?: Date }) {
+export async function startBoost(opts: { userId: string; key: string; managedGuildIds: string[]; now?: Date }) {
   const now = opts.now ?? new Date();
   if (!(await canBoost(opts.userId, opts.key, opts.managedGuildIds))) throw new UserError("pulse_boost_owner", "You can only boost your own server, kit, clan or page.");
-  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   return prisma.$transaction(async (tx) => {
-    // Serialise this user's boosts so two clicks can't spend one credit twice.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pulse-boost:${opts.userId}`}))`;
+    // One boost per thing at a time, even if two owners press at once.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pulse-boost:${opts.key}`}))`;
     const running = await tx.pulseBoost.findFirst({ where: { entityKey: opts.key, endsAt: { gt: now } } });
     if (running) throw new UserError("pulse_boost_running", "A boost is already running on this.");
-    const used = await tx.pulseBoost.count({ where: { userId: opts.userId, startsAt: { gte: dayStart } } });
-    if (used >= boostCredits(opts.astro ?? false)) throw new UserError("pulse_boost_credits", "No boosts left today. They reset at midnight UTC.");
-    return tx.pulseBoost.create({ data: { entityKey: opts.key, userId: opts.userId, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MINUTES * 60_000) } });
+    const boost = await tx.pulseBoost.create({ data: { entityKey: opts.key, userId: opts.userId, startsAt: now, endsAt: new Date(now.getTime() + BOOST_MINUTES * 60_000) } });
+    const balance = await spendKobaCoins(tx, opts.userId, BOOST_COST_COINS, "boost", boost.id);
+    return { ...boost, cost: BOOST_COST_COINS, balance };
   });
 }
 
