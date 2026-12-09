@@ -116,6 +116,8 @@ model GameServer {
   teleports  TeleportPoint[]
   binds      EmoteBind[]
   cooldowns  PlayerCooldown[]
+  nodeBuilds NodeBuild[]
+  spawnGroups SpawnGroup[]
 
   @@index([guildId])
 }
@@ -2388,4 +2390,60 @@ model NetworkEarning {
   net       Int    @default(0)
 
   @@unique([networkId, guildId, discordId])
+}
+
+// ─── World builders: node shapes and spawn groups ───────────────────────────────────────────────────────
+
+/// Nodes spawned in a shape (pyramid, sign, bridge...). The bot spawns `spots` a few per second.
+model NodeBuild {
+  id             String    @id @default(cuid())
+  serverId       String
+  name           String
+  /// scatter | pyramid | spiral | bridge | house | arena | sign
+  shape          String
+  /// stone | metal | sulfur, mixed at random when more than one
+  kinds          String[]
+  /// The options the shape was made with (size, gap, text...), to show and rebuild.
+  options        Json
+  /// [{ x, y, z, e }]: e is the console spawn name for that spot.
+  spots          Json
+  /// idle | queued | spawning | stopped
+  status         String    @default("queued")
+  /// How many spots of the current run were sent.
+  progress       Int       @default(0)
+  /// Spawn again every N hours (0 = never). Only some of the spots when respawnPercent < 100.
+  respawnHours   Int       @default(0)
+  respawnPercent Int       @default(100)
+  /// The spots of the current run (all, or the random share for a respawn).
+  runSpots       Json?
+  lastSpawnAt    DateTime?
+  createdBy      String?
+  createdAt      DateTime  @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([serverId])
+}
+
+/// Things (crates, vehicles, SAM sites...) at fixed spots, spawned together on a timer.
+model SpawnGroup {
+  id          String    @id @default(cuid())
+  serverId    String
+  name        String
+  /// The timer: off spawns only with Spawn now.
+  scheduled   Boolean   @default(false)
+  intervalMin Int       @default(60)
+  /// [{ entity, x, y, z }]
+  entries     Json      @default("[]")
+  /// Said in game each time the group spawns. Empty = nothing.
+  broadcast   String?
+  /// Set by Spawn now; the bot clears it once sent.
+  spawnNow    Boolean   @default(false)
+  lastSpawnAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
 }
