@@ -85,7 +85,7 @@ async function announceWinners(guild: Guild, g: Giveaway, rerolled?: string) {
   await ch.send({ content: text, allowedMentions: { users: winners }, reply: g.messageId ? { messageReference: g.messageId, failIfNotExists: false } : undefined }).catch(() => {});
 }
 
-/** /admin giveaway: starts one in this channel. */
+/** /server giveaway: starts one in this channel. */
 export async function giveawayCommand(i: ChatInputCommandInteraction) {
   const durationMs = parseDuration(i.options.getString("duration", true));
   if (!durationMs) throw new UserError("duration", "Write the time like 30m, 2h or 3d.");
@@ -154,7 +154,7 @@ async function pollMessage(p: Poll) {
   };
 }
 
-/** /admin poll: starts one in this channel. */
+/** /server poll: starts one in this channel. */
 export async function pollCommand(i: ChatInputCommandInteraction) {
   const raw = i.options.getString("duration");
   const durationMs = raw ? parseDuration(raw) : null;

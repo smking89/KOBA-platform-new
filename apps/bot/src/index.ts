@@ -1,6 +1,6 @@
 import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
 import { prisma, processDeliveryQueue } from "@kobabot/core";
-import { commandData, handleAutocomplete, handleCommand } from "./commands";
+import { commandData, devCommandData, handleAutocomplete, handleCommand } from "./commands";
 import { syncIcons } from "./icons";
 import { startJobLoop } from "./jobs";
 import { handleClaimSelect, handleLinkSubmit, handlePlayerButton, handleTopSelect } from "./panels/player";
@@ -67,7 +67,7 @@ client.on(Events.VoiceStateUpdate, (before, after) => {
 
 client.on(Events.GuildCreate, (g) => {
   void ensureGuild(g);
-  void clearGuildCommands(g.client.application.id, g.id, g.name);
+  if (g.id !== process.env.DEV_GUILD_ID?.trim()) void clearGuildCommands(g.client.application.id, g.id, g.name);
 });
 
 const rest = new REST().setToken(token);
@@ -92,7 +92,19 @@ async function registerCommands(c: Client<true>) {
   } catch (err) {
     console.error("[commands] could not register slash commands:", err);
   }
-  for (const g of c.guilds.cache.values()) await clearGuildCommands(appId, g.id, g.name);
+  // KOBA developer commands (/admin) live only in the KOBA dev server, so no other server sees them.
+  const devGuildId = process.env.DEV_GUILD_ID?.trim();
+  for (const g of c.guilds.cache.values()) {
+    if (g.id === devGuildId) continue;
+    await clearGuildCommands(appId, g.id, g.name);
+  }
+  if (!devGuildId) return void console.log("[commands] DEV_GUILD_ID is not set, so the KOBA developer /admin command is not registered.");
+  try {
+    const dev = (await rest.put(Routes.applicationGuildCommands(appId, devGuildId), { body: devCommandData })) as { name: string }[];
+    console.log(`[commands] registered ${dev.length} KOBA developer commands in the dev server: ${dev.map((x) => "/" + x.name).join(" ")}`);
+  } catch (err) {
+    console.error("[commands] could not register the KOBA developer commands in DEV_GUILD_ID:", err);
+  }
 }
 
 async function clearGuildCommands(appId: string, guildId: string, guildName: string) {

@@ -8,7 +8,7 @@ import {
   type ButtonBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { UserError, adminAdjust, issueStrike, myStrikes, prisma, rankCard, rankKey, strikeLabel, transfer, wipeViews } from "@kobabot/core";
+import { UserError, adminAdjust, isDevStaff, issueStrike, myStrikes, prisma, rankCard, rankKey, strikeLabel, transfer, wipeViews } from "@kobabot/core";
 import { balanceView, bagView, buildPlayerPanel, dailyView, giveLinkRole, leaderboardView, linkGamertag, orpView, shopPicker } from "./panels/player";
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
@@ -30,7 +30,9 @@ import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton,
  * Slash commands are the backup to the panels. One parent command per area, grouped by who uses it:
  *   Players: /commands /help /me /shop /pay /play /top /team /wipe /lfg /ticket /roles /refer /bounty /rival
  *   Staff:   /staff (hidden from players)
- *   Admins:  /admin /post /nuke (hidden from players)
+ *   Admins:  /server /post /nuke (hidden from players)
+ *   KOBA developers: /admin, registered only in the KOBA dev server (DEV_GUILD_ID) and checked
+ *   against STAFF_USER_IDS, so no server owner or player ever sees it.
  * Staff and admin commands default to Manage Server, so Discord hides them from players. Staff
  * roles without it get /staff in Server Settings > Integrations > KOBAbot.
  */
@@ -40,7 +42,7 @@ const ADMIN = PermissionFlagsBits.ManageGuild;
 /** Commands staff use. Everything else with a default permission is admin only. */
 const STAFF_COMMANDS = new Set(["staff"]);
 
-/** Dashboard pages /admin config can open. */
+/** Dashboard pages /server config can open. */
 const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
   shops: { label: "Shops and products", path: "/shops" },
   currencies: { label: "Currencies and economy", path: "/currencies" },
@@ -198,7 +200,7 @@ export const commandData = [
 
   // ── Admins ──
   new SlashCommandBuilder()
-    .setName("admin")
+    .setName("server")
     .setDescription("Server owner and admin tools")
     .setDefaultMemberPermissions(ADMIN)
     .addSubcommand((s) => s.setName("setup").setDescription("Open the setup wizard just for you"))
@@ -270,8 +272,7 @@ export const commandData = [
         .setDescription("Partnerships with other servers")
         .addStringOption((o) => o.setName("action").setDescription("What to do").setRequired(true).addChoices({ name: "Request", value: "request" }, { name: "See all", value: "status" })),
     )
-    .addSubcommand((s) => s.setName("network").setDescription("Partner networks: shared currency, approve new servers"))
-    .addSubcommand((s) => s.setName("bio").setDescription("Get a bot description with clickable commands to paste")),
+    .addSubcommand((s) => s.setName("network").setDescription("Partner networks: shared currency, approve new servers")),
   new SlashCommandBuilder()
     .setName("post")
     .setDescription("Post a KOBAbot panel in this channel")
@@ -292,6 +293,18 @@ export const commandData = [
     .addBooleanOption((o) => o.setName("restore").setDescription("Rebuild from the backup saved by the last nuke")),
   // Server-installed, used in servers. Saying so explicitly lets Discord list them on the bot's profile.
 ].map((c) => c.setIntegrationTypes(ApplicationIntegrationType.GuildInstall).setContexts(InteractionContextType.Guild).toJSON());
+
+/**
+ * KOBA developer tools. Never registered globally: only in the KOBA dev server (DEV_GUILD_ID),
+ * defaulted to Administrator there, and every use is checked against STAFF_USER_IDS.
+ */
+export const devCommandData = [
+  new SlashCommandBuilder()
+    .setName("admin")
+    .setDescription("KOBA developer tools")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) => s.setName("bio").setDescription("Get a bot description with clickable commands to paste")),
+].map((c) => c.setContexts(InteractionContextType.Guild).toJSON());
 
 function webUrl(path: string) {
   const base = process.env.WEB_URL?.replace(/\/+$/, "");
@@ -430,7 +443,16 @@ async function staffCommand(i: ChatInputCommandInteraction) {
   }
 }
 
-async function adminCommand(i: ChatInputCommandInteraction) {
+/** /admin: KOBA developers only, whatever server it is used in. */
+async function devCommand(i: ChatInputCommandInteraction) {
+  if (!isDevStaff(i.user.id)) throw new UserError("dev_only", "This command is for KOBA developers only.");
+  switch (i.options.getSubcommand()) {
+    case "bio":
+      return void (await bioCommand(i));
+  }
+}
+
+async function serverCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   const sub = i.options.getSubcommand();
   switch (sub) {
@@ -468,8 +490,6 @@ async function adminCommand(i: ChatInputCommandInteraction) {
       return void (await licenseCommand(i));
     case "partner":
       return void (await partnerCommand(i));
-    case "bio":
-      return void (await bioCommand(i));
     case "network":
       return void (await networkCommand(i, "admin"));
   }
@@ -547,8 +567,10 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         return await ticketCommand(i);
       case "staff":
         return await staffCommand(i);
+      case "server":
+        return await serverCommand(i);
       case "admin":
-        return await adminCommand(i);
+        return await devCommand(i);
       case "post":
         return await postCommand(i);
       case "nuke":
