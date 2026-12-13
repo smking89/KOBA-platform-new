@@ -1,5 +1,5 @@
 import type { Client } from "discord.js";
-import { handleEmote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
+import { eventsOnEmote, handleEmote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
 import { onConsoleLine, sendCommand } from "./rcon/manager";
 
 /**
@@ -40,6 +40,15 @@ function serial<T>(map: Map<string, Promise<unknown>>, key: string, fn: () => Pr
     }),
   );
   return next;
+}
+
+/** Console access for core engines: commands, positions (one at a time per server) and sleep. */
+export function consoleDeps(serverId: string) {
+  return {
+    send: (cmd: string) => sendCommand(serverId, cmd),
+    position: (player: string) => serial(posQueues, serverId, () => position(serverId, player)),
+    sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
+  };
 }
 
 const PORTAL_TICK_MS = 5000;
@@ -86,8 +95,11 @@ export function startTravel(client: Client) {
     for (const line of text.split("\n")) {
       const chat = parseQuickChat(line);
       if (!chat) continue;
-      void serial(queues, `${serverId}:${chat.player.toLowerCase()}`, () =>
-        handleEmote(serverId, chat, {
+      void serial(queues, `${serverId}:${chat.player.toLowerCase()}`, async () =>
+        // An event's join emote (while joining) or a race goal takes the emote first.
+        (await eventsOnEmote(serverId, chat, consoleDeps(serverId)).catch((err) => (console.error("events emote:", err), false)))
+          ? ({ kind: "none" } as const)
+          : handleEmote(serverId, chat, {
           send: (cmd) => sendCommand(serverId, cmd),
           position: (player) => serial(posQueues, serverId, () => position(serverId, player)),
           hasRole: (guildId, discordId, roleId) => hasRole(client, guildId, discordId, roleId),
