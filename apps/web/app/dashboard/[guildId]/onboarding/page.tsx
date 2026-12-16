@@ -132,6 +132,17 @@ export default async function Onboarding({ params, searchParams }: { params: Pro
         </section>
 
         <section className="card space-y-3">
+          <h2 className="font-bold">Where do you play?</h2>
+          <p className="text-sm text-muted">A multiple-choice question: members pick Xbox, PlayStation and/or Steam and get each one&apos;s role. It shows after captcha verify, and as its own panel with /server post → Where do you play?. Steam is only a role: linking a gamertag stays console only.</p>
+          <Toggle name="platformOn" label="Ask where members play" defaultChecked={s.platformOn} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Xbox role">{roleSelect("xboxRoleId", s.xboxRoleId)}</Field>
+            <Field label="PlayStation role">{roleSelect("playstationRoleId", s.playstationRoleId)}</Field>
+            <Field label="Steam role">{roleSelect("steamRoleId", s.steamRoleId)}</Field>
+          </div>
+        </section>
+
+        <section className="card space-y-3">
           <h2 className="font-bold">Time roles</h2>
           <p className="text-sm text-muted">Give a role once a member has been here a number of days. Checked every 5 minutes.</p>
           {[0, 1, 2, 3, 4].map((n) => (

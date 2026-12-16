@@ -24,3 +24,14 @@ describe("onboarding", () => {
     expect(fitFont("x".repeat(32), 720, 72)).toBeLessThan(72);
   });
 });
+
+describe("where do you play", () => {
+  it("lists only answers with a role", async () => {
+    const { platformRoles, PLATFORMS } = await import("../src/onboarding");
+    expect(PLATFORMS.map((p) => p.label)).toEqual(["Xbox", "PlayStation", "Steam"]);
+    expect(platformRoles({ xboxRoleId: "111111", playstationRoleId: null, steamRoleId: "333333" })).toEqual([
+      { id: "xbox", label: "Xbox", roleId: "111111" },
+      { id: "steam", label: "Steam", roleId: "333333" },
+    ]);
+  });
+});

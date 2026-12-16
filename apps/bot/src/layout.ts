@@ -16,7 +16,7 @@ import { buildGamesPanel } from "./panels/games";
 import { buildLfgPanel } from "./panels/lfg";
 import { buildTicketPanel } from "./panels/tickets";
 import { ownerHubView } from "./panels/hub";
-import { buildVerifyPanel } from "./onboarding";
+import { buildPlatformPanel, buildVerifyPanel } from "./onboarding";
 
 export interface ApplyReport {
   created: string[];
@@ -194,7 +194,12 @@ export async function postPanel(guild: Guild, channelId: string, kind: PanelKind
   }
   if (kind === "verify") {
     await channel.send(buildVerifyPanel(guild.name));
-    return [`Verify panel in #${channel.name}`];
+    await channel.send(buildPlatformPanel());
+    return [`Verify panel in #${channel.name}`, `Where do you play? in #${channel.name}`];
+  }
+  if (kind === "platform") {
+    await channel.send(buildPlatformPanel());
+    return [`Where do you play? in #${channel.name}`];
   }
   if (kind === "owner") {
     await channel.send(ownerHubView());

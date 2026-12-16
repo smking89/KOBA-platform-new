@@ -24,7 +24,7 @@ import { buildBountyBoard, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu } from "./panels/community";
 import { CONFIG_PAGES, ownerHubView, playerHubCommand } from "./panels/hub";
 import { linkedGamertag, rankEmbed } from "./panels/menu-actions";
-import { buildVerifyPanel } from "./onboarding";
+import { buildPlatformPanel, buildVerifyPanel } from "./onboarding";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
 /**
@@ -189,6 +189,7 @@ export const commandData = [
               { name: "Bounty board", value: "bounties" },
               { name: "Self-assign role menu", value: "roles" },
               { name: "Captcha verify", value: "verify" },
+              { name: "Where do you play? (Xbox, PlayStation, Steam roles)", value: "platform" },
               { name: "Staff panel", value: "staff" },
               { name: "Owner panel", value: "owner" },
               { name: "Setup wizard", value: "setup" },
@@ -359,6 +360,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (panel === "setup") await i.channel.send(await buildSetupPanel(guildId));
   else if (panel === "owner") await i.channel.send(ownerHubView());
   else if (panel === "verify") await i.channel.send(buildVerifyPanel(i.guild!.name));
+  else if (panel === "platform") await i.channel.send(buildPlatformPanel());
   else if (panel === "bounties") await i.channel.send(await buildBountyBoard(guildId));
   else if (panel === "roles") {
     if (!i.options.getString("menu")) throw new UserError("menu", "Pick which role menu in the menu option.");

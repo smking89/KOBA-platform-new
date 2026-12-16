@@ -139,7 +139,17 @@ async function templateLayout(guildId: string, payload: Record<string, unknown>)
 async function fillOnboardingDefaults(guild: Guild): Promise<string[]> {
   const { roleId, channelId } = await idMaps(guild);
   const s = await prisma.onboardingSettings.findUnique({ where: { guildId: guild.id } });
-  const data: { welcomeChannelId?: string; welcomeOn?: boolean; verifiedRoleId?: string; verifyOn?: boolean; timeRoles?: { roleId: string; minutes: number }[] } = {};
+  const data: {
+    welcomeChannelId?: string;
+    welcomeOn?: boolean;
+    verifiedRoleId?: string;
+    verifyOn?: boolean;
+    timeRoles?: { roleId: string; minutes: number }[];
+    platformOn?: boolean;
+    xboxRoleId?: string;
+    playstationRoleId?: string;
+    steamRoleId?: string;
+  } = {};
   const filled: string[] = [];
   const welcome = channelId("welcome");
   if (welcome && !s?.welcomeChannelId) {
@@ -161,6 +171,14 @@ async function fillOnboardingDefaults(guild: Guild): Promise<string[]> {
       { roleId: veteran, minutes: 30 * 24 * 60 },
     ];
     filled.push("Regular after 7 days, Veteran after 30");
+  }
+  const xbox = roleId("Xbox");
+  const ps = roleId("PlayStation");
+  const steam = roleId("Steam");
+  if (xbox && ps && steam && !s?.xboxRoleId && !s?.playstationRoleId && !s?.steamRoleId) {
+    Object.assign(data, { xboxRoleId: xbox, playstationRoleId: ps, steamRoleId: steam });
+    if (!s?.platformOn) data.platformOn = true;
+    filled.push("Where do you play? gives Xbox, PlayStation or Steam");
   }
   if (!filled.length) return [];
   await prisma.onboardingSettings.upsert({

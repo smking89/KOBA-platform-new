@@ -2643,6 +2643,12 @@ model OnboardingSettings {
   verifyKick       Boolean  @default(false)
   /// [{ roleId, minutes }]: give the role once a member has been here this long.
   timeRoles        Json     @default("[]")
+  /// "Where do you play?": members pick Xbox, PlayStation and/or Steam and get each answer's role.
+  /// Only a role: /link stays console only (Xbox and PlayStation gamertags).
+  platformOn        Boolean @default(false)
+  xboxRoleId        String?
+  playstationRoleId String?
+  steamRoleId       String?
   tempHubId        String?
   tempCategoryId   String?
   tempName         String   @default("{username}'s room")

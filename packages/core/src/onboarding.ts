@@ -35,6 +35,19 @@ export async function saveOnboarding(guildId: string, data: OnboardingInput) {
   return prisma.onboardingSettings.upsert({ where: { guildId }, create: { guildId, ...data2 }, update: data2 });
 }
 
+/** The "Where do you play?" answers. Steam is only a role; linking a gamertag is console only. */
+export const PLATFORMS = [
+  { id: "xbox", label: "Xbox", field: "xboxRoleId" },
+  { id: "playstation", label: "PlayStation", field: "playstationRoleId" },
+  { id: "steam", label: "Steam", field: "steamRoleId" },
+] as const;
+export type PlatformId = (typeof PLATFORMS)[number]["id"];
+
+/** Each answer with its role, leaving out answers with no role set. */
+export function platformRoles(s: Pick<OnboardingSettings, "xboxRoleId" | "playstationRoleId" | "steamRoleId">): { id: PlatformId; label: string; roleId: string }[] {
+  return PLATFORMS.flatMap((p) => (s[p.field] ? [{ id: p.id, label: p.label, roleId: s[p.field]! }] : []));
+}
+
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number.isFinite(n) ? n : lo)));
 
 export interface TimeRole {
