@@ -63,7 +63,7 @@ export function MessageEditor({
   });
 
   const ingameText = renderInGameText(ingame, values);
-  const preview = renderEmbed(embed, values, { flameUrl: "/flame.png", wipeMapUrl: "/api/maps/render?seed=11505&size=4500&px=512" });
+  const preview = renderEmbed(embed, values, { flameUrl: "/logo-badge.png", wipeMapUrl: "/api/maps/render?seed=11505&size=4500&px=512" });
   const emojiInGame = hasEmoji(ingame);
 
   return (
@@ -159,7 +159,7 @@ export function MessageEditor({
                   className="field mt-1.5"
                 >
                   <option value="none">None</option>
-                  <option value="player">KOBA flame</option>
+                  <option value="player">KOBA logo</option>
                   <option value="server-map">Server map</option>
                   <option value="url">Picture link</option>
                 </Select>

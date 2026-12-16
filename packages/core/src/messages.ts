@@ -127,7 +127,7 @@ export async function notify(guildId: string, key: string, values: Values, opts:
 
 function flameUrl() {
   const base = process.env.WEB_URL;
-  return base ? `${base.replace(/\/$/, "")}/flame.png` : null;
+  return base ? `${base.replace(/\/$/, "")}/logo-badge.png` : null;
 }
 
 /** Claims up to `limit` unsent messages for this bot process. */

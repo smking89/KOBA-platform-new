@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackButton } from "./BackButton";
 import { Footer } from "./Footer";
 import { HeaderMenu, type MenuLink } from "./HeaderMenu";
 import { Icon, type IconName } from "./Icon";
@@ -15,16 +16,21 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
 ];
 
 /** Links in the hamburger menu at the top right. */
-const MENU: MenuLink[] = [{ href: "/wiki", label: "Wiki", icon: "book" }];
+const MENU: MenuLink[] = [
+  { href: "/", label: "KOBA home", icon: "home" },
+  { href: "/dashboard", label: "Server dashboard", icon: "servers" },
+  { href: "/wiki", label: "Wiki", icon: "book" },
+];
 
 /** Header and footer for the public KOBA pages (no login needed). */
 export function PublicShell({ children, active, wide }: { children: ReactNode; active?: string; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 bg-koba-black/80 backdrop-blur-md">
-        <div className={`mx-auto flex h-14 items-center gap-3 px-4 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>
+        <div className={`mx-auto flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-4 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>
+          <BackButton className="-mr-1" />
           <Link href="/" aria-label="KOBA home" className="shrink-0">
-            <Image src="/flame.png" alt="" width={32} height={32} />
+            <Image src="/logo-icon.png" alt="" width={32} height={32} />
           </Link>
           <nav className="hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="KOBA">
             {NAV.map((n) => {
