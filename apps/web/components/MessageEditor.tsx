@@ -62,7 +62,7 @@ export function MessageEditor({
   });
 
   const ingameText = renderInGameText(ingame, values);
-  const preview = renderEmbed(embed, values, { flameUrl: "/flame.png" });
+  const preview = renderEmbed(embed, values, { flameUrl: "/logo-badge.png" });
   const emojiInGame = hasEmoji(ingame);
 
   return (
