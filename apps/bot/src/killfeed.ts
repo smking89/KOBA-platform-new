@@ -1,6 +1,8 @@
 import { ChannelType, type Client } from "discord.js";
 import { bountyChannel, onPlayerKill } from "./panels/rewards";
-import { passKillXp } from "@kobabot/core";
+import { eventsOnKill, passKillXp, removeNonPlayerStats } from "@kobabot/core";
+import { consoleDeps } from "./travel";
+import { killDistance } from "./positions";
 import { EmbedBuilder } from "discord.js";
 import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
@@ -12,6 +14,10 @@ import { embed } from "./ui";
  */
 export function startKillfeed(client: Client) {
   const listening = new Set<string>();
+  // Older builds saved scientists (a number) and traps ("… (entity)") as players: clear those once.
+  void removeNonPlayerStats()
+    .then((n) => n && console.log(`[killfeed] removed ${n} non-player stats rows`))
+    .catch((err) => console.error("killfeed clean-up:", err));
 
   onConsoleLine((serverId, msg) => {
     const line = msg.Message ?? "";
@@ -27,10 +33,15 @@ export function startKillfeed(client: Client) {
     void (async () => {
       const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true } });
       if (!server) return;
+      // No distance in the line: work it out from both players' positions (never guessed when one is missing).
+      if (kill.distance == null && kill.killerKind === "player" && kill.victimKind === "player" && kill.killer.toLowerCase() !== kill.victim.toLowerCase()) {
+        kill.distance = await killDistance(serverId, kill.killer, kill.victim).catch(() => null);
+      }
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
+      void eventsOnKill(serverId, kill, consoleDeps(serverId)).catch((err) => console.error("events kill:", err));
       const say = r.inGame ? inGameSay(r.inGame) : null;
       if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));
-      if (kill.killer.trim().toLowerCase() !== kill.victim.trim().toLowerCase()) await passKillXp(server.guildId, kill.killer, kill.pve).catch((err) => console.error("battle pass xp:", err));
+      if (kill.killerKind !== "npc" && kill.killerKind !== "entity" && kill.killerKind !== "natural" && kill.killer.trim().toLowerCase() !== kill.victim.trim().toLowerCase()) await passKillXp(server.guildId, kill.killer, kill.pve).catch((err) => console.error("battle pass xp:", err));
       if (!kill.pve) {
         // Bounties and rivals: announced in the bounty channel, or the killfeed channel.
         const lines = await onPlayerKill(server.guildId, kill.killer, kill.victim).catch((err) => (console.error("bounties/rivals:", err), [] as string[]));
@@ -115,7 +126,29 @@ async function sendOutbox(client: Client) {
       if (e.fields.length) b.addFields(e.fields);
       if (e.thumbnail) b.setThumbnail(e.thumbnail);
       if (e.image) b.setImage(e.image);
-      await channel.send({ embeds: [b], allowedMentions: { parse: [] } }).catch((err) => console.warn(`message ${m.key}:`, err));
+      if (m.key === "match.mysteryBox") await spin(channel, b, e.fields).catch((err) => console.warn("mystery box spin:", err));
+      else await channel.send({ embeds: [b], allowedMentions: { parse: [] } }).catch((err) => console.warn(`message ${m.key}:`, err));
     }
   }
+}
+
+/**
+ * Mystery Box: posts a spinning box that runs through the kits in the box (the "In the box" field), slowing
+ * down, then shows the real result.
+ */
+async function spin(channel: { send: (o: { embeds: EmbedBuilder[]; allowedMentions: { parse: [] } }) => Promise<{ edit: (o: { embeds: EmbedBuilder[] }) => Promise<unknown> }> }, result: EmbedBuilder, fields: { name: string; value: string }[]) {
+  const kits = (fields.find((f) => f.name === "In the box")?.value ?? "").split(",").map((k) => k.trim()).filter(Boolean);
+  if (kits.length < 2) {
+    await channel.send({ embeds: [result], allowedMentions: { parse: [] } });
+    return;
+  }
+  const frame = (kit: string) => new EmbedBuilder().setColor(0x8b5cf6).setTitle("Mystery Box").setDescription(`Spinning...\n\n## ${kit}`).setFooter({ text: "© 2026 KOBA. All rights reserved." });
+  const msg = await channel.send({ embeds: [frame(kits[0]!)], allowedMentions: { parse: [] } });
+  const delays = [700, 800, 1000, 1300, 1700];
+  for (let i = 0; i < delays.length; i++) {
+    await new Promise((r) => setTimeout(r, delays[i]));
+    await msg.edit({ embeds: [frame(kits[(i + 1) % kits.length]!)] });
+  }
+  await new Promise((r) => setTimeout(r, 1200));
+  await msg.edit({ embeds: [result] });
 }

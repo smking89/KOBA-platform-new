@@ -156,6 +156,8 @@ export async function saveBindAction(guildId: string, serverId: string, bindId: 
         commands: lines(fd.get("commands")),
         cooldownMin: fd.get("cooldownMin"),
         blockIn: fd.getAll("blockIn"),
+        primer: fd.get("primer"),
+        comboSec: fd.get("comboSec"),
       },
       id,
     );
@@ -284,7 +286,7 @@ export async function resetCooldownAction(guildId: string, serverId: string, opt
  * Asks the console where a player stands (printpos) and returns to the page with that spot in the query
  * (as `field`, default "spot"), so the form fills it in. Used by Teleports and binds and World builders.
  */
-export async function grabSpotAction(guildId: string, serverId: string, back: { page: "travel" | "builders"; field?: string; params: Record<string, string> }, fd: FormData) {
+export async function grabSpotAction(guildId: string, serverId: string, back: { page: "travel" | "builders" | "events"; field?: string; params: Record<string, string> }, fd: FormData) {
   const { server } = await own(guildId, serverId);
   const to = (p: Record<string, string>): never => redirect(`/dashboard/${guildId}/${back.page}?${new URLSearchParams({ server: serverId, ...back.params, ...p })}`);
   const player = String(fd.get("player") ?? "").trim().slice(0, 64);

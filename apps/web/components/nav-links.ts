@@ -15,6 +15,8 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/zones", label: "ZORP and ORP", icon: "shield", hint: "Raid protection for every base or each player" },
   { href: "/travel", label: "Teleports and binds", icon: "map", hint: "Home, teleport points and emote binds in game" },
   { href: "/builders", label: "World builders", icon: "construction", hint: "Node pyramids, signs, bridges and spawn groups" },
+  { href: "/automations", label: "Automation", icon: "clock", hint: "Wipe-day scripts, random drops, restart warnings, Skip Night" },
+  { href: "/events", label: "KOBA events", icon: "flag", hint: "King of the Ring, Gun Game, Wipe Day Race, Mystery Box and more" },
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },
   { href: "/lfg", label: "Looking for group", icon: "users", hint: "LFG channel, ping role, group size" },
   { href: "/tickets", label: "Support tickets", icon: "chat", hint: "Private help channels, topics and transcripts" },
@@ -32,6 +34,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/backup", label: "Backup", icon: "backup", hint: "Download or restore everything" },
   { href: "/staff", label: "Staff", icon: "users", hint: "Roles, volunteer or paid, shifts, clock-in and assignments" },
   { href: "/strikes", label: "Strikes", icon: "warning", hint: "3-strike rule, proof and appeals" },
+  { href: "/features", label: "Feature switches", icon: "settings", hint: "Turn features on or off, or lock them to roles" },
   { href: "/settings", label: "Settings", icon: "settings", hint: "Staff roles, link role, log channel" },
 ];
 

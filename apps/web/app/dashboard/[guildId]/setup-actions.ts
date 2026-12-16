@@ -27,6 +27,9 @@ import {
   hasEmoji,
   resetMessage,
   saveMessage,
+  FEATURES,
+  saveFeatureSettings,
+  type SwitchId,
 } from "@kobabot/core";
 import { getGuildRoles, getGuildStructure, getTextChannels } from "@/lib/discord";
 import { requireGuild } from "@/lib/session";
@@ -77,6 +80,24 @@ export async function saveSettings(guildId: string, fd: FormData) {
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "settings.update", details: { staffRoleIds, linkRoleId, logChannelId } } });
   revalidatePath(`/dashboard/${guildId}/settings`);
   back(`/dashboard/${guildId}/settings`, { saved: "1" });
+}
+
+// ---------- feature switches ----------
+
+export async function saveFeatures(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const roles = await getGuildRoles(guildId);
+  const roleIds = new Set(roles.map((r) => r.id));
+  const off: SwitchId[] = FEATURES.filter((f) => fd.get(`on_${f.id}`) !== "1").map((f) => f.id);
+  const featureRoles: Partial<Record<SwitchId, string[]>> = {};
+  for (const f of FEATURES) {
+    const ids = fd.getAll(`roles_${f.id}`).map(String).filter((id) => roleIds.has(id) && id !== guildId);
+    if (ids.length) featureRoles[f.id] = ids.slice(0, 25);
+  }
+  await saveFeatureSettings(guildId, { off, roles: featureRoles });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "features.update", details: { off, roles: featureRoles } } });
+  revalidatePath(`/dashboard/${guildId}/features`);
+  back(`/dashboard/${guildId}/features`, { saved: "1" });
 }
 
 // ---------- templates ----------

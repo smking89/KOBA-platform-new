@@ -71,4 +71,17 @@ run("killfeed", async () => {
     expect((await dueAnnouncements(new Date(now.getTime() + 60_000))).filter((d) => d.serverId === serverId)).toHaveLength(0);
     expect((await dueAnnouncements(new Date(now.getTime() + 31 * 60_000))).filter((d) => d.serverId === serverId)).toHaveLength(1);
   });
+
+  it("keeps scientists and traps out of player stats, and clears old rows saved by id", async () => {
+    const { parseKillLine } = await import("../src/killfeed-template");
+    const { removeNonPlayerStats } = await import("../src/killfeed");
+    await recordKill({ guildId, serverId, kill: parseKillLine("Bob was killed by 1449205855")! });
+    await recordKill({ guildId, serverId, kill: parseKillLine("Bob was killed by autoturret_deployed (entity)")! });
+    const names = (await prisma.playerStat.findMany({ where: { guildId } })).map((r) => r.gamertag);
+    expect(names).toEqual(["Bob"]);
+    expect((await prisma.killEvent.findMany({ where: { guildId } })).map((k) => k.killer)).toEqual(["Scientist", "Auto Turret"]);
+    await prisma.playerStat.createMany({ data: [{ guildId, gamertag: "1449205855", kills: 4 }, { guildId, gamertag: "guntrap.deployed (entity)", kills: 1 }, { guildId, gamertag: "2Fast4U" }] });
+    expect(await removeNonPlayerStats(guildId)).toBe(2);
+    expect((await prisma.playerStat.findMany({ where: { guildId }, orderBy: { gamertag: "asc" } })).map((r) => r.gamertag)).toEqual(["2Fast4U", "Bob"]);
+  });
 });

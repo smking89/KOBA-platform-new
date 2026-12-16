@@ -50,6 +50,25 @@ export interface RecordedKill {
  * that on, and builds the killfeed message. Totals are updated first so the message shows them
  * after this kill. Money only moves between linked players, and never more than the victim has.
  */
+/**
+ * Stats rows that RCE's raw names made before names were read properly: scientists saved as a number
+ * ("1449205855") and traps or vehicles as "something (entity)". They are not players. Returns how many
+ * rows were removed.
+ */
+export async function removeNonPlayerStats(guildId?: string): Promise<number> {
+  const rows = await prisma.playerStat.findMany({ where: { ...(guildId ? { guildId } : {}), OR: [{ gamertag: { endsWith: "(entity)" } }, { gamertag: { startsWith: "0" } }, ...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => ({ gamertag: { startsWith: d } }))] }, select: { id: true, gamertag: true } });
+  const bogus = (name: string) => /^\d{3,}$/.test(name) || /\(entity\)$/i.test(name);
+  const ids = rows.filter((r) => bogus(r.gamertag)).map((r) => r.id);
+  let n = ids.length ? (await prisma.playerStat.deleteMany({ where: { id: { in: ids } } })).count : 0;
+  // KOBA Score rows are shared by every server, so only the global clean-up touches them.
+  if (!guildId) {
+    const ranked = await prisma.rankedPlayer.findMany({ where: { OR: [{ key: { endsWith: "(entity)" } }, ...["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => ({ key: { startsWith: d } }))] }, select: { id: true, key: true } });
+    const rIds = ranked.filter((r) => bogus(r.key)).map((r) => r.id);
+    if (rIds.length) n += (await prisma.rankedPlayer.deleteMany({ where: { id: { in: rIds } } })).count;
+  }
+  return n;
+}
+
 export async function recordKill(opts: { guildId: string; serverId: string; kill: KillLine; now?: Date; pick?: (n: number) => number }): Promise<RecordedKill> {
   const r = await recordKillInner(opts);
   const { kill } = opts;
@@ -66,8 +85,9 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
   ]);
 
   return prisma.$transaction(async (tx) => {
-    const killerIsNpc = NPC_PATTERN.test(kill.killer);
-    const victimIsNpc = NPC_PATTERN.test(kill.victim);
+    // Scientists, animals, traps, turrets and falls aren't players: no stats, XP or money for them.
+    const killerIsNpc = kill.killerKind ? kill.killerKind !== "player" : NPC_PATTERN.test(kill.killer);
+    const victimIsNpc = kill.victimKind ? kill.victimKind !== "player" : NPC_PATTERN.test(kill.victim);
     const suicide = kill.killer === kill.victim;
 
     let killerStat = null;
@@ -137,7 +157,7 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
     }
 
     const event = await tx.killEvent.create({
-      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, distance: kill.distance, pve: kill.pve, stolen, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null, createdAt: now },
+      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, weaponRaw: kill.weaponRaw ?? null, killerKind: kill.killerKind ?? null, victimKind: kill.victimKind ?? null, raw: kill.raw?.slice(0, 300) ?? null, distance: kill.distance, pve: kill.pve, stolen, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null, createdAt: now },
       select: { id: true, pve: true, stolen: true },
     });
 

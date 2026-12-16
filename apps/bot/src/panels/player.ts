@@ -15,6 +15,7 @@ import {
 import { UserError, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
+import { playerHubRow } from "./hub-menu";
 import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
 
 /** The public player panel: one message with buttons for everything a player does. */
@@ -55,6 +56,7 @@ export function buildPlayerPanel(guildName: string) {
       ),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning"), button(cid("lfg", "browse"), "LFG", "lfg")),
       new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket"), button(cid("p", "roles"), "Roles", "player"), button(cid("bp", "open"), "Battle pass", "top"), button(cid("p", "network"), "Network", "balance")),
+      playerHubRow(),
     ],
   };
 }

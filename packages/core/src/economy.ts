@@ -26,7 +26,8 @@ export type LedgerReason =
   | "teleport"
   | "battlepass"
   | "network_in"
-  | "network_out";
+  | "network_out"
+  | "event_prize";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);
