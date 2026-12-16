@@ -25,7 +25,7 @@ export default async function Home() {
     <main className="flex min-h-dvh flex-col overflow-x-hidden">
       <header className="mx-auto flex w-[min(100%-44px,1280px)] items-center justify-between py-4 lg:py-6">
         <Link href="/" aria-label="KOBAbot home">
-          <Image src="/wordmark.png" alt="KOBA Games" width={120} height={59} priority className="h-10 w-auto lg:h-12" />
+          <Image src="/wordmark.png" alt="KOBA" width={140} height={45} priority className="h-10 w-auto lg:h-12" />
         </Link>
         <Link href={go} className="font-display text-[15px] font-bold text-white hover:text-koba-gold">
           {session ? "Dashboard" : "Log in"}

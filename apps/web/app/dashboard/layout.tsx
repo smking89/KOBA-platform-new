@@ -11,7 +11,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 grid h-[calc(54px+env(safe-area-inset-top))] grid-cols-[96px_1fr_96px] items-center bg-koba-black/70 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md md:grid-cols-[224px_1fr_224px]">
         <Link href="/dashboard" className="flex items-center gap-2 px-1" aria-label="Your servers">
-          <Image src="/flame.png" alt="" width={34} height={34} />
+          <Image src="/logo-icon.png" alt="" width={34} height={34} />
           <span className="hidden font-display text-lg font-bold tracking-wide md:inline">KOBAbot</span>
         </Link>
         <TopTitle />
