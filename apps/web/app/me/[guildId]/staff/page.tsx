@@ -38,7 +38,7 @@ export default async function MyStaff({ params, searchParams }: { params: Promis
     <div className="min-h-dvh px-4 pt-5 pb-16">
       <div className="mx-auto max-w-2xl space-y-3">
         <header className="mb-2 flex items-center gap-3">
-          <Image src="/flame.png" alt="" width={36} height={36} />
+          <Image src="/logo-icon.png" alt="" width={36} height={36} />
           <div>
             <h1 className="font-display text-2xl font-bold title-shadow">{streamer ? "Streamer hub" : "Staff"}</h1>
             <p className="text-sm text-soft">
