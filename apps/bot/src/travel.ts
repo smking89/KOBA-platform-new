@@ -1,5 +1,5 @@
 import type { Client } from "discord.js";
-import { eventsOnEmote, handleEmote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
+import { eventsOnEmote, handleEmote, skipNightVote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
 import { onConsoleLine, sendCommand } from "./rcon/manager";
 
 /**
@@ -96,8 +96,9 @@ export function startTravel(client: Client) {
       const chat = parseQuickChat(line);
       if (!chat) continue;
       void serial(queues, `${serverId}:${chat.player.toLowerCase()}`, async () =>
-        // An event's join emote (while joining) or a race goal takes the emote first.
-        (await eventsOnEmote(serverId, chat, consoleDeps(serverId)).catch((err) => (console.error("events emote:", err), false)))
+        // An event's join emote (while joining), a race goal or a Skip Night vote takes the emote first.
+        (await eventsOnEmote(serverId, chat, consoleDeps(serverId)).catch((err) => (console.error("events emote:", err), false))) ||
+        (await skipNightVote(serverId, chat, consoleDeps(serverId)).catch((err) => (console.error("skip night:", err), false)))
           ? ({ kind: "none" } as const)
           : handleEmote(serverId, chat, {
           send: (cmd) => sendCommand(serverId, cmd),
