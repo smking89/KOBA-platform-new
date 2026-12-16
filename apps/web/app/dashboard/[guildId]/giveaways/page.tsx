@@ -23,7 +23,7 @@ export default async function Giveaways({ params, searchParams }: { params: Prom
   const channelName = (id: string) => channels.find((c) => c.id === id)?.name ?? "deleted channel";
   return (
     <>
-      <PageHeader title="Giveaways" subtitle="Players press Enter; KOBAbot draws the winners when it ends and posts them. Staff can also use /admin giveaway in Discord." />
+      <PageHeader title="Giveaways" subtitle="Players press Enter; KOBAbot draws the winners when it ends and posts them. Staff can also use /server giveaway in Discord." />
       <Notice saved={q.saved} error={q.error} map={{ "1": "Done. KOBAbot posts or updates it in Discord within 15 seconds." }} />
       <form action={createGiveawayAction.bind(null, guildId)} className="card space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Start a giveaway</h2>

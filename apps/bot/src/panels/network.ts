@@ -2,7 +2,7 @@ import { ActionRowBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInpu
 import { UserError, exchangeNetwork, networkBalances, networksFor, voteOnInvite } from "@kobabot/core";
 import { PRIVATE, audit, button, cid, dashboardUrl, embed, formatAmount, linkButton } from "../ui";
 
-/** Partner networks: players exchange and see the shared balance (/me network); admins approve invites (/admin network). */
+/** Partner networks: players exchange and see the shared balance (/me network); admins approve invites (/server network). */
 
 type Repliable = ChatInputCommandInteraction | ButtonInteraction;
 

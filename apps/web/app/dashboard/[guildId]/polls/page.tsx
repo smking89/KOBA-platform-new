@@ -16,7 +16,7 @@ export default async function Polls({ params, searchParams }: { params: Promise<
   const tallies = await Promise.all(polls.map((p) => pollTally(p.id, p.choices.length)));
   return (
     <>
-      <PageHeader title="Polls" subtitle="A question with a button per choice. One vote each, and members can change it until the poll ends. Staff can also use /admin poll." />
+      <PageHeader title="Polls" subtitle="A question with a button per choice. One vote each, and members can change it until the poll ends. Staff can also use /server poll." />
       <Notice saved={q.saved} error={q.error} map={{ "1": "Done. KOBAbot posts or updates it in Discord within 15 seconds." }} />
       <form action={createPollAction.bind(null, guildId)} className="card space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">New poll</h2>

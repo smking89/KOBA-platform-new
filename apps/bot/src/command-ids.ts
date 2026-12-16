@@ -31,7 +31,7 @@ export function buildBio(): string {
     [3, `🎒 Bag: ${m("me bag")} • Daily: ${m("me daily")}`],
     [2, `👥 Team: ${m("team")} • ${m("lfg browse")}`],
     [0, `❓ All commands: ${m("commands")}`],
-    [2, `⚙️ Staff: ${m("staff panel")} • Admin: ${m("admin setup")}`],
+    [2, `⚙️ Staff: ${m("staff panel")} • Admin: ${m("server setup")}`],
     [0, "🌐 https://koba.games"],
   ];
   // Keep the most important lines first, adding the rest in priority order while they fit.

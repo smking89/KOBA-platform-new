@@ -19,7 +19,7 @@ export default async function Licenses({ searchParams }: { searchParams: Promise
     take: 100,
   });
   return (
-    <DevShell active="/apps" title="License keys" intro="Make KOBAbot Pro or Max keys. Server owners activate a key with /admin license in Discord; it then belongs to their Discord account.">
+    <DevShell active="/apps" title="License keys" intro="Make KOBAbot Pro or Max keys. Server owners activate a key with /server license in Discord; it then belongs to their Discord account.">
       {error ? <p role="alert" className="card mb-3 text-sm">{error}</p> : null}
       {saved ? <p className="card mb-3 text-sm">Saved.</p> : null}
       {made ? (

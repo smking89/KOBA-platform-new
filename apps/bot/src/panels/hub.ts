@@ -28,7 +28,7 @@ import { buildStaffPanel } from "./staff";
  * owner hub holds feature switches, feature roles and every dashboard page.
  */
 
-/** Dashboard pages the owner hub links to. Shared with /admin config. */
+/** Dashboard pages the owner hub links to. Shared with /server config. */
 export const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
   shops: { label: "Shops and products", path: "/shops" },
   currencies: { label: "Currencies and economy", path: "/currencies" },

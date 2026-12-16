@@ -3,7 +3,7 @@ import { BIO_LIMIT, allCommandIds, buildBio, commandId, setCommandIds } from "..
 import { PRIVATE } from "../ui";
 
 /**
- * /admin bio: the bot description with the raw </name:id> codes, ready to paste.
+ * /admin bio (KOBA developers only): the bot description with the raw </name:id> codes, ready to paste.
  * Sent as plain text in a code block (Discord shows code blocks as-is, so copying keeps the ids)
  * and as a .txt file. No rendered preview: copying a rendered mention loses its id.
  */

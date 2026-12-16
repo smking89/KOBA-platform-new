@@ -27,7 +27,7 @@ import {
 } from "@kobabot/core";
 import { PRIVATE, audit, button, cid, embed, linkButton } from "../ui";
 
-/** KOBAbot license keys (/admin license) and server partnerships (/admin partner). */
+/** KOBAbot license keys (/server license) and server partnerships (/server partner). */
 
 const PLAN = { pro: "Pro", max: "Max" } as Record<string, string>;
 const until = (d: Date | null) => (d ? `until <t:${Math.floor(d.getTime() / 1000)}:D>` : "lifetime");
@@ -51,7 +51,7 @@ export async function licenseCommand(i: ChatInputCommandInteraction) {
     requireOwner(i);
     const l = await activateLicense(key, i.user.id, i.guildId!);
     await audit(i.guildId!, i.user.id, "license.activate", l.key.slice(-4));
-    return void (await i.reply({ embeds: [embed().setDescription(`**KOBAbot ${PLAN[l.tier]}** is on for this server, ${until(l.expiresAt)}. The key is tied to your Discord account; move it any time with \`/admin license activate\` on another server you own.`)], ...PRIVATE }));
+    return void (await i.reply({ embeds: [embed().setDescription(`**KOBAbot ${PLAN[l.tier]}** is on for this server, ${until(l.expiresAt)}. The key is tied to your Discord account; move it any time with \`/server license activate\` on another server you own.`)], ...PRIVATE }));
   }
   if (action === "release") {
     const l = await releaseLicense(key, i.user.id);
@@ -96,7 +96,7 @@ export async function partnerCommand(i: ChatInputCommandInteraction) {
   });
   const active = rows.filter((r) => r.status === "accepted").slice(0, 5);
   await i.reply({
-    embeds: [embed().setTitle("Partnerships").setDescription(lines.join("\n").slice(0, 4000) || "No partnerships yet. Send one with `/admin partner action:Request`.")],
+    embeds: [embed().setTitle("Partnerships").setDescription(lines.join("\n").slice(0, 4000) || "No partnerships yet. Send one with `/server partner action:Request`.")],
     components: active.length ? [new ActionRowBuilder<ButtonBuilder>().addComponents(active.map((r) => button(cid("pt", "end", r.id), `End ${r.brand}`.slice(0, 80), "cross")))] : [],
     ...PRIVATE,
   });
@@ -126,7 +126,7 @@ export async function handlePartnerModal(i: ModalSubmitInteraction) {
   };
   const delivered = await deliver(i.client, p.toGuildId, "inbox", card);
   await audit(guild.id, i.user.id, "partner.request", p.toGuildId);
-  await i.reply({ embeds: [embed().setDescription(delivered ? "Request sent. You'll hear back here when they answer." : "Request saved, but I couldn't reach that server's staff. They'll see it with `/admin partner`.")], ...PRIVATE });
+  await i.reply({ embeds: [embed().setDescription(delivered ? "Request sent. You'll hear back here when they answer." : "Request saved, but I couldn't reach that server's staff. They'll see it with `/server partner`.")], ...PRIVATE });
 }
 
 /** Sends to a server's partnership inbox (or announce channel), falling back to a DM to its owner. */

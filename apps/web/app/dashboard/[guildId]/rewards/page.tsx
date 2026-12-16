@@ -62,7 +62,7 @@ export default async function Rewards({ params, searchParams }: { params: Promis
 
       <section className="card mt-4 space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Redeem codes</h2>
-        <p className="text-sm text-muted">Players type /me redeem CODE. Staff can also make codes with /admin voucher.</p>
+        <p className="text-sm text-muted">Players type /me redeem CODE. Staff can also make codes with /server voucher.</p>
         <form action={createVoucherAction.bind(null, guildId)} className="grid gap-4 sm:grid-cols-3">
           <Field label="Code" hint="Empty = random.">
             <input name="code" maxLength={24} className="field uppercase" />

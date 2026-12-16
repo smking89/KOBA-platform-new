@@ -15,7 +15,7 @@ export default async function Features({ params, searchParams }: { params: Promi
   const pickable = roles.filter((r) => r.id !== guildId);
   return (
     <>
-      <PageHeader title="Feature switches" subtitle="Turn a feature off for the whole server, or let only some roles use it. No roles picked means everyone. Staff always pass a role lock. The same switches are in Discord: /admin hub." />
+      <PageHeader title="Feature switches" subtitle="Turn a feature off for the whole server, or let only some roles use it. No roles picked means everyone. Staff always pass a role lock. The same switches are in Discord: /server hub." />
       {saved ? (
         <p className="card mb-3 flex items-center gap-2 border-koba-red text-sm">
           <Icon name="check" size={18} className="text-white" /> Saved.

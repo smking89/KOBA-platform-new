@@ -26,7 +26,7 @@ export default async function Partners({ params, searchParams }: { params: Promi
   );
   return (
     <>
-      <PageHeader title="Partnerships" subtitle="Team up with other servers that use KOBAbot. Send a request with /admin partner in Discord; requests to you arrive in your inbox channel." />
+      <PageHeader title="Partnerships" subtitle="Team up with other servers that use KOBAbot. Send a request with /server partner in Discord; requests to you arrive in your inbox channel." />
       <Notice saved={q.saved} error={q.error} map={{}} />
       <form action={savePartnersAction.bind(null, guildId)} className="card space-y-3">
         <Toggle name="open" label="Take partnership requests" defaultChecked={s.open} />
