@@ -59,3 +59,13 @@ describe("item pictures", () => {
     delete process.env.NEXT_PUBLIC_ITEM_IMAGE_BASE;
   });
 });
+
+describe("wearable items", () => {
+  it("has the backpacks and marks only things players wear as wearable", async () => {
+    const { isWearable } = await import("../src/items");
+    expect(getItem("largebackpack")?.name).toBe("Large Backpack");
+    expect(getItem("smallbackpack")).toBeDefined();
+    for (const s of ["largebackpack", "metal.facemask", "hazmatsuit", "hoodie", "roadsign.jacket", "nightvisiongoggles"]) expect(isWearable(s)).toBe(true);
+    for (const s of ["rifle.ak", "horse.saddle", "horse.armor.roadsign", "clothing.mod.armorinsert_metal", "made.up"]) expect(isWearable(s)).toBe(false);
+  });
+});
