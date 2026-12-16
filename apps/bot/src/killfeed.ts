@@ -2,6 +2,7 @@ import { ChannelType, type Client } from "discord.js";
 import { bountyChannel, onPlayerKill } from "./panels/rewards";
 import { eventsOnKill, passKillXp, removeNonPlayerStats } from "@kobabot/core";
 import { consoleDeps } from "./travel";
+import { killDistance } from "./positions";
 import { EmbedBuilder } from "discord.js";
 import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
@@ -32,6 +33,10 @@ export function startKillfeed(client: Client) {
     void (async () => {
       const server = await prisma.gameServer.findUnique({ where: { id: serverId }, select: { guildId: true } });
       if (!server) return;
+      // No distance in the line: work it out from both players' positions (never guessed when one is missing).
+      if (kill.distance == null && kill.killerKind === "player" && kill.victimKind === "player" && kill.killer.toLowerCase() !== kill.victim.toLowerCase()) {
+        kill.distance = await killDistance(serverId, kill.killer, kill.victim).catch(() => null);
+      }
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
       void eventsOnKill(serverId, kill, consoleDeps(serverId)).catch((err) => console.error("events kill:", err));
       const say = r.inGame ? inGameSay(r.inGame) : null;

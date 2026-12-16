@@ -157,7 +157,7 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
     }
 
     const event = await tx.killEvent.create({
-      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, distance: kill.distance, pve: kill.pve, stolen, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null, createdAt: now },
+      data: { guildId, serverId, killer: kill.killer, victim: kill.victim, weapon: kill.weapon, weaponRaw: kill.weaponRaw ?? null, killerKind: kill.killerKind ?? null, victimKind: kill.victimKind ?? null, raw: kill.raw?.slice(0, 300) ?? null, distance: kill.distance, pve: kill.pve, stolen, x: kill.pos?.x ?? null, z: kill.pos?.z ?? null, createdAt: now },
       select: { id: true, pve: true, stolen: true },
     });
 

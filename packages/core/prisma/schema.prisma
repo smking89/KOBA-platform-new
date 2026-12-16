@@ -670,8 +670,15 @@ model KillEvent {
   killer    String
   victim    String
   weapon    String?
+  /// The weapon id exactly as the console wrote it ("rifle.ak"), for weapon stats.
+  weaponRaw String?
   distance  Int?
   pve       Boolean
+  /// player | npc | entity | natural, for each side.
+  killerKind String?
+  victimKind String?
+  /// The console line it came from.
+  raw       String?
   stolen    Int      @default(0)
   /// Where the victim died, in world meters (x east, z north), when the server says.
   x         Float?
@@ -2218,11 +2225,30 @@ model EmoteBind {
   cooldownMin Int      @default(60)
   blockIn     String[] @default([])
   message     String?
+  /// Combo bind: only fires when this player sent the primer emote (e.g. "Out of ammo") within comboSec.
+  primer      String?
+  comboSec    Int      @default(15)
   createdAt   DateTime @default(now())
 
-  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  server     GameServer     @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  deliveries BindDelivery[]
 
   @@index([serverId, emote])
+}
+
+/// Every time a bind ran: requested -> accepted | failed | unconfirmed (the console said nothing either way).
+model BindDelivery {
+  id        String   @id @default(cuid())
+  serverId  String
+  bindId    String
+  gamertag  String
+  status    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  bind EmoteBind @relation(fields: [bindId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, createdAt])
 }
 
 /// When a player can next use home, a teleport point or a bind. Shown and reset on the Cooldowns tab.
@@ -2232,7 +2258,7 @@ model PlayerCooldown {
   /// lower-case gamertag, or "*" for a server-wide cooldown
   key      String
   gamertag String
-  /// home | tp:<pointId> | bind:<bindId>
+  /// home | tp:<pointId> | bind:<bindId> | primer:<emote> (open combo window)
   system   String
   until    DateTime
 

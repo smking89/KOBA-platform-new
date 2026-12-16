@@ -1,5 +1,6 @@
 import type { Client } from "discord.js";
-import { eventsOnEmote, handleEmote, skipNightVote, parsePrintPos, portalTick, prisma, parseQuickChat, printPosCommand, type Vec3 } from "@kobabot/core";
+import { eventsOnEmote, handleEmote, migrateEmoteIds, skipNightVote, portalTick, prisma, parseQuickChat } from "@kobabot/core";
+import { position, startPositions } from "./positions";
 import { onConsoleLine, sendCommand } from "./rcon/manager";
 
 /**
@@ -7,30 +8,8 @@ import { onConsoleLine, sendCommand } from "./rcon/manager";
  * The killfeed keeps a live console open to every enabled server, so the chat lines already arrive here.
  */
 
-// printpos may answer as the command's reply or as a plain console line a moment later: accept either.
-const waiting = new Map<string, (p: Vec3) => void>();
-
-async function position(serverId: string, player: string): Promise<Vec3 | null> {
-  const reply = await sendCommand(serverId, printPosCommand(player)).catch(() => "");
-  const direct = parsePrintPos(reply);
-  if (direct) return direct;
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      waiting.delete(serverId);
-      resolve(null);
-    }, 2500);
-    waiting.set(serverId, (p) => {
-      clearTimeout(timer);
-      waiting.delete(serverId);
-      resolve(p);
-    });
-  });
-}
-
 /** One emote at a time per player, so spamming can't run the same teleport twice. */
 const queues = new Map<string, Promise<unknown>>();
-// Positions are asked one at a time per server, so a stray console line can't answer the wrong player.
-const posQueues = new Map<string, Promise<unknown>>();
 function serial<T>(map: Map<string, Promise<unknown>>, key: string, fn: () => Promise<T>): Promise<T> {
   const next = (map.get(key) ?? Promise.resolve()).then(fn, fn);
   map.set(
@@ -46,7 +25,7 @@ function serial<T>(map: Map<string, Promise<unknown>>, key: string, fn: () => Pr
 export function consoleDeps(serverId: string) {
   return {
     send: (cmd: string) => sendCommand(serverId, cmd),
-    position: (player: string) => serial(posQueues, serverId, () => position(serverId, player)),
+    position: (player: string) => position(serverId, player),
     sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)),
   };
 }
@@ -64,7 +43,7 @@ async function portalsLoop(client: Client) {
       servers.map(({ serverId }) =>
         portalTick(serverId, {
           send: (cmd) => sendCommand(serverId, cmd),
-          position: (player) => serial(posQueues, serverId, () => position(serverId, player)),
+          position: (player) => position(serverId, player),
           hasRole: (guildId, discordId, roleId) => hasRole(client, guildId, discordId, roleId),
           sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         })
@@ -84,14 +63,13 @@ async function hasRole(client: Client, guildId: string, discordId: string, roleI
 }
 
 export function startTravel(client: Client) {
+  startPositions();
+  void migrateEmoteIds()
+    .then((n) => n && console.log(`[travel] moved ${n} settings to the real Quick Chat ids`))
+    .catch((e) => console.error("[travel] emote id migration failed", e));
   setInterval(() => void portalsLoop(client), PORTAL_TICK_MS);
   onConsoleLine((serverId, msg) => {
     const text = String(msg.Message ?? "");
-    const hit = waiting.get(serverId);
-    if (hit) {
-      const p = parsePrintPos(text);
-      if (p) hit(p);
-    }
     for (const line of text.split("\n")) {
       const chat = parseQuickChat(line);
       if (!chat) continue;
@@ -102,7 +80,7 @@ export function startTravel(client: Client) {
           ? ({ kind: "none" } as const)
           : handleEmote(serverId, chat, {
           send: (cmd) => sendCommand(serverId, cmd),
-          position: (player) => serial(posQueues, serverId, () => position(serverId, player)),
+          position: (player) => position(serverId, player),
           hasRole: (guildId, discordId, roleId) => hasRole(client, guildId, discordId, roleId),
           sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         }),

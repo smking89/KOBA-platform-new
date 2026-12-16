@@ -376,6 +376,19 @@ async function BindsTab({ guildId, serverId, roles, monuments, q, link }: { guil
             <Field label="Who gets this version" hint="Make one for everyone and one for a role on the same emote: players with the role get theirs.">
               <RoleSelect name="roleId" value={b?.roleId} roles={roles} none="Everyone" />
             </Field>
+            <Field label="Combo: only after" hint="Pick a first Quick Chat (e.g. Out of ammo). This bind then only fires when the same player sends it, then this emote, inside the window. A bind without a combo on the same emote is the direct kit.">
+              <Select name="primer" defaultValue={b?.primer ?? "none"} className="field">
+                <option value="none">No combo (direct)</option>
+                {EMOTES.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.group} · {e.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Combo window (seconds)" hint="3 to 60. Default 15.">
+              <input name="comboSec" type="number" inputMode="numeric" min={3} max={60} defaultValue={b?.comboSec ?? 15} className="field w-40" />
+            </Field>
           </div>
           {action === "kit" ? (
             <Field label="Kit name" hint="As it is on your server (kit list).">
@@ -447,7 +460,7 @@ async function BindsTab({ guildId, serverId, roles, monuments, q, link }: { guil
               <span className="min-w-0 flex-1 text-sm">
                 <span className="block font-semibold">{b.name}</span>
                 <span className="block text-xs text-muted">
-                  {emoteLabel(b.emote)} · {roleName(b.roleId)}
+                  {b.primer ? `${emoteLabel(b.primer)} + ` : ""}{emoteLabel(b.emote)} · {roleName(b.roleId)}
                   {b.enabled ? "" : " · off"}
                 </span>
               </span>

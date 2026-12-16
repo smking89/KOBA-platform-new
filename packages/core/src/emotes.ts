@@ -31,43 +31,59 @@ const phrase = (group: string, key: string, list: [string, string][]): Emote[] =
 
 /** Every quick-chat message a player can send, grouped as the game's quick-chat wheel groups them. */
 export const EMOTES: Emote[] = [
-  ...slots("Combat", "combat", ["We're under attack", "Retreat", "Move out", "Don't shoot", "Be careful", "They're better armed", "I'm out of ammo", "I'm hurt"]),
-  ...slots("Building", "building", ["Upgrade the walls", "We need beds", "I need building permission", "What's the door code?", "Can I have a key?", "We need a better door", "Upkeep is running low", "Which chest is free?"]),
+  ...slots("Combat", "combat", ["We're under attack!", "Retreat!", "Move out", "Don't shoot", "Be careful", "They're better armed", "Out of ammo", "I'm hurt"]),
+  ...slots("Building", "building", ["We need to upgrade the walls", "We need beds", "I need building permission", "What's the door code?", "Can I have a key?", "We need a better door", "Our upkeep is running low", "Which chest is free-game?"]),
   ...phrase("Activities", "activities", [
-    ["d11_Stone", "Going for stone"],
-    ["d11_Wood", "Going for wood"],
-    ["d11_Metal", "Going for metal"],
-    ["d11_Food", "Going for food"],
-    ["d11_Water", "Going for water"],
-    ["d11_Scrap", "Going for scrap"],
-    ["d11_Metal_Fragments", "Going for metal fragments"],
-    ["d11_Medicine", "Going for medicine"],
+    ["d11_Stone", "I'm going for Stone"],
+    ["d11_Wood", "I'm going for Wood"],
+    ["d11_Metal", "I'm going for Metal"],
+    ["d11_Food", "I'm going for Food"],
+    ["d11_Water", "I'm going for Water"],
+    ["d11_Scrap", "I'm going for Scrap"],
+    ["d11_Metal_Fragments", "I'm going for Metal Fragments"],
+    ["d11_Medicine", "I'm going for Medicine"],
   ]),
-  ...slots("Questions", "questions", ["Are you friendly?", "Can I build around here?", "Do you want to team up?", "Do you need anything?", "Could you help me?", "Want to trade?", "Who's there?", "Can I come in?"]),
+  ...slots("Questions", "questions", ["Are you friendly?", "Can I build around here?", "Do you want to team up?", "Do you need anything?", "Could you help me?", "Want to trade?", "Who's there?", "Can I enter?"]),
   ...slots("Responses", "responses", ["Yes", "No", "OK", "Thank you", "No problem", "Hello", "Goodbye", "I'm sorry"]),
-  ...slots("Orders", "orders", ["Follow me", "Go away", "Repair this", "Wait here", "Come in", "Let's go", "Here, take this", "Hurry up"]),
+  ...slots("Orders", "orders", ["Follow me", "Go away", "Repair this", "Wait here", "Come in", "Let's go!", "Here, take this...", "Hurry up!"]),
   ...slots("Location", "location", ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"]),
+  // Ids from koba's live kit strings file (d11, 2026-05-27).
   ...phrase("I need", "i_need", [
-    ["scrap", "I need scrap"],
-    ["lowgradefuel", "I need low grade fuel"],
-    ["d11_Food", "I need food"],
-    ["water", "I need water"],
-    ["wood", "I need wood"],
-    ["stones", "I need stone"],
-    ["metal.fragments", "I need metal fragments"],
-    ["metal.refined", "I need high quality metal"],
+    ["scrap", "I need Scrap"],
+    ["low_grade_fuel", "I need Low Grade Fuel"],
+    ["food", "I need Food"],
+    ["water", "I need Water"],
+    ["wood", "I need Wood"],
+    ["stones", "I need Stones"],
+    ["metal_fragments", "I need Metal Fragments"],
+    ["high_quality_metal", "I need High Quality Metal"],
   ]),
   ...phrase("I have", "i_have", [
-    ["scrap", "I have scrap"],
-    ["lowgradefuel", "I have low grade fuel"],
-    ["d11_Food", "I have food"],
-    ["water", "I have water"],
-    ["bow.hunting", "I have a hunting bow"],
-    ["pickaxe", "I have a pickaxe"],
-    ["hatchet", "I have a hatchet"],
-    ["metal.refined", "I have high quality metal"],
+    ["d11_Scrap", "I have Scrap"],
+    ["d11_Low_Grade_Fuel", "I have Low Grade Fuel"],
+    ["d11_Food", "I have Food"],
+    ["d11_Water", "I have Water"],
+    ["d11_Hunting_Bow", "I have Hunting Bow"],
+    ["d11_Pickaxe", "I have Pickaxe"],
+    ["d11_Hatchet", "I have Hatchet"],
+    ["d11_High_Quality_Metal", "I have High Quality Metal"],
   ]),
 ];
+
+/** Ids KOBA used before koba's kit strings file: saved settings are moved to the real ids. */
+export const OLD_EMOTE_IDS: Record<string, string> = {
+  "d11_quick_chat_i_need_phrase_format lowgradefuel": "d11_quick_chat_i_need_phrase_format low_grade_fuel",
+  "d11_quick_chat_i_need_phrase_format d11_Food": "d11_quick_chat_i_need_phrase_format food",
+  "d11_quick_chat_i_need_phrase_format metal.fragments": "d11_quick_chat_i_need_phrase_format metal_fragments",
+  "d11_quick_chat_i_need_phrase_format metal.refined": "d11_quick_chat_i_need_phrase_format high_quality_metal",
+  "d11_quick_chat_i_have_phrase_format scrap": "d11_quick_chat_i_have_phrase_format d11_Scrap",
+  "d11_quick_chat_i_have_phrase_format lowgradefuel": "d11_quick_chat_i_have_phrase_format d11_Low_Grade_Fuel",
+  "d11_quick_chat_i_have_phrase_format water": "d11_quick_chat_i_have_phrase_format d11_Water",
+  "d11_quick_chat_i_have_phrase_format bow.hunting": "d11_quick_chat_i_have_phrase_format d11_Hunting_Bow",
+  "d11_quick_chat_i_have_phrase_format pickaxe": "d11_quick_chat_i_have_phrase_format d11_Pickaxe",
+  "d11_quick_chat_i_have_phrase_format hatchet": "d11_quick_chat_i_have_phrase_format d11_Hatchet",
+  "d11_quick_chat_i_have_phrase_format metal.refined": "d11_quick_chat_i_have_phrase_format d11_High_Quality_Metal",
+};
 
 const BY_ID = new Map(EMOTES.map((e) => [e.id, e]));
 export const isEmote = (id: string) => BY_ID.has(id);
@@ -107,10 +123,21 @@ const clean = (s: string) => `"${s.replace(/["\\\r\n]/g, "")}"`;
 const n = (v: number) => String(Math.round(v * 100) / 100);
 
 /** printpos "Bob" → the console answers with Bob's position, e.g. "(1023.51, 14.20, -332.07)". */
-export const printPosCommand = (player: string) => `printpos ${clean(player)}`;
+/**
+ * Asks where a player stands. koba found server.printpos on RCE; plain printpos is the fallback.
+ * Both unverified through G-Portal / Nitrado WebRCON until tested on the beta server.
+ */
+export const PRINTPOS_VERBS = ["server.printpos", "printpos"] as const;
+export const printPosCommand = (player: string, verb: string = PRINTPOS_VERBS[0]) => `${verb} ${clean(player)}`;
 
 /** Reads the first "(x, y, z)" in a console reply. */
 export function parsePrintPos(text: string): Vec3 | null {
+  // "X=100 Y=20 Z=100" or "x: 100, y: 20, z: 100"
+  const named = /\bx\s*[=:]\s*(-?\d+(?:\.\d+)?)[\s,]+y\s*[=:]\s*(-?\d+(?:\.\d+)?)[\s,]+z\s*[=:]\s*(-?\d+(?:\.\d+)?)/i.exec(text);
+  if (named) {
+    const [x, y, z] = [Number(named[1]), Number(named[2]), Number(named[3])];
+    if ([x, y, z].every(Number.isFinite)) return { x, y, z };
+  }
   const m = /\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/.exec(text);
   if (!m) return null;
   const [x, y, z] = [Number(m[1]), Number(m[2]), Number(m[3])];
