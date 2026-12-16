@@ -25,6 +25,7 @@ import { networkCommand } from "./panels/network";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
 import { CONFIG_PAGES, ownerHubView, playerHubCommand } from "./panels/hub";
+import { buildVerifyPanel, invitesView } from "./onboarding";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
 /**
@@ -63,7 +64,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("redeem").setDescription("Use a redeem code").addStringOption((o) => o.setName("code").setDescription("The code").setRequired(true).setMaxLength(24)))
     .addSubcommand((s) => s.setName("pass").setDescription("Your battle pass: tier, XP and rewards to claim"))
     .addSubcommand((s) => s.setName("badges").setDescription("Badges you've earned"))
-    .addSubcommand((s) => s.setName("network").setDescription("Your partner network balance and exchange")),
+    .addSubcommand((s) => s.setName("network").setDescription("Your partner network balance and exchange"))
+    .addSubcommand((s) => s.setName("invites").setDescription("Who you invited, who invited you, and the top inviters")),
   new SlashCommandBuilder()
     .setName("shop")
     .setDescription("Shops and the marketplace")
@@ -261,7 +263,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("roles").setDescription("A self-assign role menu").addStringOption((o) => o.setName("menu").setDescription("Which menu").setRequired(true).setAutocomplete(true)))
     .addSubcommand((s) => s.setName("staff").setDescription("The staff panel (give, refund, kick, ban)"))
     .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard"))
-    .addSubcommand((s) => s.setName("hub").setDescription("The owner hub (only Manage Server can use it)")),
+    .addSubcommand((s) => s.setName("hub").setDescription("The owner hub (only Manage Server can use it)"))
+    .addSubcommand((s) => s.setName("verify").setDescription("The captcha verify panel for new members")),
   new SlashCommandBuilder()
     .setName("nuke")
     .setDescription("Server owner only: wipe every channel and role, or rebuild from the backup")
@@ -351,6 +354,8 @@ async function meCommand(i: ChatInputCommandInteraction) {
       return void (await i.reply({ ...(await orpView(guildId, i.user.id)), ...PRIVATE }));
     case "redeem":
       return void (await redeemCommand(i));
+    case "invites":
+      return void (await i.reply({ ...(await invitesView(guildId, i.user.id)), ...PRIVATE }));
     case "network":
       return void (await networkCommand(i, "player"));
     case "pass":
@@ -465,6 +470,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (sub === "tickets") await i.channel.send(buildTicketPanel());
   else if (sub === "setup") await i.channel.send(await buildSetupPanel(guildId));
   else if (sub === "hub") await i.channel.send(ownerHubView());
+  else if (sub === "verify") await i.channel.send(buildVerifyPanel(i.guild!.name));
   else if (sub === "roles") await postRoleMenu(i);
   else if (sub === "bounties") await i.channel.send(await buildBountyBoard(guildId));
   else {

@@ -32,12 +32,32 @@ import { handlePartnerButton, handlePartnerModal, startBusinessLoop } from "./pa
 import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
+import { handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
 if (!token || !clientId) throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_ID in .env");
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+/**
+ * Welcome/leave messages, auto roles, captcha kicks and time roles need the Server Members
+ * intent, which is switched on in the Discord Developer Portal (Bot → Privileged Gateway
+ * Intents). Asking for it when it's off stops the bot from logging in, so check first.
+ */
+async function membersIntentOn(): Promise<boolean> {
+  try {
+    const res = await fetch("https://discord.com/api/v10/applications/@me", { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return false;
+    const flags = Number(((await res.json()) as { flags?: number }).flags ?? 0);
+    return (flags & ((1 << 14) | (1 << 15))) !== 0; // GATEWAY_GUILD_MEMBERS or _LIMITED
+  } catch {
+    return false;
+  }
+}
+const membersIntent = await membersIntentOn();
+if (!membersIntent) console.warn("[onboarding] Server Members intent is off in the Discord Developer Portal: welcome, leave, auto roles, captcha kicks and time roles are paused until it's on.");
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites, ...(membersIntent ? [GatewayIntentBits.GuildMembers] : [])],
+});
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`KOBAbot online as ${c.user.tag} in ${c.guilds.cache.size} servers`);
@@ -61,6 +81,7 @@ client.once(Events.ClientReady, async (c) => {
   startCommunityLoop(c);
   startRewardsLoop(c);
   startBusinessLoop(c);
+  startOnboarding(c, membersIntent);
 });
 
 // Staff clock-in counts a Discord voice channel as being present.
@@ -143,6 +164,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "pt") return handlePartnerButton(i, parts);
     if (parts[0] === "nw") return handleNetworkButton(i, parts);
     if (parts[0] === "hub") return handleHubButton(i, parts);
+    if (parts[0] === "vf") return handleVerifyButton(i, parts);
   }
   if (i.isRoleSelectMenu() && parts[0] === "hub") return handleHubRoleSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
@@ -170,6 +192,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "bt") return handleBountyModal(i);
     if (parts[0] === "pt") return handlePartnerModal(i);
     if (parts[0] === "nw") return handleNetworkModal(i, parts);
+    if (parts[0] === "vf") return handleVerifyModal(i);
   }
 });
 

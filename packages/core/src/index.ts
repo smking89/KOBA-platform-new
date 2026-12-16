@@ -76,3 +76,4 @@ export * from "./node-shapes";
 export * from "./builders";
 export * from "./portals";
 export * from "./events";
+export * from "./onboarding";

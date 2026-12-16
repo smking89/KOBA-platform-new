@@ -1,6 +1,6 @@
 # One image for the bot and the web app. Build: docker compose -f deploy/compose.yml build
 FROM node:22-bookworm-slim AS base
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
  && corepack enable
 WORKDIR /app
 

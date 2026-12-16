@@ -21,6 +21,7 @@ import { handlePassButton } from "./pass";
 import { handleBountyButton } from "./rewards";
 import { buildSetupPanel } from "./setup";
 import { buildStaffPanel } from "./staff";
+import { buildVerifyPanel } from "../onboarding";
 
 /**
  * Role hubs. One dropdown per role opens every panel that role can use, so nobody has to
@@ -51,6 +52,7 @@ export const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
   templates: { label: "Server templates", path: "/templates" },
   backup: { label: "Backup and restore", path: "/backup" },
   sales: { label: "Shop sales", path: "/purchases" },
+  onboarding: { label: "Onboarding and welcome", path: "/onboarding" },
   features: { label: "Feature switches", path: "/features" },
   settings: { label: "Settings", path: "/settings" },
 };
@@ -138,7 +140,7 @@ const OWNER_DESTINATIONS: Destination[] = [
   { id: "setup", label: "Setup wizard", icon: "setup", description: "What's done and what's next." },
   { id: "post", label: "Post panels", icon: "post", description: "Post the player, staff and support panels here." },
   ...Object.entries(CONFIG_PAGES)
-    .filter(([k]) => k !== "features")
+    .filter(([k]) => k !== "features" && k !== "sales")
     .map(([k, p]) => ({ id: `dash:${k}`, label: p.label, icon: "dashboard" as IconName, description: "Open on the dashboard." })),
 ];
 
@@ -173,6 +175,7 @@ async function ownerGo(i: StringSelectMenuInteraction, dest: string) {
           button(cid("hub", "post", "player"), "Player panel", "player", ButtonStyle.Danger),
           button(cid("hub", "post", "staff"), "Staff panel", "staff"),
           button(cid("hub", "post", "owner"), "Owner hub", "setup"),
+          button(cid("hub", "post", "verify"), "Verify (captcha)", "check"),
         ),
       ],
       ...PRIVATE,
@@ -281,6 +284,7 @@ export async function handleHubButton(i: ButtonInteraction, parts: string[]) {
       if (parts[2] === "player") await i.channel.send(buildPlayerPanel(i.guild!.name));
       else if (parts[2] === "staff") await i.channel.send(buildStaffPanel());
       else if (parts[2] === "owner") await i.channel.send(ownerHubView());
+      else if (parts[2] === "verify") await i.channel.send(buildVerifyPanel(i.guild!.name));
       else return;
       await i.reply({ embeds: [embed().setDescription(`${iconText("check")}Panel posted.`)], ...PRIVATE });
     }
