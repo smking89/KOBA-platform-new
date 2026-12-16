@@ -2630,7 +2630,7 @@ model OnboardingSettings {
   cardGreeting     String   @default("Welcome to {server}")
   cardShowInviter  Boolean  @default(true)
   welcomeDm        Boolean  @default(false)
-  dmMessage        String   @default("Welcome to {server}! Link your gamertag with /me link to start earning.")
+  dmMessage        String   @default("Welcome to {server}! Link your gamertag with /link to start earning.")
   leaveOn          Boolean  @default(false)
   leaveChannelId   String?
   leaveMessage     String   @default("**{username}** left {server}. We're now {memberCount}.")

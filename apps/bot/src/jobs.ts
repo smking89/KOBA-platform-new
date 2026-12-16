@@ -15,6 +15,7 @@ import {
   purgeWebhookLog,
   payOutOrder,
   parseLayout,
+  parseTimeRoles,
   prisma,
   rankTick,
   recheckVerifiedAccountsIfDue,
@@ -77,6 +78,14 @@ async function runJob(client: Client<true>, job: GuildJob) {
     if (job.type === "APPLY_TEMPLATE") {
       const layout = await templateLayout(job.guildId, payload);
       const report = await applyLayout(guild, layout, { postPanels: payload.postPanels !== false });
+      if (Array.isArray(payload.modules)) {
+        try {
+          const filled = await fillOnboardingDefaults(guild);
+          if (filled.length) report.created.push(`Onboarding: ${filled.join(", ")}`);
+        } catch (e) {
+          report.failed.push(`Onboarding defaults: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}`);
+        }
+      }
       await finishJob(job.id, true, { ...report });
       return;
     }
@@ -120,6 +129,46 @@ async function templateLayout(guildId: string, payload: Record<string, unknown>)
     return parseLayout(t.layout);
   }
   throw new Error("No template given");
+}
+
+/**
+ * After a module build, points onboarding at the template's #welcome channel, Verified role and
+ * Regular (7 days) and Veteran (30 days) time roles. Only fills settings that are still blank,
+ * so it never overwrites what the owner chose.
+ */
+async function fillOnboardingDefaults(guild: Guild): Promise<string[]> {
+  const { roleId, channelId } = await idMaps(guild);
+  const s = await prisma.onboardingSettings.findUnique({ where: { guildId: guild.id } });
+  const data: { welcomeChannelId?: string; welcomeOn?: boolean; verifiedRoleId?: string; verifyOn?: boolean; timeRoles?: { roleId: string; minutes: number }[] } = {};
+  const filled: string[] = [];
+  const welcome = channelId("welcome");
+  if (welcome && !s?.welcomeChannelId) {
+    data.welcomeChannelId = welcome;
+    if (!s?.welcomeOn) data.welcomeOn = true;
+    filled.push("welcome messages in #welcome");
+  }
+  const verified = roleId("Verified");
+  if (verified && !s?.verifiedRoleId) {
+    data.verifiedRoleId = verified;
+    if (!s?.verifyOn) data.verifyOn = true;
+    filled.push("Verify button gives Verified");
+  }
+  const regular = roleId("Regular");
+  const veteran = roleId("Veteran");
+  if (regular && veteran && !parseTimeRoles(s?.timeRoles).length) {
+    data.timeRoles = [
+      { roleId: regular, minutes: 7 * 24 * 60 },
+      { roleId: veteran, minutes: 30 * 24 * 60 },
+    ];
+    filled.push("Regular after 7 days, Veteran after 30");
+  }
+  if (!filled.length) return [];
+  await prisma.onboardingSettings.upsert({
+    where: { guildId: guild.id },
+    create: { guildId: guild.id, ...data },
+    update: data,
+  });
+  return filled;
 }
 
 /** Name → id lookups for restoring config, after any layout was applied. */

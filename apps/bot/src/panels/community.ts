@@ -233,7 +233,7 @@ export async function handleRoleMenuButton(i: ButtonInteraction, parts: string[]
   }
 }
 
-/** /post roles: posts a role menu here. */
+/** /server post panel:roles: posts a role menu here. */
 export async function postRoleMenu(i: ChatInputCommandInteraction) {
   const value = i.options.getString("menu", true);
   const menu = (await prisma.roleMenu.findFirst({ where: { guildId: i.guildId!, id: value } })) ?? (await prisma.roleMenu.findFirst({ where: { guildId: i.guildId!, name: { equals: value, mode: "insensitive" } } }));

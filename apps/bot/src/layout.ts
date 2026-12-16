@@ -13,6 +13,10 @@ import { buildShopPanel } from "./panels/shop";
 import { buildStaffPanel } from "./panels/staff";
 import { buildSetupPanel } from "./panels/setup";
 import { buildGamesPanel } from "./panels/games";
+import { buildLfgPanel } from "./panels/lfg";
+import { buildTicketPanel } from "./panels/tickets";
+import { ownerHubView } from "./panels/hub";
+import { buildVerifyPanel } from "./onboarding";
 
 export interface ApplyReport {
   created: string[];
@@ -90,6 +94,11 @@ export async function applyLayout(guild: Guild, layout: Layout, opts: { postPane
   };
 
   const newPanels: { channelId: string; kind: PanelKind }[] = [];
+  // A channel name used once in the layout also counts as there when it sits in another category
+  // (for example #rules moved from Welcome to Start here), so rebuilding never makes a second one.
+  const voiceKind = (voice: boolean, name: string) => `${voice ? "v" : "t"}:${name.toLowerCase()}`;
+  const nameCount = new Map<string, number>();
+  for (const c of layout.categories) for (const ch of c.channels) nameCount.set(voiceKind(ch.type === "voice", ch.name), (nameCount.get(voiceKind(ch.type === "voice", ch.name)) ?? 0) + 1);
   for (const cat of layout.categories) {
     let category = guild.channels.cache.find((c): c is CategoryChannel => c.type === ChannelType.GuildCategory && same(c.name, cat.name));
     if (category) report.skipped.push(`Category ${cat.name}`);
@@ -104,7 +113,12 @@ export async function applyLayout(guild: Guild, layout: Layout, opts: { postPane
     }
     for (const ch of cat.channels) {
       const type = guild.features.includes("COMMUNITY") || ch.type !== "announcement" ? TYPES[ch.type] : ChannelType.GuildText;
-      const existing = guild.channels.cache.find((c: GuildBasedChannel) => c.parentId === category!.id && same(c.name, ch.name));
+      const isVoice = ch.type === "voice";
+      const existing =
+        guild.channels.cache.find((c: GuildBasedChannel) => c.parentId === category!.id && same(c.name, ch.name)) ??
+        (nameCount.get(voiceKind(isVoice, ch.name)) === 1
+          ? guild.channels.cache.find((c: GuildBasedChannel) => c.type !== ChannelType.GuildCategory && (c.type === ChannelType.GuildVoice) === isVoice && same(c.name, ch.name))
+          : undefined);
       if (existing) {
         report.skipped.push(`Channel ${ch.name}`);
         continue;
@@ -170,7 +184,22 @@ export async function postPanel(guild: Guild, channelId: string, kind: PanelKind
     }
     return posted;
   }
-  // LFG panels arrive with the LFG feature.
+  if (kind === "lfg") {
+    await channel.send(buildLfgPanel());
+    return [`LFG panel in #${channel.name}`];
+  }
+  if (kind === "tickets") {
+    await channel.send(buildTicketPanel());
+    return [`Support ticket panel in #${channel.name}`];
+  }
+  if (kind === "verify") {
+    await channel.send(buildVerifyPanel(guild.name));
+    return [`Verify panel in #${channel.name}`];
+  }
+  if (kind === "owner") {
+    await channel.send(ownerHubView());
+    return [`Owner panel in #${channel.name}`];
+  }
   return [];
 }
 

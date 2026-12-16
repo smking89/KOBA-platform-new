@@ -16,12 +16,31 @@ describe("server modules", () => {
   it("always keeps Core and Staff", () => {
     expect(normaliseModules(["games"])).toEqual(["core", "games", "staff"]);
   });
-  it("merges the Staff category and puts it last", () => {
+  it("merges the Staff category and puts Staff then Owner last", () => {
     const l = composeLayout(["support", "economy"]);
-    const staff = l.categories.at(-1)!;
-    expect(staff.name).toBe("Staff");
-    expect(staff.channels!.map((c) => c.name)).toEqual(["ticket-logs", "shop-logs", "staff-chat", "staff-panel", "bot-logs", "Staff"]);
+    expect(l.categories.slice(-2).map((c) => c.name)).toEqual(["Staff", "Owner"]);
+    const staff = l.categories.at(-2)!;
+    expect(staff.channels!.map((c) => c.name)).toEqual(["staff-panel", "ticket-logs", "Support", "shop-logs", "staff-chat", "staff-log", "Staff"]);
     expect(staff.overwrites!.find((o) => o.role === "Banker")).toBeTruthy();
+    const owner = l.categories.at(-1)!;
+    expect(owner.channels!.map((c) => c.name)).toEqual(["owner-panel", "bot-logs"]);
+    expect(owner.overwrites!.find((o) => o.role === "Moderator")).toBeFalsy();
+  });
+  it("puts every player panel in Play", () => {
+    const l = composeLayout(["support", "economy", "games", "community"]);
+    expect(l.categories.slice(0, 3).map((c) => c.name)).toEqual(["Start here", "Play", "Chat"]);
+    expect(l.categories[0]!.channels!.map((c) => c.name)).toEqual(["rules", "announcements", "verify", "welcome", "link-gamertag", "wipe-info", "server-status"]);
+    expect(l.categories[1]!.channels!.map((c) => [c.name, c.panel])).toEqual([
+      ["player-panel", "player"],
+      ["support", "tickets"],
+      ["shop", "shops"],
+      ["games", "games"],
+      ["lfg", "lfg"],
+    ]);
+    for (const r of ["Verified", "Linked", "Regular", "Veteran"]) expect(l.roles.some((x) => x.name === r)).toBe(true);
+  });
+  it("has the four presets plus KOBA HQ", () => {
+    expect(MODULE_SETS.map((s) => s.id)).toEqual(["starter", "pvp", "network", "creator", "koba-hq"]);
   });
   it("recolours roles", () => {
     const l = composeLayout([], { Owner: "#123456", Admin: "bad" });
@@ -31,8 +50,8 @@ describe("server modules", () => {
   });
   it("removal only takes the module's own channels", () => {
     const r = moduleRemoval(["support", "economy"], "support");
-    expect(r.categories).toEqual(["Support"]);
-    expect(r.channels.map((c) => c.name)).toContain("ticket-logs");
+    expect(r.categories).toEqual([]);
+    expect(r.channels.map((c) => c.name)).toEqual(expect.arrayContaining(["support", "help-desk", "ticket-logs", "Support"]));
     expect(r.channels.map((c) => c.name)).not.toContain("staff-chat");
     expect(moduleRemoval(["support"], "core")).toEqual({ channels: [], categories: [] });
   });
