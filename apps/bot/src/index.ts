@@ -34,7 +34,7 @@ import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
 import { handleMenuButton, handleMenuModal, handleMenuSelect, handleMenuUserSelect } from "./panels/menu-actions";
-import { handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
+import { handlePlatformSelect, handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -197,6 +197,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "tk") return handleTicketSelect(i);
     if (parts[0] === "hub") return handleHubSelect(i, parts);
     if (parts[0] === "mn") return handleMenuSelect(i, parts);
+    if (parts[0] === "vf" && parts[1] === "plat") return handlePlatformSelect(i);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);

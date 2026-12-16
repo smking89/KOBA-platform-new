@@ -56,6 +56,9 @@ export const SERVER_MODULES: ServerModule[] = [
         { name: "Regular", color: "#60A5FA" },
         { name: "Linked", color: "#4ADE80" },
         { name: "Verified", color: "#E5E5E5" },
+        { name: "Xbox", color: "#22C55E" },
+        { name: "PlayStation", color: "#3B82F6" },
+        { name: "Steam", color: "#94A3B8" },
         { name: "Member", color: "#A3A3A3" },
       ],
       categories: [
@@ -64,7 +67,7 @@ export const SERVER_MODULES: ServerModule[] = [
           channels: [
             { name: "rules", overwrites: readOnly("Owner", "Admin") },
             { name: "announcements", type: "announcement", overwrites: readOnly("Owner", "Admin") },
-            { name: "verify", topic: "Press Verify and type the code to get in", panel: "verify", overwrites: readOnly() },
+            { name: "verify", topic: "Press Verify, type the code, then pick where you play", panel: "verify", overwrites: readOnly() },
             { name: "welcome", overwrites: readOnly() },
             { name: "link-gamertag", topic: "Type /link and your gamertag to start earning", overwrites: readOnly() },
             { name: "wipe-info", overwrites: readOnly("Owner", "Admin") },

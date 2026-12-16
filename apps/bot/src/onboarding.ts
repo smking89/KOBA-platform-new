@@ -5,6 +5,7 @@ import {
   ChannelType,
   Events,
   ModalBuilder,
+  StringSelectMenuBuilder,
   TextInputBuilder,
   TextInputStyle,
   type ButtonBuilder,
@@ -13,6 +14,7 @@ import {
   type Guild,
   type GuildMember,
   type ModalSubmitInteraction,
+  type StringSelectMenuInteraction,
   type PartialGuildMember,
   type VoiceState,
 } from "discord.js";
@@ -23,6 +25,8 @@ import {
   inviteCount,
   inviteStats,
   parseTimeRoles,
+  platformRoles,
+  PLATFORMS,
   prisma,
   recordInviteJoin,
   recordInviteLeave,
@@ -252,6 +256,47 @@ export function buildVerifyPanel(guildName: string) {
   };
 }
 
+// ───────────── Where do you play? ─────────────
+
+function platformRow(picked: string[] = []) {
+  return new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(cid("vf", "plat"))
+      .setPlaceholder("Where do you play? Pick all that apply")
+      .setMinValues(0)
+      .setMaxValues(PLATFORMS.length)
+      .addOptions(PLATFORMS.map((p) => ({ label: p.label, value: p.id, default: picked.includes(p.id) }))),
+  );
+}
+
+/** The "Where do you play?" question. Members pick one or more and get each answer's role. */
+export function buildPlatformPanel() {
+  return {
+    embeds: [embed().setTitle(`${iconText("games")}Where do you play?`).setDescription("Pick every platform you play on to get its role. Pick again any time to change it.")],
+    components: [platformRow()],
+  };
+}
+
+export async function handlePlatformSelect(i: StringSelectMenuInteraction) {
+  try {
+    const s = await getOnboarding(i.guildId!);
+    const roles = platformRoles(s);
+    if (!s.platformOn || !roles.length) return void (await i.reply({ embeds: [embed().setDescription("Platform roles aren't set up on this server.")], ...PRIVATE }));
+    const member = await i.guild!.members.fetch(i.user.id);
+    const add = roles.filter((r) => i.values.includes(r.id) && !member.roles.cache.has(r.roleId)).map((r) => r.roleId);
+    const remove = roles.filter((r) => !i.values.includes(r.id) && member.roles.cache.has(r.roleId)).map((r) => r.roleId);
+    if (add.length) await member.roles.add(add, "KOBAbot: where do you play");
+    if (remove.length) await member.roles.remove(remove, "KOBAbot: where do you play");
+    const now = roles.filter((r) => i.values.includes(r.id)).map((r) => r.label);
+    const text = now.length ? `${iconText("check")}You play on **${now.join(", ")}**.` : "No platform roles now.";
+    const fromPanel = !i.message.flags.has("Ephemeral");
+    if (fromPanel) await i.reply({ embeds: [embed().setDescription(text)], ...PRIVATE });
+    else await i.update({ embeds: [embed().setDescription(text)], components: [platformRow(i.values)] });
+  } catch (err) {
+    await replyError(i, err);
+  }
+}
+
 async function challengeReply(guildId: string, memberId: string, note = "") {
   const code = await startChallenge(guildId, memberId);
   const png = await renderCaptcha(code);
@@ -294,7 +339,12 @@ export async function handleVerifyModal(i: ModalSubmitInteraction) {
     if (r.ok) {
       const member = await i.guild!.members.fetch(i.user.id);
       await member.roles.add(s.verifiedRoleId, "KOBAbot captcha passed");
-      return void (await i.reply({ embeds: [embed().setDescription(`${iconText("check")}Verified. Welcome to **${i.guild!.name}**!`)], ...PRIVATE }));
+      const ask = s.platformOn && platformRoles(s).length > 0;
+      return void (await i.reply({
+        embeds: [embed().setDescription(`${iconText("check")}Verified. Welcome to **${i.guild!.name}**!${ask ? "\n\nOne more thing: **where do you play?**" : ""}`)],
+        components: ask ? [platformRow()] : [],
+        ...PRIVATE,
+      }));
     }
     if (r.triesLeft > 0) {
       return void (await i.reply({ ...(await challengeReply(i.guildId!, i.user.id, `${iconText("cross")}Wrong code. ${r.triesLeft} ${r.triesLeft === 1 ? "try" : "tries"} left.\n\n`)), ...PRIVATE }));
