@@ -124,6 +124,8 @@ model GameServer {
   portals    Portal[]
   gameEvents GameEvent[]
   eventRuns  EventRun[]
+  automations Automation[]
+  skipNight  SkipNight?
   rides      RideVehicle[]
 
   @@index([guildId])
@@ -671,8 +673,15 @@ model KillEvent {
   killer    String
   victim    String
   weapon    String?
+  /// The weapon id exactly as the console wrote it ("rifle.ak"), for weapon stats.
+  weaponRaw String?
   distance  Int?
   pve       Boolean
+  /// player | npc | entity | natural, for each side.
+  killerKind String?
+  victimKind String?
+  /// The console line it came from.
+  raw       String?
   stolen    Int      @default(0)
   /// Where the victim died, in world meters (x east, z north), when the server says.
   x         Float?
@@ -2219,11 +2228,30 @@ model EmoteBind {
   cooldownMin Int      @default(60)
   blockIn     String[] @default([])
   message     String?
+  /// Combo bind: only fires when this player sent the primer emote (e.g. "Out of ammo") within comboSec.
+  primer      String?
+  comboSec    Int      @default(15)
   createdAt   DateTime @default(now())
 
-  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  server     GameServer     @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  deliveries BindDelivery[]
 
   @@index([serverId, emote])
+}
+
+/// Every time a bind ran: requested -> accepted | failed | unconfirmed (the console said nothing either way).
+model BindDelivery {
+  id        String   @id @default(cuid())
+  serverId  String
+  bindId    String
+  gamertag  String
+  status    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  bind EmoteBind @relation(fields: [bindId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, createdAt])
 }
 
 /// When a player can next use home, a teleport point or a bind. Shown and reset on the Cooldowns tab.
@@ -2233,7 +2261,7 @@ model PlayerCooldown {
   /// lower-case gamertag, or "*" for a server-wide cooldown
   key      String
   gamertag String
-  /// home | tp:<pointId> | bind:<bindId>
+  /// home | tp:<pointId> | bind:<bindId> | primer:<emote> (open combo window)
   system   String
   until    DateTime
 
@@ -2585,4 +2613,55 @@ model EventPlayer {
   run EventRun @relation(fields: [runId], references: [id], onDelete: Cascade)
 
   @@unique([runId, key])
+}
+
+/// A list of steps KOBA runs on a server: console commands, waits, in-game messages, kits for everyone or a
+/// random player. Started by a schedule, every N minutes, after a wipe, or by hand.
+model Automation {
+  id           String    @id @default(cuid())
+  serverId     String
+  name         String
+  enabled      Boolean   @default(true)
+  /// [{ kind: "command", text } | { kind: "wait", seconds } | { kind: "say", text } | { kind: "kitAll", kit } | { kind: "kitRandom", kit, count }]
+  steps        Json      @default("[]")
+  /// schedule | interval | wipe | manual
+  trigger      String    @default("manual")
+  days         Int[]     @default([])
+  times        String[]  @default([])
+  timeZone     String    @default("UTC")
+  everyMinutes Int       @default(60)
+  /// After a wipe: minutes to wait before running.
+  wipeDelayMin Int       @default(5)
+  /// Skip the run when fewer players are online.
+  minPlayers   Int       @default(0)
+  lastRunAt    DateTime?
+  /// Set while it runs, so two bot ticks don't run it twice.
+  runningSince DateTime?
+  /// "Run now" on the dashboard: the bot runs it at its next check, whatever the trigger.
+  runRequested Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+}
+
+/// Skip Night: players vote with an emote; enough votes and KOBA sets the time to morning.
+model SkipNight {
+  id          String    @id @default(cuid())
+  serverId    String    @unique
+  enabled     Boolean   @default(false)
+  emote       String    @default("d11_quick_chat_responses_slot_0")
+  /// Share of online players who must vote, in percent.
+  percent     Int       @default(50)
+  minVotes    Int       @default(2)
+  /// A vote stays open this long after the first emote.
+  windowSec   Int       @default(60)
+  /// What KOBA runs when the vote passes.
+  command     String    @default("env.time 8")
+  cooldownMin Int       @default(20)
+  lastSkipAt  DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
 }

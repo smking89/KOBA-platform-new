@@ -9,27 +9,28 @@ import { lengthCheck, stripTags } from "./rich-text";
  * All go out with global.say, so styled text (colour tags) works in every one.
  */
 
-const JOIN_PATTERNS = [/^(.+?)\s+joined the (?:server|game)\b/i, /^(.+?)\s+has joined\b/i, /^Client connected:\s*(.+)$/i];
+// "[Connection] Bob [123] joined from IP …": the IP is never read or kept.
+const JOIN_PATTERNS = [/^\[connection\]\s*(.+?)\s+(?:joined|connected)\b/i, /^(.+?)\s+joined the (?:server|game)\b/i, /^(.+?)\s+has joined\b/i, /^Client connected:\s*(.+)$/i];
 
 /** "Bob joined the server" → "Bob". Console line shapes from the old KOBAbot; check on a live server. */
 export function parseJoinLine(raw: string): string | null {
   const line = raw.replaceAll("\u0000", "").trim();
   if (line.length > 200) return null;
   for (const re of JOIN_PATTERNS) {
-    const name = re.exec(line)?.[1]?.replace(/\s*\[\d{6,20}\]$/, "").trim();
+    const name = re.exec(line)?.[1]?.replace(/\s*\[[^\][]{1,40}\]$/, "").trim();
     if (name && name.length <= 64) return name;
   }
   return null;
 }
 
-const LEAVE_PATTERNS = [/^(.+?)\s+(?:left|disconnected from) the (?:server|game)\b/i, /^(.+?)\s+has (?:left|disconnected)\b/i, /^(.+?)\s+disconnecting:/i, /^Client disconnected:\s*(.+)$/i];
+const LEAVE_PATTERNS = [/^\[connection\]\s*(.+?)\s+(?:left|disconnected)\b/i, /^(.+?)\s+(?:left|disconnected from) the (?:server|game)\b/i, /^(.+?)\s+has (?:left|disconnected)\b/i, /^(.+?)\s+disconnecting:/i, /^Client disconnected:\s*(.+)$/i];
 
 /** "Bob left the server" → "Bob". Shapes guessed from common RCON logs; check on a live server. */
 export function parseLeaveLine(raw: string): string | null {
   const line = raw.replaceAll("\u0000", "").trim();
   if (line.length > 200) return null;
   for (const re of LEAVE_PATTERNS) {
-    const name = re.exec(line)?.[1]?.replace(/\s*\[\d{6,20}\]$/, "").trim();
+    const name = re.exec(line)?.[1]?.replace(/\s*\[[^\][]{1,40}\]$/, "").trim();
     if (name && name.length <= 64) return name;
   }
   return null;

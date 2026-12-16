@@ -156,6 +156,8 @@ export async function saveBindAction(guildId: string, serverId: string, bindId: 
         commands: lines(fd.get("commands")),
         cooldownMin: fd.get("cooldownMin"),
         blockIn: fd.getAll("blockIn"),
+        primer: fd.get("primer"),
+        comboSec: fd.get("comboSec"),
       },
       id,
     );
