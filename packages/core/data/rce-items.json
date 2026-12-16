@@ -1,5 +1,5 @@
 {
- "source": "Rust Console Edition item list (community, 2024) with display names from public Rust item data",
+ "source": "Rust Console Edition item list (community, 2024) with display names from public Rust item data; extended 2026-12 with the KOBAbot item list (Corrosion Hour item data)",
  "items": [
   {
    "shortname": "ammo.shotgun",
@@ -18,6 +18,42 @@
    "name": "12 Gauge Slug",
    "itemId": -727717969,
    "category": "ammo"
+  },
+  {
+   "shortname": "2module.car",
+   "name": "2 Module Car",
+   "itemId": -866121090,
+   "category": "misc"
+  },
+  {
+   "shortname": "2module.car.chassis",
+   "name": "2 Module Car Chassis",
+   "itemId": -226151558,
+   "category": "misc"
+  },
+  {
+   "shortname": "3module.car",
+   "name": "3 Module Car",
+   "itemId": -831725027,
+   "category": "misc"
+  },
+  {
+   "shortname": "3module.car.chassis",
+   "name": "3 Module Car Chassis",
+   "itemId": 1482871705,
+   "category": "misc"
+  },
+  {
+   "shortname": "4module.car",
+   "name": "4 Module Car",
+   "itemId": -935322684,
+   "category": "misc"
+  },
+  {
+   "shortname": "4module.car.chassis",
+   "name": "4 Module Car Chassis",
+   "itemId": 385099196,
+   "category": "misc"
   },
   {
    "shortname": "ammo.grenadelauncher.he",
@@ -44,106 +80,10 @@
    "category": "ammo"
   },
   {
-   "shortname": "arrow.bone",
-   "name": "Bone Arrow",
-   "itemId": 215754713,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rifle.explosive",
-   "name": "Explosive 5.56 Rifle Ammo",
-   "itemId": -1321651331,
-   "category": "ammo"
-  },
-  {
-   "shortname": "arrow.fire",
-   "name": "Fire Arrow",
-   "itemId": 14241751,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rifle.hv",
-   "name": "HV 5.56 Rifle Ammo",
-   "itemId": 1712070256,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.pistol.hv",
-   "name": "HV Pistol Ammo",
-   "itemId": -1691396643,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.handmade.shell",
-   "name": "Handmade Shell",
-   "itemId": 588596902,
-   "category": "ammo"
-  },
-  {
-   "shortname": "arrow.hv",
-   "name": "High Velocity Arrow",
-   "itemId": -1023065463,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rocket.hv",
-   "name": "High Velocity Rocket",
-   "itemId": -1841918730,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rifle.incendiary",
-   "name": "Incendiary 5.56 Rifle Ammo",
-   "itemId": 605467368,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.pistol.fire",
-   "name": "Incendiary Pistol Bullet",
-   "itemId": 51984655,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rocket.fire",
-   "name": "Incendiary Rocket",
-   "itemId": 1638322904,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.nailgun.nails",
-   "name": "Nailgun Nails",
-   "itemId": -2097376851,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.pistol",
-   "name": "Pistol Bullet",
-   "itemId": 785728077,
-   "category": "ammo"
-  },
-  {
-   "shortname": "ammo.rocket.basic",
-   "name": "Rocket",
-   "itemId": -742865266,
-   "category": "ammo"
-  },
-  {
-   "shortname": "speargun.spear",
-   "name": "Speargun Spear",
-   "itemId": -1800345240,
-   "category": "ammo"
-  },
-  {
-   "shortname": "submarine.torpedo.straight",
-   "name": "Torpedo",
-   "itemId": -1671551935,
-   "category": "ammo"
-  },
-  {
-   "shortname": "arrow.wooden",
-   "name": "Wooden Arrow",
-   "itemId": -1234735557,
-   "category": "ammo"
+   "shortname": "weapon.mod.small.scope",
+   "name": "8x Zoom Scope",
+   "itemId": 567235583,
+   "category": "weapons"
   },
   {
    "shortname": "barrelcostume",
@@ -152,10 +92,382 @@
    "category": "attire"
   },
   {
+   "shortname": "abovegroundpool",
+   "name": "Above Ground Pool",
+   "itemId": 1840570710,
+   "category": "misc"
+  },
+  {
+   "shortname": "workbench.upgrade.accelerated",
+   "name": "Accelerated Workbench Upgrade",
+   "itemId": 798382300,
+   "category": "deployables"
+  },
+  {
+   "shortname": "fun.guitar",
+   "name": "Acoustic Guitar",
+   "itemId": -2124352573,
+   "category": "misc"
+  },
+  {
+   "shortname": "radiationresisttea.advanced",
+   "name": "Advanced Anti-Rad Tea",
+   "itemId": -1729415579,
+   "category": "food"
+  },
+  {
+   "shortname": "advancedblueprintfragment",
+   "name": "Advanced Blueprint Fragment",
+   "itemId": -1896395719,
+   "category": "tools"
+  },
+  {
+   "shortname": "advancedcoolingtea",
+   "name": "Advanced Cooling Tea",
+   "itemId": -1498613415,
+   "category": "food"
+  },
+  {
+   "shortname": "advancedcraftingtea_quality",
+   "name": "Advanced Crafting Quality Tea",
+   "itemId": -652889722,
+   "category": "food"
+  },
+  {
+   "shortname": "advanceharvestingtea",
+   "name": "Advanced Harvesting Tea",
+   "itemId": -1385721419,
+   "category": "food"
+  },
+  {
+   "shortname": "healingtea.advanced",
+   "name": "Advanced Healing Tea",
+   "itemId": -2123125470,
+   "category": "food"
+  },
+  {
+   "shortname": "maxhealthtea.advanced",
+   "name": "Advanced Max Health Tea",
+   "itemId": 603811464,
+   "category": "food"
+  },
+  {
+   "shortname": "oretea.advanced",
+   "name": "Advanced Ore Tea",
+   "itemId": 2063916636,
+   "category": "food"
+  },
+  {
+   "shortname": "radiationremovetea.advanced",
+   "name": "Advanced Rad. Removal Tea",
+   "itemId": 2021351233,
+   "category": "food"
+  },
+  {
+   "shortname": "scraptea.advanced",
+   "name": "Advanced Scrap Tea",
+   "itemId": 524678627,
+   "category": "food"
+  },
+  {
+   "shortname": "advancedwarmingtea",
+   "name": "Advanced Warming Tea",
+   "itemId": -334418777,
+   "category": "food"
+  },
+  {
+   "shortname": "woodtea.advanced",
+   "name": "Advanced Wood Tea",
+   "itemId": -541206665,
+   "category": "food"
+  },
+  {
+   "shortname": "xmas.advent",
+   "name": "Advent Calendar",
+   "itemId": -2027793839,
+   "category": "misc"
+  },
+  {
+   "shortname": "aiming.module.mlrs",
+   "name": "Aiming Module",
+   "itemId": 343045591,
+   "category": "misc"
+  },
+  {
+   "shortname": "component.box.ammo.large",
+   "name": "Ammo Storage Box",
+   "itemId": -1593678393,
+   "category": "deployables"
+  },
+  {
+   "shortname": "anchor",
+   "name": "Anchor",
+   "itemId": 829641693,
+   "category": "misc"
+  },
+  {
+   "shortname": "fish.anchovy",
+   "name": "Anchovy",
+   "itemId": 342438846,
+   "category": "food"
+  },
+  {
+   "shortname": "electric.andswitch",
+   "name": "AND Switch",
+   "itemId": 1171735914,
+   "category": "electrical"
+  },
+  {
+   "shortname": "fat.animal",
+   "name": "Animal Fat",
+   "itemId": -1018587433,
+   "category": "resources"
+  },
+  {
+   "shortname": "antiradpills",
+   "name": "Anti-Radiation Pills",
+   "itemId": -1432674913,
+   "category": "medical"
+  },
+  {
+   "shortname": "apartment.master_key",
+   "name": "Apartment Key",
+   "itemId": 1664052604,
+   "category": "misc"
+  },
+  {
+   "shortname": "apple",
+   "name": "Apple",
+   "itemId": 1548091822,
+   "category": "food"
+  },
+  {
+   "shortname": "pie.apple",
+   "name": "Apple Pie",
+   "itemId": 4384538,
+   "category": "food"
+  },
+  {
+   "shortname": "hazmatsuit_scientist_arctic",
+   "name": "Arctic Scientist Suit",
+   "itemId": 1107575710,
+   "category": "attire"
+  },
+  {
+   "shortname": "hazmatsuit.arcticsuit",
+   "name": "Arctic Suit",
+   "itemId": -470439097,
+   "category": "attire"
+  },
+  {
+   "shortname": "component.box.armor.large",
+   "name": "Armor Storage Box",
+   "itemId": 1254295946,
+   "category": "deployables"
+  },
+  {
+   "shortname": "vehicle.1mod.cockpit.armored",
+   "name": "Armored Cockpit Vehicle Module",
+   "itemId": 1874610722,
+   "category": "misc"
+  },
+  {
+   "shortname": "door.hinged.toptier",
+   "name": "Armored Door",
+   "itemId": 1353298668,
+   "category": "construction"
+  },
+  {
+   "shortname": "door.double.hinged.toptier",
+   "name": "Armored Double Door",
+   "itemId": 1221063409,
+   "category": "construction"
+  },
+  {
+   "shortname": "floor.ladder.hatch.toptier",
+   "name": "Armored Ladder Hatch",
+   "itemId": 607785075,
+   "category": "construction"
+  },
+  {
+   "shortname": "vehicle.1mod.passengers.armored",
+   "name": "Armored Passenger Vehicle Module",
+   "itemId": -1615281216,
+   "category": "misc"
+  },
+  {
+   "shortname": "floor.triangle.ladder.hatch.toptier",
+   "name": "Armored Triangle Ladder Hatch",
+   "itemId": -478923685,
+   "category": "construction"
+  },
+  {
+   "shortname": "sign.artistcanvas.m",
+   "name": "Artist Canvas Large",
+   "itemId": -946599113,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.artistcanvas.s",
+   "name": "Artist Canvas Medium",
+   "itemId": -946599131,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.artistcanvas.xs",
+   "name": "Artist Canvas Small",
+   "itemId": 1609921845,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.artistcanvas.l",
+   "name": "Artist Canvas Standing",
+   "itemId": -946599114,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.artistcanvas.xl",
+   "name": "Artist Canvas XL",
+   "itemId": 1562867678,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.artistcanvas.xxl",
+   "name": "Artist Canvas XXL",
+   "itemId": -816769770,
+   "category": "deployables"
+  },
+  {
+   "shortname": "clothing.mod.armorinsert_asbestos",
+   "name": "Asbestos Armor Insert",
+   "itemId": -903796529,
+   "category": "components"
+  },
+  {
+   "shortname": "rifle.ak",
+   "name": "Assault Rifle",
+   "itemId": 1545779598,
+   "category": "weapons"
+  },
+  {
+   "shortname": "attackhelicopter",
+   "name": "Attack Helicopter",
+   "itemId": 1113514903,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.audioalarm",
+   "name": "Audio Alarm",
+   "itemId": 2100007442,
+   "category": "electrical"
+  },
+  {
+   "shortname": "autoturret",
+   "name": "Auto Turret",
+   "itemId": -2139580305,
+   "category": "electrical"
+  },
+  {
+   "shortname": "ballista.static",
+   "name": "Ballista",
+   "itemId": 1714509152,
+   "category": "misc"
+  },
+  {
+   "shortname": "ballistic.helmet",
+   "name": "Ballistic helmet",
+   "itemId": 1127732084,
+   "category": "attire"
+  },
+  {
+   "shortname": "ballistic.legarmor",
+   "name": "Ballistic leg armour",
+   "itemId": 1983541158,
+   "category": "attire"
+  },
+  {
+   "shortname": "ballistic.vest",
+   "name": "Ballistic vest",
+   "itemId": -1780402255,
+   "category": "attire"
+  },
+  {
+   "shortname": "bamboo.barrel",
+   "name": "Bamboo Barrel",
+   "itemId": -1652561344,
+   "category": "deployables"
+  },
+  {
+   "shortname": "salvaged.bamboo.shelves",
+   "name": "Bamboo Salvaged Shelves",
+   "itemId": -2110553371,
+   "category": "tools"
+  },
+  {
+   "shortname": "single.shallow.wall.shelves",
+   "name": "Bamboo Wall Shelves",
+   "itemId": -193519904,
+   "category": "construction"
+  },
+  {
+   "shortname": "bandage",
+   "name": "Bandage",
+   "itemId": -2072273936,
+   "category": "medical"
+  },
+  {
    "shortname": "mask.bandana",
    "name": "Bandana Mask",
    "itemId": -702051347,
    "category": "attire"
+  },
+  {
+   "shortname": "attire.banditguard",
+   "name": "Bandit Guard Gear",
+   "itemId": -1622110948,
+   "category": "attire"
+  },
+  {
+   "shortname": "barricade.woodwire",
+   "name": "Barbed Wooden Barricade",
+   "itemId": 1382263453,
+   "category": "construction"
+  },
+  {
+   "shortname": "bbq",
+   "name": "Barbeque",
+   "itemId": 1099314009,
+   "category": "deployables"
+  },
+  {
+   "shortname": "base.half.shelves",
+   "name": "Base half shelves",
+   "itemId": -1024954624,
+   "category": "misc"
+  },
+  {
+   "shortname": "base.horizontal.barrel",
+   "name": "Base horizontal storage barrel",
+   "itemId": 655356057,
+   "category": "deployables"
+  },
+  {
+   "shortname": "base.single.shelves",
+   "name": "Base single shelves",
+   "itemId": -1695149731,
+   "category": "misc"
+  },
+  {
+   "shortname": "base.vertical.barrel",
+   "name": "Base vertical storage barrel",
+   "itemId": 2045583965,
+   "category": "deployables"
+  },
+  {
+   "shortname": "mace.baseballbat",
+   "name": "Baseball Bat",
+   "itemId": -2026042603,
+   "category": "weapons"
   },
   {
    "shortname": "hat.cap",
@@ -164,10 +476,184 @@
    "category": "attire"
   },
   {
+   "shortname": "radiationresisttea",
+   "name": "Basic Anti-Rad Tea",
+   "itemId": -487356515,
+   "category": "food"
+  },
+  {
+   "shortname": "basicblueprintfragment",
+   "name": "Basic Blueprint Fragment",
+   "itemId": -143481979,
+   "category": "tools"
+  },
+  {
+   "shortname": "coolingtea",
+   "name": "Basic Cooling Tea",
+   "itemId": -1260229965,
+   "category": "food"
+  },
+  {
+   "shortname": "craftingtea_quality",
+   "name": "Basic Crafting Quality Tea",
+   "itemId": 368008432,
+   "category": "food"
+  },
+  {
+   "shortname": "harvestingtea",
+   "name": "Basic Harvesting Tea",
+   "itemId": 1516531815,
+   "category": "food"
+  },
+  {
+   "shortname": "healingtea",
+   "name": "Basic Healing Tea",
+   "itemId": -929092070,
+   "category": "food"
+  },
+  {
    "shortname": "horse.shoes.basic",
    "name": "Basic Horse Shoes",
    "itemId": -1211268013,
+   "category": "misc"
+  },
+  {
+   "shortname": "maxhealthtea",
+   "name": "Basic Max Health Tea",
+   "itemId": -1184406448,
+   "category": "food"
+  },
+  {
+   "shortname": "oretea",
+   "name": "Basic Ore Tea",
+   "itemId": 1480022580,
+   "category": "food"
+  },
+  {
+   "shortname": "scraptea",
+   "name": "Basic Scrap Tea",
+   "itemId": 263834859,
+   "category": "food"
+  },
+  {
+   "shortname": "warmingtea",
+   "name": "Basic Warming Tea",
+   "itemId": -1142222427,
+   "category": "food"
+  },
+  {
+   "shortname": "woodtea",
+   "name": "Basic Wood Tea",
+   "itemId": -649128577,
+   "category": "food"
+  },
+  {
+   "shortname": "bathtub.planter",
+   "name": "Bath Tub Planter",
+   "itemId": -1274093662,
+   "category": "misc"
+  },
+  {
+   "shortname": "batteringram",
+   "name": "Battering Ram",
+   "itemId": -187304968,
+   "category": "misc"
+  },
+  {
+   "shortname": "batteringram.head.repair",
+   "name": "Battering Ram Head",
+   "itemId": -479314201,
+   "category": "deployables"
+  },
+  {
+   "shortname": "battery.small",
+   "name": "Battery - Small",
+   "itemId": 609049394,
+   "category": "deployables"
+  },
+  {
+   "shortname": "bdu.pants",
+   "name": "BDU pants",
+   "itemId": 1468749025,
    "category": "attire"
+  },
+  {
+   "shortname": "bdu.shirt",
+   "name": "BDU shirt",
+   "itemId": -2127311451,
+   "category": "attire"
+  },
+  {
+   "shortname": "beachchair",
+   "name": "Beach Chair",
+   "itemId": -321431890,
+   "category": "deployables"
+  },
+  {
+   "shortname": "beachparasol",
+   "name": "Beach Parasol",
+   "itemId": -1621539785,
+   "category": "misc"
+  },
+  {
+   "shortname": "beachtable",
+   "name": "Beach Table",
+   "itemId": 657352755,
+   "category": "deployables"
+  },
+  {
+   "shortname": "beachtowel",
+   "name": "Beach Towel",
+   "itemId": -8312704,
+   "category": "misc"
+  },
+  {
+   "shortname": "grenade.beancan",
+   "name": "Beancan Grenade",
+   "itemId": 1840822026,
+   "category": "weapons"
+  },
+  {
+   "shortname": "pie.bear",
+   "name": "Bear Pie",
+   "itemId": 2039177180,
+   "category": "food"
+  },
+  {
+   "shortname": "rug.bear",
+   "name": "Bear Skin Rug",
+   "itemId": -1104881824,
+   "category": "deployables"
+  },
+  {
+   "shortname": "bed",
+   "name": "Bed",
+   "itemId": -1273339005,
+   "category": "deployables"
+  },
+  {
+   "shortname": "catapult.ammo.bee",
+   "name": "Bee Catapult Bomb",
+   "itemId": 1954597876,
+   "category": "ammo"
+  },
+  {
+   "shortname": "grenade.bee",
+   "name": "Bee Grenade",
+   "itemId": 1168916338,
+   "category": "weapons"
+  },
+  {
+   "shortname": "beehive",
+   "name": "Beehive",
+   "itemId": 184516676,
+   "category": "misc"
+  },
+  {
+   "shortname": "nucleus",
+   "name": "Beehive Nucleus",
+   "itemId": -1811234677,
+   "category": "misc"
   },
   {
    "shortname": "hat.beenie",
@@ -176,16 +662,232 @@
    "category": "attire"
   },
   {
+   "shortname": "bicycle",
+   "name": "Bicycle",
+   "itemId": 821588319,
+   "category": "misc"
+  },
+  {
+   "shortname": "pie.bigcat",
+   "name": "Big Cat Pie",
+   "itemId": 309017792,
+   "category": "food"
+  },
+  {
+   "shortname": "tool.binoculars",
+   "name": "Binoculars",
+   "itemId": -1262185308,
+   "category": "tools"
+  },
+  {
+   "shortname": "cakefiveyear",
+   "name": "Birthday Cake",
+   "itemId": 1973165031,
+   "category": "tools"
+  },
+  {
+   "shortname": "hat.candle.birthday",
+   "name": "Birthday Candle Hat",
+   "itemId": 1633553557,
+   "category": "attire"
+  },
+  {
+   "shortname": "black.berry",
+   "name": "Black Berry",
+   "itemId": 1771755747,
+   "category": "food"
+  },
+  {
+   "shortname": "clone.black.berry",
+   "name": "Black Berry Clone",
+   "itemId": 122783240,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.black.berry",
+   "name": "Black Berry Seed",
+   "itemId": 1911552868,
+   "category": "food"
+  },
+  {
+   "shortname": "black.raspberries",
+   "name": "Black Raspberries",
+   "itemId": 1931713481,
+   "category": "food"
+  },
+  {
+   "shortname": "bleach",
+   "name": "Bleach",
+   "itemId": 1553078977,
+   "category": "components"
+  },
+  {
+   "shortname": "electric.blocker",
+   "name": "Blocker",
+   "itemId": -690968985,
+   "category": "electrical"
+  },
+  {
+   "shortname": "blood",
+   "name": "Blood",
+   "itemId": 1776460938,
+   "category": "medical"
+  },
+  {
+   "shortname": "blowpipe",
+   "name": "Blow Pipe",
+   "itemId": -851288382,
+   "category": "weapons"
+  },
+  {
+   "shortname": "blue.berry",
+   "name": "Blue Berry",
+   "itemId": 1112162468,
+   "category": "food"
+  },
+  {
+   "shortname": "clone.blue.berry",
+   "name": "Blue Berry Clone",
+   "itemId": 838831151,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.blue.berry",
+   "name": "Blue Berry Seed",
+   "itemId": 803954639,
+   "category": "food"
+  },
+  {
+   "shortname": "firework.boomer.blue",
+   "name": "Blue Boomer",
+   "itemId": 1744298439,
+   "category": "misc"
+  },
+  {
+   "shortname": "bluedogtags",
+   "name": "Blue Dog Tags",
+   "itemId": 1036321299,
+   "category": "misc"
+  },
+  {
+   "shortname": "blueidtag",
+   "name": "Blue ID Tag",
+   "itemId": 1364514421,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.wall.light.blue",
+   "name": "Blue Industrial Wall Light",
+   "itemId": 920930831,
+   "category": "construction"
+  },
+  {
+   "shortname": "jumpsuit.suit.blue",
+   "name": "Blue Jumpsuit",
+   "itemId": 1601468620,
+   "category": "attire"
+  },
+  {
+   "shortname": "keycard_blue",
+   "name": "Blue Keycard",
+   "itemId": -484206264,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.romancandle.blue",
+   "name": "Blue Roman Candle",
+   "itemId": -515830359,
+   "category": "misc"
+  },
+  {
+   "shortname": "blueberries",
+   "name": "Blueberries",
+   "itemId": -586342290,
+   "category": "food"
+  },
+  {
+   "shortname": "blueprintbase",
+   "name": "Blueprint",
+   "itemId": -996920608,
+   "category": "tools"
+  },
+  {
+   "shortname": "blunderbuss",
+   "name": "Blunderbuss",
+   "itemId": -880412831,
+   "category": "weapons"
+  },
+  {
+   "shortname": "boat.planner",
+   "name": "Boat Building Plan",
+   "itemId": -321247698,
+   "category": "misc"
+  },
+  {
+   "shortname": "boatbuildingstation",
+   "name": "Boat Building Station",
+   "itemId": 1993693904,
+   "category": "construction"
+  },
+  {
+   "shortname": "rifle.bolt",
+   "name": "Bolt Action Rifle",
+   "itemId": 1588298435,
+   "category": "weapons"
+  },
+  {
    "shortname": "bone.armor.suit",
    "name": "Bone Armor",
    "itemId": 1746956556,
    "category": "attire"
   },
   {
+   "shortname": "arrow.bone",
+   "name": "Bone Arrow",
+   "itemId": 215754713,
+   "category": "ammo"
+  },
+  {
+   "shortname": "bone.club",
+   "name": "Bone Club",
+   "itemId": 1711033574,
+   "category": "weapons"
+  },
+  {
+   "shortname": "dart.bone",
+   "name": "Bone Dart",
+   "itemId": -361911645,
+   "category": "ammo"
+  },
+  {
+   "shortname": "bone.fragments",
+   "name": "Bone Fragments",
+   "itemId": 1719978075,
+   "category": "resources"
+  },
+  {
    "shortname": "deer.skull.mask",
    "name": "Bone Helmet",
    "itemId": -1903165497,
    "category": "attire"
+  },
+  {
+   "shortname": "knife.bone",
+   "name": "Bone Knife",
+   "itemId": 1814288539,
+   "category": "weapons"
+  },
+  {
+   "shortname": "boogieboard",
+   "name": "Boogie Board",
+   "itemId": -1478094705,
+   "category": "misc"
+  },
+  {
+   "shortname": "boomerang",
+   "name": "Boomerang",
+   "itemId": 1680793490,
+   "category": "weapons"
   },
   {
    "shortname": "hat.boonie",
@@ -200,9 +902,75 @@
    "category": "attire"
   },
   {
+   "shortname": "botabag",
+   "name": "Bota Bag",
+   "itemId": 613961768,
+   "category": "deployables"
+  },
+  {
+   "shortname": "crossbowbowless",
+   "name": "Bowless Crossbow",
+   "itemId": 2022157467,
+   "category": "weapons"
+  },
+  {
+   "shortname": "bread.loaf",
+   "name": "Bread Loaf",
+   "itemId": 281099360,
+   "category": "food"
+  },
+  {
+   "shortname": "wall.window.bars.brickskin",
+   "name": "Brick Skin Window Bars",
+   "itemId": -81700958,
+   "category": "construction"
+  },
+  {
+   "shortname": "easter.bronzeegg",
+   "name": "Bronze Egg",
+   "itemId": 844440409,
+   "category": "food"
+  },
+  {
    "shortname": "bucket.helmet",
    "name": "Bucket Helmet",
    "itemId": 850280505,
+   "category": "attire"
+  },
+  {
+   "shortname": "building.planner",
+   "name": "Building Plan",
+   "itemId": 1525520776,
+   "category": "construction"
+  },
+  {
+   "shortname": "electric.bulbstringlights",
+   "name": "Bulb String Lights",
+   "itemId": 104856514,
+   "category": "deployables"
+  },
+  {
+   "shortname": "bunny.suit",
+   "name": "Bunny Costume",
+   "itemId": 1285226495,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.bunnyears",
+   "name": "Bunny Ears",
+   "itemId": -1004426654,
+   "category": "attire"
+  },
+  {
+   "shortname": "hat.bunnyhat",
+   "name": "Bunny Hat",
+   "itemId": 23391694,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.bunny.onesie",
+   "name": "Bunny Onesie",
+   "itemId": -1266045928,
    "category": "attire"
   },
   {
@@ -234,1296 +1002,6 @@
    "name": "Burlap Trousers",
    "itemId": 1992974553,
    "category": "attire"
-  },
-  {
-   "shortname": "hat.candle",
-   "name": "Candle Hat",
-   "itemId": 1714496074,
-   "category": "attire"
-  },
-  {
-   "shortname": "coffeecan.helmet",
-   "name": "Coffee Can Helmet",
-   "itemId": -803263829,
-   "category": "attire"
-  },
-  {
-   "shortname": "cratecostume",
-   "name": "Crate Costume",
-   "itemId": 1189981699,
-   "category": "attire"
-  },
-  {
-   "shortname": "diving.fins",
-   "name": "Diving Fins",
-   "itemId": 296519935,
-   "category": "attire"
-  },
-  {
-   "shortname": "diving.mask",
-   "name": "Diving Mask",
-   "itemId": -113413047,
-   "category": "attire"
-  },
-  {
-   "shortname": "diving.tank",
-   "name": "Diving Tank",
-   "itemId": -2022172587,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.saddle.double",
-   "name": "Double Horse Saddle",
-   "itemId": -1323101799,
-   "category": "attire"
-  },
-  {
-   "shortname": "boots.frog",
-   "name": "Frog Boots",
-   "itemId": -1000573653,
-   "category": "attire"
-  },
-  {
-   "shortname": "hazmatsuit",
-   "name": "Hazmat Suit",
-   "itemId": 1266491000,
-   "category": "attire"
-  },
-  {
-   "shortname": "heavy.plate.helmet",
-   "name": "Heavy Plate Helmet",
-   "itemId": 1181207482,
-   "category": "attire"
-  },
-  {
-   "shortname": "heavy.plate.jacket",
-   "name": "Heavy Plate Jacket",
-   "itemId": -1102429027,
-   "category": "attire"
-  },
-  {
-   "shortname": "heavy.plate.pants",
-   "name": "Heavy Plate Pants",
-   "itemId": -1778159885,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.boots",
-   "name": "Hide Boots",
-   "itemId": 794356786,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.helterneck",
-   "name": "Hide Halterneck",
-   "itemId": 3222790,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.pants",
-   "name": "Hide Pants",
-   "itemId": 1722154847,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.poncho",
-   "name": "Hide Poncho",
-   "itemId": 980333378,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.skirt",
-   "name": "Hide Skirt",
-   "itemId": -1773144852,
-   "category": "attire"
-  },
-  {
-   "shortname": "attire.hide.vest",
-   "name": "Hide Vest",
-   "itemId": 196700171,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.shoes.advanced",
-   "name": "High Quality Horse Shoes",
-   "itemId": 1989785143,
-   "category": "attire"
-  },
-  {
-   "shortname": "hoodie",
-   "name": "Hoodie",
-   "itemId": 1751045826,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.saddle",
-   "name": "Horse Saddle",
-   "itemId": -1997543660,
-   "category": "attire"
-  },
-  {
-   "shortname": "mask.balaclava",
-   "name": "Improvised Balaclava",
-   "itemId": -2012470695,
-   "category": "attire"
-  },
-  {
-   "shortname": "jacket",
-   "name": "Jacket",
-   "itemId": -1163532624,
-   "category": "attire"
-  },
-  {
-   "shortname": "burlap.gloves",
-   "name": "Leather Gloves",
-   "itemId": 1366282552,
-   "category": "attire"
-  },
-  {
-   "shortname": "tshirt.long",
-   "name": "Longsleeve T-Shirt",
-   "itemId": 935692442,
-   "category": "attire"
-  },
-  {
-   "shortname": "lumberjack.hoodie",
-   "name": "Lumberjack Hoodie",
-   "itemId": null,
-   "category": "attire"
-  },
-  {
-   "shortname": "metal.plate.torso",
-   "name": "Metal Chest Plate",
-   "itemId": 1110385766,
-   "category": "attire"
-  },
-  {
-   "shortname": "metal.facemask",
-   "name": "Metal Facemask",
-   "itemId": -194953424,
-   "category": "attire"
-  },
-  {
-   "shortname": "hat.miner",
-   "name": "Miners Hat",
-   "itemId": -1539025626,
-   "category": "attire"
-  },
-  {
-   "shortname": "nightvisiongoggles",
-   "name": "Night Vision Goggles",
-   "itemId": -1518883088,
-   "category": "attire"
-  },
-  {
-   "shortname": "pants",
-   "name": "Pants",
-   "itemId": 237239288,
-   "category": "attire"
-  },
-  {
-   "shortname": "partyhat",
-   "name": "Party Hat",
-   "itemId": -575744869,
-   "category": "attire"
-  },
-  {
-   "shortname": "riot.helmet",
-   "name": "Riot Helmet",
-   "itemId": 671063303,
-   "category": "attire"
-  },
-  {
-   "shortname": "roadsign.gloves",
-   "name": "Road Sign Gloves",
-   "itemId": -699558439,
-   "category": "attire"
-  },
-  {
-   "shortname": "roadsign.jacket",
-   "name": "Road Sign Jacket",
-   "itemId": -2002277461,
-   "category": "attire"
-  },
-  {
-   "shortname": "roadsign.kilt",
-   "name": "Road Sign Kilt",
-   "itemId": 1850456855,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.armor.roadsign",
-   "name": "Roadsign Horse Armor",
-   "itemId": 60528587,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.saddlebag",
-   "name": "Saddle bag",
-   "itemId": 1400460850,
-   "category": "attire"
-  },
-  {
-   "shortname": "shirt.collared",
-   "name": "Shirt",
-   "itemId": -2025184684,
-   "category": "attire"
-  },
-  {
-   "shortname": "pants.shorts",
-   "name": "Shorts",
-   "itemId": -1695367501,
-   "category": "attire"
-  },
-  {
-   "shortname": "jacket.snow",
-   "name": "Snow Jacket",
-   "itemId": -48090175,
-   "category": "attire"
-  },
-  {
-   "shortname": "tshirt",
-   "name": "T-Shirt",
-   "itemId": 223891266,
-   "category": "attire"
-  },
-  {
-   "shortname": "tactical.gloves",
-   "name": "Tactical Gloves",
-   "itemId": -1108136649,
-   "category": "attire"
-  },
-  {
-   "shortname": "shirt.tanktop",
-   "name": "Tank Top",
-   "itemId": 1608640313,
-   "category": "attire"
-  },
-  {
-   "shortname": "diving.wetsuit",
-   "name": "Wetsuit",
-   "itemId": -1101924344,
-   "category": "attire"
-  },
-  {
-   "shortname": "hat.wolf",
-   "name": "Wolf Headdress",
-   "itemId": -1478212975,
-   "category": "attire"
-  },
-  {
-   "shortname": "wood.armor.helmet",
-   "name": "Wood Armor Helmet",
-   "itemId": -2094954543,
-   "category": "attire"
-  },
-  {
-   "shortname": "wood.armor.pants",
-   "name": "Wood Armor Pants",
-   "itemId": 832133926,
-   "category": "attire"
-  },
-  {
-   "shortname": "wood.armor.jacket",
-   "name": "Wood Chestplate",
-   "itemId": 418081930,
-   "category": "attire"
-  },
-  {
-   "shortname": "horse.armor.wood",
-   "name": "Wooden Horse Armor",
-   "itemId": 1659447559,
-   "category": "attire"
-  },
-  {
-   "shortname": "weapon.mod.burstmodule",
-   "name": "Burst Module",
-   "itemId": 838308300,
-   "category": "components"
-  },
-  {
-   "shortname": "fuse",
-   "name": "Electric Fuse",
-   "itemId": -629028935,
-   "category": "components"
-  },
-  {
-   "shortname": "propanetank",
-   "name": "Empty Propane Tank",
-   "itemId": -1673693549,
-   "category": "components"
-  },
-  {
-   "shortname": "gears",
-   "name": "Gears",
-   "itemId": 479143914,
-   "category": "components"
-  },
-  {
-   "shortname": "metalblade",
-   "name": "Metal Blade",
-   "itemId": 1882709339,
-   "category": "components"
-  },
-  {
-   "shortname": "metalpipe",
-   "name": "Metal Pipe",
-   "itemId": 95950017,
-   "category": "components"
-  },
-  {
-   "shortname": "metalspring",
-   "name": "Metal Spring",
-   "itemId": -1021495308,
-   "category": "components"
-  },
-  {
-   "shortname": "riflebody",
-   "name": "Rifle Body",
-   "itemId": 176787552,
-   "category": "components"
-  },
-  {
-   "shortname": "roadsigns",
-   "name": "Road Signs",
-   "itemId": 1199391518,
-   "category": "components"
-  },
-  {
-   "shortname": "rope",
-   "name": "Rope",
-   "itemId": 1414245522,
-   "category": "components"
-  },
-  {
-   "shortname": "smgbody",
-   "name": "SMG Body",
-   "itemId": 1230323789,
-   "category": "components"
-  },
-  {
-   "shortname": "semibody",
-   "name": "Semi Automatic Body",
-   "itemId": 573926264,
-   "category": "components"
-  },
-  {
-   "shortname": "sewingkit",
-   "name": "Sewing Kit",
-   "itemId": 1234880403,
-   "category": "components"
-  },
-  {
-   "shortname": "sheetmetal",
-   "name": "Sheet Metal",
-   "itemId": -1994909036,
-   "category": "components"
-  },
-  {
-   "shortname": "tarp",
-   "name": "Tarp",
-   "itemId": 2019042823,
-   "category": "components"
-  },
-  {
-   "shortname": "techparts",
-   "name": "Tech Trash",
-   "itemId": 73681876,
-   "category": "components"
-  },
-  {
-   "shortname": "door.hinged.toptier",
-   "name": "Armored Door",
-   "itemId": 1353298668,
-   "category": "construction"
-  },
-  {
-   "shortname": "door.double.hinged.toptier",
-   "name": "Armored Double Door",
-   "itemId": 1221063409,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.woodwire",
-   "name": "Barbed Wooden Barricade",
-   "itemId": 1382263453,
-   "category": "construction"
-  },
-  {
-   "shortname": "building.planner",
-   "name": "Building Plan",
-   "itemId": 1525520776,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.fence",
-   "name": "Chainlink Fence",
-   "itemId": -1117626326,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.fence.gate",
-   "name": "Chainlink Fence Gate",
-   "itemId": 1451568081,
-   "category": "construction"
-  },
-  {
-   "shortname": "lock.code",
-   "name": "Code Lock",
-   "itemId": 1159991980,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.concrete",
-   "name": "Concrete Barricade",
-   "itemId": -1950721390,
-   "category": "construction"
-  },
-  {
-   "shortname": "floor.grill",
-   "name": "Floor grill",
-   "itemId": 936496778,
-   "category": "construction"
-  },
-  {
-   "shortname": "floor.triangle.grill",
-   "name": "Floor triangle grill",
-   "itemId": 1983621560,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.garagedoor",
-   "name": "Garage Door",
-   "itemId": -148794216,
-   "category": "construction"
-  },
-  {
-   "shortname": "gates.external.high.stone",
-   "name": "High External Stone Gate",
-   "itemId": -691113464,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.external.high.stone",
-   "name": "High External Stone Wall",
-   "itemId": -967648160,
-   "category": "construction"
-  },
-  {
-   "shortname": "gates.external.high.wood",
-   "name": "High External Wooden Gate",
-   "itemId": -335089230,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.external.high",
-   "name": "High External Wooden Wall",
-   "itemId": 99588025,
-   "category": "construction"
-  },
-  {
-   "shortname": "lock.key",
-   "name": "Key Lock",
-   "itemId": -850982208,
-   "category": "construction"
-  },
-  {
-   "shortname": "floor.ladder.hatch",
-   "name": "Ladder Hatch",
-   "itemId": 1948067030,
-   "category": "construction"
-  },
-  {
-   "shortname": "water.catcher.large",
-   "name": "Large Water Catcher",
-   "itemId": -1100168350,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.metal",
-   "name": "Metal Barricade",
-   "itemId": 1655650836,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.shopfront.metal",
-   "name": "Metal Shop Front",
-   "itemId": -148229307,
-   "category": "construction"
-  },
-  {
-   "shortname": "shutter.metal.embrasure.b",
-   "name": "Metal Vertical embrasure",
-   "itemId": -1199897172,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.window.bars.metal",
-   "name": "Metal Window Bars",
-   "itemId": -819720157,
-   "category": "construction"
-  },
-  {
-   "shortname": "shutter.metal.embrasure.a",
-   "name": "Metal horizontal embrasure",
-   "itemId": -1199897169,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.netting",
-   "name": "Netting",
-   "itemId": 1516985844,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.cell.gate",
-   "name": "Prison Cell Gate",
-   "itemId": -956706906,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.cell",
-   "name": "Prison Cell Wall",
-   "itemId": -1429456799,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.window.bars.toptier",
-   "name": "Reinforced Glass Window",
-   "itemId": 671706427,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.sandbags",
-   "name": "Sandbag Barricade",
-   "itemId": -559599960,
-   "category": "construction"
-  },
-  {
-   "shortname": "door.hinged.metal",
-   "name": "Sheet Metal Door",
-   "itemId": -2067472972,
-   "category": "construction"
-  },
-  {
-   "shortname": "door.double.hinged.metal",
-   "name": "Sheet Metal Double Door",
-   "itemId": 1390353317,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.frame.shopfront",
-   "name": "Shop Front",
-   "itemId": -796583652,
-   "category": "construction"
-  },
-  {
-   "shortname": "water.catcher.small",
-   "name": "Small Water Catcher",
-   "itemId": -132247350,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.stone",
-   "name": "Stone Barricade",
-   "itemId": 15388698,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.window.glass.reinforced",
-   "name": "Strengthened Glass Window",
-   "itemId": -1614955425,
-   "category": "construction"
-  },
-  {
-   "shortname": "cupboard.tool",
-   "name": "Tool Cupboard",
-   "itemId": -97956382,
-   "category": "construction"
-  },
-  {
-   "shortname": "floor.triangle.ladder.hatch",
-   "name": "Triangle Ladder Hatch",
-   "itemId": 2041899972,
-   "category": "construction"
-  },
-  {
-   "shortname": "watchtower.wood",
-   "name": "Watch Tower",
-   "itemId": -463122489,
-   "category": "construction"
-  },
-  {
-   "shortname": "door.double.hinged.wood",
-   "name": "Wood Double Door",
-   "itemId": -1336109173,
-   "category": "construction"
-  },
-  {
-   "shortname": "shutter.wood.a",
-   "name": "Wood Shutters",
-   "itemId": -1023374709,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.wood",
-   "name": "Wooden Barricade",
-   "itemId": 866889860,
-   "category": "construction"
-  },
-  {
-   "shortname": "barricade.wood.cover",
-   "name": "Wooden Barricade Cover",
-   "itemId": 1373240771,
-   "category": "construction"
-  },
-  {
-   "shortname": "door.hinged.wood",
-   "name": "Wooden Door",
-   "itemId": 1729120840,
-   "category": "construction"
-  },
-  {
-   "shortname": "ladder.wooden.wall",
-   "name": "Wooden Ladder",
-   "itemId": -316250604,
-   "category": "construction"
-  },
-  {
-   "shortname": "wall.window.bars.wood",
-   "name": "Wooden Window Bars",
-   "itemId": -1183726687,
-   "category": "construction"
-  },
-  {
-   "shortname": "bbq",
-   "name": "Barbeque",
-   "itemId": 1099314009,
-   "category": "deployables"
-  },
-  {
-   "shortname": "rug.bear",
-   "name": "Bear Skin Rug",
-   "itemId": -1104881824,
-   "category": "deployables"
-  },
-  {
-   "shortname": "bed",
-   "name": "Bed",
-   "itemId": -1273339005,
-   "category": "deployables"
-  },
-  {
-   "shortname": "botabag",
-   "name": "Bota Bag",
-   "itemId": 613961768,
-   "category": "deployables"
-  },
-  {
-   "shortname": "campfire",
-   "name": "Camp Fire",
-   "itemId": 1946219319,
-   "category": "deployables"
-  },
-  {
-   "shortname": "chair",
-   "name": "Chair",
-   "itemId": 1534542921,
-   "category": "deployables"
-  },
-  {
-   "shortname": "composter",
-   "name": "Composter",
-   "itemId": -1488398114,
-   "category": "deployables"
-  },
-  {
-   "shortname": "dropbox",
-   "name": "Drop Box",
-   "itemId": -1519126340,
-   "category": "deployables"
-  },
-  {
-   "shortname": "fridge",
-   "name": "Fridge",
-   "itemId": 1413014235,
-   "category": "deployables"
-  },
-  {
-   "shortname": "furnace",
-   "name": "Furnace",
-   "itemId": -1999722522,
-   "category": "deployables"
-  },
-  {
-   "shortname": "hitchtroughcombo",
-   "name": "Hitch & Trough",
-   "itemId": 1160881421,
-   "category": "deployables"
-  },
-  {
-   "shortname": "kayak",
-   "name": "Kayak",
-   "itemId": 190184021,
-   "category": "deployables"
-  },
-  {
-   "shortname": "lantern",
-   "name": "Lantern",
-   "itemId": 1658229558,
-   "category": "deployables"
-  },
-  {
-   "shortname": "furnace.large",
-   "name": "Large Furnace",
-   "itemId": -1992717673,
-   "category": "deployables"
-  },
-  {
-   "shortname": "planter.large",
-   "name": "Large Planter Box",
-   "itemId": 1581210395,
-   "category": "deployables"
-  },
-  {
-   "shortname": "box.wooden.large",
-   "name": "Large Wood Box",
-   "itemId": 833533164,
-   "category": "deployables"
-  },
-  {
-   "shortname": "locker",
-   "name": "Locker",
-   "itemId": -110921842,
-   "category": "deployables"
-  },
-  {
-   "shortname": "mailbox",
-   "name": "Mail Box",
-   "itemId": -586784898,
-   "category": "deployables"
-  },
-  {
-   "shortname": "mixingtable",
-   "name": "Mixing Table",
-   "itemId": 1259919256,
-   "category": "deployables"
-  },
-  {
-   "shortname": "box.repair.bench",
-   "name": "Repair Bench",
-   "itemId": 803222026,
-   "category": "deployables"
-  },
-  {
-   "shortname": "research.table",
-   "name": "Research Table",
-   "itemId": -1861522751,
-   "category": "deployables"
-  },
-  {
-   "shortname": "rug",
-   "name": "Rug",
-   "itemId": -1985799200,
-   "category": "deployables"
-  },
-  {
-   "shortname": "shelves",
-   "name": "Salvaged Shelves",
-   "itemId": 1950721418,
-   "category": "deployables"
-  },
-  {
-   "shortname": "sleepingbag",
-   "name": "Sleeping Bag",
-   "itemId": -1754948969,
-   "category": "deployables"
-  },
-  {
-   "shortname": "small.oil.refinery",
-   "name": "Small Oil Refinery",
-   "itemId": -1293296287,
-   "category": "deployables"
-  },
-  {
-   "shortname": "planter.small",
-   "name": "Small Planter Box",
-   "itemId": 1903654061,
-   "category": "deployables"
-  },
-  {
-   "shortname": "stash.small",
-   "name": "Small Stash",
-   "itemId": -369760990,
-   "category": "deployables"
-  },
-  {
-   "shortname": "fireplace.stone",
-   "name": "Stone Fireplace",
-   "itemId": -1535621066,
-   "category": "deployables"
-  },
-  {
-   "shortname": "fishtrap.small",
-   "name": "Survival Fish Trap",
-   "itemId": 559147458,
-   "category": "deployables"
-  },
-  {
-   "shortname": "table",
-   "name": "Table",
-   "itemId": 593465182,
-   "category": "deployables"
-  },
-  {
-   "shortname": "tunalight",
-   "name": "Tuna Can Lamp",
-   "itemId": -1478445584,
-   "category": "deployables"
-  },
-  {
-   "shortname": "vending.machine",
-   "name": "Vending Machine",
-   "itemId": 198438816,
-   "category": "deployables"
-  },
-  {
-   "shortname": "water.barrel",
-   "name": "Water Barrel",
-   "itemId": -1863559151,
-   "category": "deployables"
-  },
-  {
-   "shortname": "water.purifier",
-   "name": "Water Purifier",
-   "itemId": 2114754781,
-   "category": "deployables"
-  },
-  {
-   "shortname": "box.wooden",
-   "name": "Wood Storage Box",
-   "itemId": -180129657,
-   "category": "deployables"
-  },
-  {
-   "shortname": "workbench1",
-   "name": "Workbench Level 1",
-   "itemId": 1524187186,
-   "category": "deployables"
-  },
-  {
-   "shortname": "workbench2",
-   "name": "Workbench Level 2",
-   "itemId": -41896755,
-   "category": "deployables"
-  },
-  {
-   "shortname": "workbench3",
-   "name": "Workbench Level 3",
-   "itemId": -1607980696,
-   "category": "deployables"
-  },
-  {
-   "shortname": "electric.andswitch",
-   "name": "AND Switch",
-   "itemId": 1171735914,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.audioalarm",
-   "name": "Audio Alarm",
-   "itemId": 2100007442,
-   "category": "electrical"
-  },
-  {
-   "shortname": "autoturret",
-   "name": "Auto Turret",
-   "itemId": -2139580305,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.blocker",
-   "name": "Blocker",
-   "itemId": -690968985,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.button",
-   "name": "Button",
-   "itemId": -1778897469,
-   "category": "electrical"
-  },
-  {
-   "shortname": "ceilinglight",
-   "name": "Ceiling Light",
-   "itemId": 1142993169,
-   "category": "electrical"
-  },
-  {
-   "shortname": "computerstation",
-   "name": "Computer Station",
-   "itemId": -1588628467,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.counter",
-   "name": "Counter",
-   "itemId": -216999575,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.doorcontroller",
-   "name": "Door Controller",
-   "itemId": -502177121,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.heater",
-   "name": "Electric Heater",
-   "itemId": -784870360,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electrical.branch",
-   "name": "Electrical Branch",
-   "itemId": -1448252298,
-   "category": "electrical"
-  },
-  {
-   "shortname": "elevator",
-   "name": "Elevator",
-   "itemId": 1177596584,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.flasherlight",
-   "name": "Flasher Light",
-   "itemId": -939424778,
-   "category": "electrical"
-  },
-  {
-   "shortname": "fluid.combiner",
-   "name": "Fluid Combiner",
-   "itemId": -265292885,
-   "category": "electrical"
-  },
-  {
-   "shortname": "fluid.splitter",
-   "name": "Fluid Splitter",
-   "itemId": -1166712463,
-   "category": "electrical"
-  },
-  {
-   "shortname": "fluid.switch",
-   "name": "Fluid Switch & Pump",
-   "itemId": 443432036,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.hbhfsensor",
-   "name": "HBHF Sensor",
-   "itemId": -1507239837,
-   "category": "electrical"
-  },
-  {
-   "shortname": "hosetool",
-   "name": "Hose Tool",
-   "itemId": 363163265,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.igniter",
-   "name": "Igniter",
-   "itemId": -44876289,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.battery.rechargable.large",
-   "name": "Large Rechargeable Battery",
-   "itemId": 553270375,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.solarpanel.large",
-   "name": "Large Solar Panel",
-   "itemId": 2090395347,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.laserdetector",
-   "name": "Laser Detector",
-   "itemId": -798293154,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.battery.rechargable.medium",
-   "name": "Medium Rechargeable Battery",
-   "itemId": 2023888403,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electrical.memorycell",
-   "name": "Memory Cell",
-   "itemId": -746647361,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.orswitch",
-   "name": "OR Switch",
-   "itemId": -1286302544,
-   "category": "electrical"
-  },
-  {
-   "shortname": "powered.water.purifier",
-   "name": "Powered Water Purifier",
-   "itemId": -365097295,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.pressurepad",
-   "name": "Pressure Pad",
-   "itemId": -2049214035,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.random.switch",
-   "name": "RAND Switch",
-   "itemId": 492357192,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.rf.broadcaster",
-   "name": "RF Broadcaster",
-   "itemId": -1044468317,
-   "category": "electrical"
-  },
-  {
-   "shortname": "rf_pager",
-   "name": "RF Pager",
-   "itemId": -566907190,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.rf.receiver",
-   "name": "RF Receiver",
-   "itemId": 888415708,
-   "category": "electrical"
-  },
-  {
-   "shortname": "target.reactive",
-   "name": "Reactive Target",
-   "itemId": -1736356576,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electrical.combiner",
-   "name": "Root Combiner",
-   "itemId": -458565393,
-   "category": "electrical"
-  },
-  {
-   "shortname": "searchlight",
-   "name": "Search Light",
-   "itemId": 2087678962,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.sirenlight",
-   "name": "Siren Light",
-   "itemId": 762289806,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.fuelgenerator.small",
-   "name": "Small Generator",
-   "itemId": 1849887541,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.battery.rechargable.small",
-   "name": "Small Rechargeable Battery",
-   "itemId": -692338819,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.splitter",
-   "name": "Splitter",
-   "itemId": -563624462,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.sprinkler",
-   "name": "Sprinkler",
-   "itemId": -781014061,
-   "category": "electrical"
-  },
-  {
-   "shortname": "storage.monitor",
-   "name": "Storage Monitor",
-   "itemId": 1149964039,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.switch",
-   "name": "Switch",
-   "itemId": 1951603367,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.teslacoil",
-   "name": "Tesla Coil",
-   "itemId": 1371909803,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.generator.small",
-   "name": "Test Generator",
-   "itemId": -295829489,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.timer",
-   "name": "Timer",
-   "itemId": 665332906,
-   "category": "electrical"
-  },
-  {
-   "shortname": "waterpump",
-   "name": "Water Pump",
-   "itemId": -1284169891,
-   "category": "electrical"
-  },
-  {
-   "shortname": "generator.wind.scrap",
-   "name": "Wind Turbine",
-   "itemId": -1819763926,
-   "category": "electrical"
-  },
-  {
-   "shortname": "wiretool",
-   "name": "Wire Tool",
-   "itemId": -144417939,
-   "category": "electrical"
-  },
-  {
-   "shortname": "electric.xorswitch",
-   "name": "XOR Switch",
-   "itemId": 1293102274,
-   "category": "electrical"
-  },
-  {
-   "shortname": "radiationresisttea.advanced",
-   "name": "Advanced Anti-Rad Tea",
-   "itemId": -1729415579,
-   "category": "food"
-  },
-  {
-   "shortname": "healingtea.advanced",
-   "name": "Advanced Healing Tea",
-   "itemId": -2123125470,
-   "category": "food"
-  },
-  {
-   "shortname": "maxhealthtea.advanced",
-   "name": "Advanced Max Health Tea",
-   "itemId": 603811464,
-   "category": "food"
-  },
-  {
-   "shortname": "oretea.advanced",
-   "name": "Advanced Ore Tea",
-   "itemId": 2063916636,
-   "category": "food"
-  },
-  {
-   "shortname": "scraptea.advanced",
-   "name": "Advanced Scrap Tea",
-   "itemId": 524678627,
-   "category": "food"
-  },
-  {
-   "shortname": "woodtea.advanced",
-   "name": "Advanced Wood Tea",
-   "itemId": -541206665,
-   "category": "food"
-  },
-  {
-   "shortname": "fish.anchovy",
-   "name": "Anchovy",
-   "itemId": 342438846,
-   "category": "food"
-  },
-  {
-   "shortname": "apple",
-   "name": "Apple",
-   "itemId": 1548091822,
-   "category": "food"
-  },
-  {
-   "shortname": "radiationresisttea",
-   "name": "Basic Anti-Rad Tea",
-   "itemId": -487356515,
-   "category": "food"
-  },
-  {
-   "shortname": "healingtea",
-   "name": "Basic Healing Tea",
-   "itemId": -929092070,
-   "category": "food"
-  },
-  {
-   "shortname": "maxhealthtea",
-   "name": "Basic Max Health Tea",
-   "itemId": -1184406448,
-   "category": "food"
-  },
-  {
-   "shortname": "oretea",
-   "name": "Basic Ore Tea",
-   "itemId": 1480022580,
-   "category": "food"
-  },
-  {
-   "shortname": "scraptea",
-   "name": "Basic Scrap Tea",
-   "itemId": 263834859,
-   "category": "food"
-  },
-  {
-   "shortname": "woodtea",
-   "name": "Basic Wood Tea",
-   "itemId": -649128577,
-   "category": "food"
-  },
-  {
-   "shortname": "black.raspberries",
-   "name": "Black Raspberries",
-   "itemId": 1931713481,
-   "category": "food"
-  },
-  {
-   "shortname": "blue.berry",
-   "name": "Blue Berry",
-   "itemId": 1112162468,
-   "category": "food"
-  },
-  {
-   "shortname": "clone.blue.berry",
-   "name": "Blue Berry Clone",
-   "itemId": 838831151,
-   "category": "food"
-  },
-  {
-   "shortname": "seed.blue.berry",
-   "name": "Blue Berry Seed",
-   "itemId": 803954639,
-   "category": "food"
-  },
-  {
-   "shortname": "blueberries",
-   "name": "Blueberries",
-   "itemId": -586342290,
-   "category": "food"
   },
   {
    "shortname": "bearmeat.burned",
@@ -1568,10 +1046,58 @@
    "category": "food"
   },
   {
+   "shortname": "weapon.mod.burstmodule",
+   "name": "Burst Module",
+   "itemId": 838308300,
+   "category": "components"
+  },
+  {
+   "shortname": "knife.butcher",
+   "name": "Butcher Knife",
+   "itemId": -194509282,
+   "category": "weapons"
+  },
+  {
+   "shortname": "electric.button",
+   "name": "Button",
+   "itemId": -1778897469,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.cabletunnel",
+   "name": "Cable Tunnel",
+   "itemId": 1835946060,
+   "category": "components"
+  },
+  {
+   "shortname": "caboose",
+   "name": "Caboose",
+   "itemId": 1732236518,
+   "category": "misc"
+  },
+  {
    "shortname": "cactusflesh",
    "name": "Cactus Flesh",
    "itemId": 1783512007,
    "category": "food"
+  },
+  {
+   "shortname": "tool.camera",
+   "name": "Camera",
+   "itemId": -1316706473,
+   "category": "tools"
+  },
+  {
+   "shortname": "campfire",
+   "name": "Camp Fire",
+   "itemId": 1946219319,
+   "category": "deployables"
+  },
+  {
+   "shortname": "vehicle.2mod.camper",
+   "name": "Camper Vehicle Module",
+   "itemId": -1040518150,
+   "category": "misc"
   },
   {
    "shortname": "can.beans",
@@ -1586,10 +1112,196 @@
    "category": "food"
   },
   {
+   "shortname": "charity.plushy.04",
+   "name": "Cancer Research UK 2026 Plushie",
+   "itemId": 2130820927,
+   "category": "misc"
+  },
+  {
+   "shortname": "charity.plushy.01",
+   "name": "Cancer Research UK Plushie",
+   "itemId": 2130820932,
+   "category": "misc"
+  },
+  {
+   "shortname": "hat.candle",
+   "name": "Candle Hat",
+   "itemId": 1714496074,
+   "category": "attire"
+  },
+  {
+   "shortname": "candycane",
+   "name": "Candy Cane",
+   "itemId": 1121925526,
+   "category": "food"
+  },
+  {
+   "shortname": "candycaneclub",
+   "name": "Candy Cane Club",
+   "itemId": 1789825282,
+   "category": "weapons"
+  },
+  {
+   "shortname": "cannon",
+   "name": "Cannon",
+   "itemId": -34498533,
+   "category": "misc"
+  },
+  {
+   "shortname": "cannonball",
+   "name": "Cannonball",
+   "itemId": -411735114,
+   "category": "misc"
+  },
+  {
+   "shortname": "captainslog",
+   "name": "Captain's Log",
+   "itemId": 1230691307,
+   "category": "misc"
+  },
+  {
+   "shortname": "car.key",
+   "name": "Car Key",
+   "itemId": 946662961,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.car_radio",
+   "name": "Car Radio",
+   "itemId": 721798950,
+   "category": "misc"
+  },
+  {
+   "shortname": "movembermoustachecard",
+   "name": "Card Movember Moustache",
+   "itemId": 3380160,
+   "category": "misc"
+  },
+  {
+   "shortname": "cardtable",
+   "name": "Card Table",
+   "itemId": 1081921512,
+   "category": "deployables"
+  },
+  {
+   "shortname": "carvable.pumpkin",
+   "name": "Carvable Pumpkin",
+   "itemId": 1524980732,
+   "category": "deployables"
+  },
+  {
+   "shortname": "catapult",
+   "name": "Catapult",
+   "itemId": 1145722690,
+   "category": "weapons"
+  },
+  {
    "shortname": "fish.catfish",
    "name": "Catfish",
    "itemId": -587989372,
    "category": "food"
+  },
+  {
+   "shortname": "cctv.camera",
+   "name": "CCTV Camera",
+   "itemId": 634478325,
+   "category": "resources"
+  },
+  {
+   "shortname": "electric.fluorescentlight.ceiling",
+   "name": "Ceiling Fluorescent Light",
+   "itemId": 640470230,
+   "category": "deployables"
+  },
+  {
+   "shortname": "ceilinglight",
+   "name": "Ceiling Light",
+   "itemId": 1142993169,
+   "category": "electrical"
+  },
+  {
+   "shortname": "wall.frame.fence",
+   "name": "Chainlink Fence",
+   "itemId": -1117626326,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.frame.fence.gate",
+   "name": "Chainlink Fence Gate",
+   "itemId": 1451568081,
+   "category": "construction"
+  },
+  {
+   "shortname": "chainsaw",
+   "name": "Chainsaw",
+   "itemId": 1104520648,
+   "category": "tools"
+  },
+  {
+   "shortname": "chair",
+   "name": "Chair",
+   "itemId": 1534542921,
+   "category": "deployables"
+  },
+  {
+   "shortname": "firework.boomer.champagne",
+   "name": "Champagne Boomer",
+   "itemId": 1324203999,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.chandelier",
+   "name": "Chandelier",
+   "itemId": -1510616686,
+   "category": "components"
+  },
+  {
+   "shortname": "charcoal",
+   "name": "Charcoal",
+   "itemId": -1938052175,
+   "category": "resources"
+  },
+  {
+   "shortname": "component.box.charcoal.large",
+   "name": "Charcoal Storage Box",
+   "itemId": 1884461210,
+   "category": "deployables"
+  },
+  {
+   "shortname": "chickencoop",
+   "name": "Chicken Coop",
+   "itemId": -2018158920,
+   "category": "misc"
+  },
+  {
+   "shortname": "chicken.costume",
+   "name": "Chicken Costume",
+   "itemId": -152332823,
+   "category": "attire"
+  },
+  {
+   "shortname": "pie.chicken",
+   "name": "Chicken Pie",
+   "itemId": 120820987,
+   "category": "food"
+  },
+  {
+   "shortname": "chineselantern",
+   "name": "Chinese Lantern",
+   "itemId": -1916473915,
+   "category": "deployables"
+  },
+  {
+   "shortname": "chineselanternwhite",
+   "name": "Chinese Lantern White",
+   "itemId": -770304148,
+   "category": "deployables"
+  },
+  {
+   "shortname": "arcade.machine.chippy",
+   "name": "Chippy Arcade Game",
+   "itemId": 359723196,
+   "category": "misc"
   },
   {
    "shortname": "chocolate",
@@ -1598,15 +1310,231 @@
    "category": "food"
   },
   {
+   "shortname": "xmasdoorwreath",
+   "name": "Christmas Door Wreath",
+   "itemId": 2009734114,
+   "category": "construction"
+  },
+  {
+   "shortname": "xmas.lightstring",
+   "name": "Christmas Lights",
+   "itemId": 1058261682,
+   "category": "deployables"
+  },
+  {
+   "shortname": "xmas.tree",
+   "name": "Christmas Tree",
+   "itemId": 794443127,
+   "category": "misc"
+  },
+  {
+   "shortname": "circleballoon2025",
+   "name": "Circle Balloon",
+   "itemId": -105343718,
+   "category": "misc"
+  },
+  {
+   "shortname": "clantable",
+   "name": "Clan Table",
+   "itemId": 486661382,
+   "category": "deployables"
+  },
+  {
+   "shortname": "clatter.helmet",
+   "name": "Clatter Helmet",
+   "itemId": 968019378,
+   "category": "attire"
+  },
+  {
+   "shortname": "cloth",
+   "name": "Cloth",
+   "itemId": -858312878,
+   "category": "resources"
+  },
+  {
+   "shortname": "mannequin",
+   "name": "Clothing Mannequin",
+   "itemId": -1035206446,
+   "category": "misc"
+  },
+  {
+   "shortname": "component.box.clothing.large",
+   "name": "Clothing Storage Box",
+   "itemId": 1736620421,
+   "category": "deployables"
+  },
+  {
+   "shortname": "latexclumpballoon2025",
+   "name": "Clump of Latex Balloons",
+   "itemId": -1440443161,
+   "category": "misc"
+  },
+  {
+   "shortname": "mixedclumpballoon2025",
+   "name": "Clump of Mixed Balloons",
+   "itemId": 571949408,
+   "category": "misc"
+  },
+  {
+   "shortname": "coal",
+   "name": "Coal :(",
+   "itemId": 204391461,
+   "category": "resources"
+  },
+  {
+   "shortname": "vehicle.1mod.cockpit",
+   "name": "Cockpit Vehicle Module",
+   "itemId": -1501451746,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.1mod.cockpit.with.engine",
+   "name": "Cockpit With Engine Vehicle Module",
+   "itemId": 170758448,
+   "category": "misc"
+  },
+  {
+   "shortname": "coconut",
+   "name": "Coconut",
+   "itemId": -24571537,
+   "category": "food"
+  },
+  {
+   "shortname": "cocoknight.armor.torso",
+   "name": "Coconut Armor Chestplate",
+   "itemId": 1426097945,
+   "category": "attire"
+  },
+  {
+   "shortname": "cocoknight.armor.gloves",
+   "name": "Coconut Armor Gloves",
+   "itemId": 1873004466,
+   "category": "attire"
+  },
+  {
+   "shortname": "cocoknight.armor.helmet",
+   "name": "Coconut Armor Helmet",
+   "itemId": -582467439,
+   "category": "attire"
+  },
+  {
+   "shortname": "cocoknight.armor.pants",
+   "name": "Coconut Armor Pants",
+   "itemId": 507284030,
+   "category": "attire"
+  },
+  {
+   "shortname": "lock.code",
+   "name": "Code Lock",
+   "itemId": 1159991980,
+   "category": "construction"
+  },
+  {
+   "shortname": "coffeecan.helmet",
+   "name": "Coffee Can Helmet",
+   "itemId": -803263829,
+   "category": "attire"
+  },
+  {
+   "shortname": "coffin.storage",
+   "name": "Coffin",
+   "itemId": 573676040,
+   "category": "deployables"
+  },
+  {
+   "shortname": "knife.combat",
+   "name": "Combat Knife",
+   "itemId": 2040726127,
+   "category": "weapons"
+  },
+  {
+   "shortname": "workbench.upgrade.comfort",
+   "name": "Comfort Workbench Upgrade",
+   "itemId": -770390391,
+   "category": "deployables"
+  },
+  {
+   "shortname": "command.block",
+   "name": "Command Block",
+   "itemId": -1247485104,
+   "category": "misc"
+  },
+  {
+   "shortname": "compass",
+   "name": "Compass",
+   "itemId": 594041190,
+   "category": "tools"
+  },
+  {
+   "shortname": "composter",
+   "name": "Composter",
+   "itemId": -1488398114,
+   "category": "deployables"
+  },
+  {
+   "shortname": "bow.compound",
+   "name": "Compound Bow",
+   "itemId": 884424049,
+   "category": "weapons"
+  },
+  {
+   "shortname": "component.box.comps.large",
+   "name": "Comps Storage Box",
+   "itemId": -413663149,
+   "category": "deployables"
+  },
+  {
+   "shortname": "computerstation",
+   "name": "Computer Station",
+   "itemId": -1588628467,
+   "category": "electrical"
+  },
+  {
+   "shortname": "barricade.concrete",
+   "name": "Concrete Barricade",
+   "itemId": -1950721390,
+   "category": "construction"
+  },
+  {
+   "shortname": "concretehatchet",
+   "name": "Concrete Hatchet",
+   "itemId": 1176355476,
+   "category": "tools"
+  },
+  {
+   "shortname": "concretepickaxe",
+   "name": "Concrete Pickaxe",
+   "itemId": -1360171080,
+   "category": "tools"
+  },
+  {
+   "shortname": "confetticannon",
+   "name": "Confetti Cannon",
+   "itemId": 1603174987,
+   "category": "misc"
+  },
+  {
    "shortname": "bearmeat.cooked",
    "name": "Cooked Bear Meat",
    "itemId": 1873897110,
    "category": "food"
   },
   {
+   "shortname": "bigcatmeat.cooked",
+   "name": "Cooked Big Cat Meat",
+   "itemId": -1318837358,
+   "category": "food"
+  },
+  {
    "shortname": "chicken.cooked",
    "name": "Cooked Chicken",
    "itemId": -1848736516,
+   "category": "food"
+  },
+  {
+   "shortname": "crocodilemeat.cooked",
+   "name": "Cooked Crocodile Meat",
+   "itemId": 392828520,
    "category": "food"
   },
   {
@@ -1640,10 +1568,22 @@
    "category": "food"
   },
   {
+   "shortname": "snakemeat.cooked",
+   "name": "Cooked Snake Meat",
+   "itemId": -170436364,
+   "category": "food"
+  },
+  {
    "shortname": "wolfmeat.cooked",
    "name": "Cooked Wolf Meat",
    "itemId": 813023040,
    "category": "food"
+  },
+  {
+   "shortname": "cookingworkbench",
+   "name": "Cooking Workbench",
+   "itemId": 1456143403,
+   "category": "deployables"
   },
   {
    "shortname": "corn",
@@ -1664,10 +1604,820 @@
    "category": "food"
   },
   {
+   "shortname": "electric.counter",
+   "name": "Counter",
+   "itemId": -216999575,
+   "category": "electrical"
+  },
+  {
+   "shortname": "cratecostume",
+   "name": "Crate Costume",
+   "itemId": 1189981699,
+   "category": "attire"
+  },
+  {
+   "shortname": "pie.crocodile",
+   "name": "Crocodile Pie",
+   "itemId": 54265286,
+   "category": "food"
+  },
+  {
+   "shortname": "crossbow",
+   "name": "Crossbow",
+   "itemId": 1965232394,
+   "category": "weapons"
+  },
+  {
+   "shortname": "crude.oil",
+   "name": "Crude Oil",
+   "itemId": -321733511,
+   "category": "resources"
+  },
+  {
+   "shortname": "torch.torch.skull",
+   "name": "Cultist Deer Torch",
+   "itemId": -1175656359,
+   "category": "weapons"
+  },
+  {
+   "shortname": "cursedcauldron",
+   "name": "Cursed Cauldron",
+   "itemId": 1242522330,
+   "category": "misc"
+  },
+  {
+   "shortname": "smg.2",
+   "name": "Custom SMG",
+   "itemId": 1796682209,
+   "category": "weapons"
+  },
+  {
+   "shortname": "dartboard",
+   "name": "Dart Board",
+   "itemId": -872679147,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.baubels",
+   "name": "Decorative Baubels",
+   "itemId": -1667224349,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.gingerbreadmen",
+   "name": "Decorative Gingerbread Men",
+   "itemId": 1686524871,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.pinecone",
+   "name": "Decorative Pinecones",
+   "itemId": -129230242,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.candycanes",
+   "name": "Decorative Plastic Candy Canes",
+   "itemId": -209869746,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.tinsel",
+   "name": "Decorative Tinsel",
+   "itemId": 2106561762,
+   "category": "misc"
+  },
+  {
+   "shortname": "workbench.upgrade.defensive",
+   "name": "Defensive Workbench Upgrade",
+   "itemId": -1953279770,
+   "category": "deployables"
+  },
+  {
+   "shortname": "xmas.lightstring.advanced",
+   "name": "Deluxe Christmas Lights",
+   "itemId": -151387974,
+   "category": "deployables"
+  },
+  {
+   "shortname": "diesel_barrel",
+   "name": "Diesel Fuel",
+   "itemId": 1568388703,
+   "category": "resources"
+  },
+  {
+   "shortname": "electric.digitalclock",
+   "name": "Digital Clock",
+   "itemId": 1619039771,
+   "category": "components"
+  },
+  {
+   "shortname": "discord.trophy",
+   "name": "Discord Trophy",
+   "itemId": 1494014226,
+   "category": "misc"
+  },
+  {
+   "shortname": "skidoo",
+   "name": "Diver propulsion vehicle",
+   "itemId": -1056824343,
+   "category": "misc"
+  },
+  {
+   "shortname": "diving.fins",
+   "name": "Diving Fins",
+   "itemId": 296519935,
+   "category": "attire"
+  },
+  {
+   "shortname": "diving.mask",
+   "name": "Diving Mask",
+   "itemId": -113413047,
+   "category": "attire"
+  },
+  {
+   "shortname": "diving.tank",
+   "name": "Diving Tank",
+   "itemId": -2022172587,
+   "category": "attire"
+  },
+  {
+   "shortname": "documents",
+   "name": "Documents",
+   "itemId": -451310088,
+   "category": "misc"
+  },
+  {
+   "shortname": "dogtagneutral",
+   "name": "Dog Tag",
+   "itemId": 1223900335,
+   "category": "misc"
+  },
+  {
+   "shortname": "door.closer",
+   "name": "Door Closer",
+   "itemId": 1409529282,
+   "category": "construction"
+  },
+  {
+   "shortname": "electric.doorcontroller",
+   "name": "Door Controller",
+   "itemId": -502177121,
+   "category": "electrical"
+  },
+  {
+   "shortname": "door.key",
+   "name": "Door Key",
+   "itemId": -1112793865,
+   "category": "misc"
+  },
+  {
+   "shortname": "shotgun.double",
+   "name": "Double Barrel Shotgun",
+   "itemId": -765183617,
+   "category": "weapons"
+  },
+  {
+   "shortname": "diving.tank.double",
+   "name": "Double Diving Tank",
+   "itemId": -1559420426,
+   "category": "attire"
+  },
+  {
+   "shortname": "horse.saddle.double",
+   "name": "Double Horse Saddle",
+   "itemId": -1323101799,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.post.double",
+   "name": "Double Sign Post",
+   "itemId": 1521286012,
+   "category": "deployables"
+  },
+  {
+   "shortname": "draculacape",
+   "name": "Dracula Cape",
+   "itemId": -258574361,
+   "category": "attire"
+  },
+  {
+   "shortname": "draculamask",
+   "name": "Dracula Mask",
+   "itemId": 1865253052,
+   "category": "attire"
+  },
+  {
+   "shortname": "dragondoorknocker",
+   "name": "Dragon Door Knocker",
+   "itemId": -854270928,
+   "category": "construction"
+  },
+  {
+   "shortname": "hat.dragonmask",
+   "name": "Dragon Mask",
+   "itemId": -22883916,
+   "category": "attire"
+  },
+  {
+   "shortname": "rocket.launcher.dragon",
+   "name": "Dragon Rocket Launcher",
+   "itemId": -1315992997,
+   "category": "weapons"
+  },
+  {
+   "shortname": "drone",
+   "name": "Drone",
+   "itemId": 1588492232,
+   "category": "tools"
+  },
+  {
+   "shortname": "dropbox",
+   "name": "Drop Box",
+   "itemId": -1519126340,
+   "category": "deployables"
+  },
+  {
+   "shortname": "ducttape",
+   "name": "Duct Tape",
+   "itemId": 1401987718,
+   "category": "components"
+  },
+  {
+   "shortname": "submarineduo",
+   "name": "Duo Submarine",
+   "itemId": 1015352446,
+   "category": "misc"
+  },
+  {
+   "shortname": "easterdoorwreath",
+   "name": "Easter Door Wreath",
+   "itemId": -979302481,
+   "category": "construction"
+  },
+  {
+   "shortname": "workbench.upgrade.efficiency",
+   "name": "Efficiency Workbench Upgrade",
+   "itemId": 1215602244,
+   "category": "deployables"
+  },
+  {
+   "shortname": "egg",
+   "name": "Egg",
+   "itemId": 1858828593,
+   "category": "food"
+  },
+  {
+   "shortname": "easterbasket",
+   "name": "Egg Basket",
+   "itemId": 1856217390,
+   "category": "food"
+  },
+  {
+   "shortname": "attire.egg.suit",
+   "name": "Egg Suit",
+   "itemId": -747743875,
+   "category": "attire"
+  },
+  {
+   "shortname": "sign.egg.suit",
+   "name": "Egg Suit Sign Test",
+   "itemId": -394470247,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electric.furnace",
+   "name": "Electric Furnace",
+   "itemId": -1196547867,
+   "category": "deployables"
+  },
+  {
+   "shortname": "fuse",
+   "name": "Electric Fuse",
+   "itemId": -629028935,
+   "category": "components"
+  },
+  {
+   "shortname": "electric.heater",
+   "name": "Electric Heater",
+   "itemId": -784870360,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.tablelight",
+   "name": "Electric Table Lamp",
+   "itemId": 1717250161,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electrical.branch",
+   "name": "Electrical Branch",
+   "itemId": -1448252298,
+   "category": "electrical"
+  },
+  {
+   "shortname": "elevator",
+   "name": "Elevator",
+   "itemId": 1177596584,
+   "category": "electrical"
+  },
+  {
+   "shortname": "can.beans.empty",
+   "name": "Empty Can Of Beans",
+   "itemId": 1655979682,
+   "category": "resources"
+  },
+  {
+   "shortname": "propanetank",
+   "name": "Empty Propane Tank",
+   "itemId": -1673693549,
+   "category": "components"
+  },
+  {
+   "shortname": "can.tuna.empty",
+   "name": "Empty Tuna Can",
+   "itemId": -1557377697,
+   "category": "resources"
+  },
+  {
+   "shortname": "vehicle.1mod.engine",
+   "name": "Engine Vehicle Module",
+   "itemId": 1559779253,
+   "category": "misc"
+  },
+  {
+   "shortname": "iotable",
+   "name": "Engineering Workbench",
+   "itemId": 210787554,
+   "category": "deployables"
+  },
+  {
+   "shortname": "pistol.eoka",
+   "name": "Eoka Pistol",
+   "itemId": -75944661,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.rifle.explosive",
+   "name": "Explosive 5.56 Rifle Ammo",
+   "itemId": -1321651331,
+   "category": "ammo"
+  },
+  {
+   "shortname": "explosives",
+   "name": "Explosives",
+   "itemId": -592016202,
+   "category": "resources"
+  },
+  {
+   "shortname": "component.box.explosives.large",
+   "name": "Explosives Storage Box",
+   "itemId": -1998423571,
+   "category": "deployables"
+  },
+  {
+   "shortname": "weapon.mod.extendedmags",
+   "name": "Extended Magazine",
+   "itemId": 2005491391,
+   "category": "weapons"
+  },
+  {
+   "shortname": "grenade.f1",
+   "name": "F1 Grenade",
+   "itemId": 143803535,
+   "category": "weapons"
+  },
+  {
+   "shortname": "beanbagseatfabric",
+   "name": "Fabric Beanbag Seat",
+   "itemId": -576866254,
+   "category": "misc"
+  },
+  {
+   "shortname": "factorydoor",
+   "name": "Factory Door",
+   "itemId": 2054391128,
+   "category": "construction"
+  },
+  {
+   "shortname": "electric.fairylights",
+   "name": "Fairy Lights",
+   "itemId": 54436981,
+   "category": "deployables"
+  },
+  {
+   "shortname": "fertilizer",
+   "name": "Fertilizer",
+   "itemId": -930193596,
+   "category": "resources"
+  },
+  {
+   "shortname": "xmas.door.garland",
+   "name": "Festive Doorway Garland",
+   "itemId": 674734128,
+   "category": "construction"
+  },
+  {
+   "shortname": "xmas.double.door.garland",
+   "name": "Festive Double Doorway Garland",
+   "itemId": -1230433643,
+   "category": "construction"
+  },
+  {
+   "shortname": "xmas.window.garland",
+   "name": "Festive Window Garland",
+   "itemId": -1379835144,
+   "category": "construction"
+  },
+  {
+   "shortname": "arrow.fire",
+   "name": "Fire Arrow",
+   "itemId": 14241751,
+   "category": "ammo"
+  },
+  {
+   "shortname": "catapult.ammo.incendiary",
+   "name": "Firebomb",
+   "itemId": -484006286,
+   "category": "ammo"
+  },
+  {
+   "shortname": "lunar.firecrackers",
+   "name": "Firecracker String",
+   "itemId": -1961560162,
+   "category": "misc"
+  },
+  {
+   "shortname": "pie.fish",
+   "name": "Fish Pie",
+   "itemId": -1785248332,
+   "category": "food"
+  },
+  {
+   "shortname": "fishtrophy",
+   "name": "Fish Trophy",
+   "itemId": -1913996738,
+   "category": "food"
+  },
+  {
+   "shortname": "fishing.tackle",
+   "name": "Fishing Tackle",
+   "itemId": -1707425764,
+   "category": "tools"
+  },
+  {
+   "shortname": "flamethrower",
+   "name": "Flame Thrower",
+   "itemId": -1215753368,
+   "category": "weapons"
+  },
+  {
+   "shortname": "flameturret",
+   "name": "Flame Turret",
+   "itemId": 528668503,
+   "category": "traps"
+  },
+  {
+   "shortname": "flare",
+   "name": "Flare",
+   "itemId": 304481038,
+   "category": "tools"
+  },
+  {
+   "shortname": "grenade.flashbang",
+   "name": "Flashbang",
+   "itemId": -936921910,
+   "category": "weapons"
+  },
+  {
+   "shortname": "electric.flasherlight",
+   "name": "Flasher Light",
+   "itemId": -939424778,
+   "category": "electrical"
+  },
+  {
+   "shortname": "flashlight.held",
+   "name": "Flashlight",
+   "itemId": -196667575,
+   "category": "tools"
+  },
+  {
+   "shortname": "vehicle.1mod.flatbed",
+   "name": "Flatbed Vehicle Module",
+   "itemId": -1880231361,
+   "category": "misc"
+  },
+  {
+   "shortname": "lock.code.a.pilot",
+   "name": "Flight Control Codelock",
+   "itemId": 1586884551,
+   "category": "misc"
+  },
+  {
+   "shortname": "pilot.hazmat.box.wooden",
+   "name": "Flight Recorder Box",
+   "itemId": 537946062,
+   "category": "deployables"
+  },
+  {
+   "shortname": "floor.grill",
+   "name": "Floor grill",
+   "itemId": 936496778,
+   "category": "construction"
+  },
+  {
+   "shortname": "floor.triangle.grill",
+   "name": "Floor triangle grill",
+   "itemId": 1983621560,
+   "category": "construction"
+  },
+  {
+   "shortname": "wallpaper.flooring",
+   "name": "Flooring",
+   "itemId": -551431036,
+   "category": "construction"
+  },
+  {
+   "shortname": "fluid.combiner",
+   "name": "Fluid Combiner",
+   "itemId": -265292885,
+   "category": "electrical"
+  },
+  {
+   "shortname": "fluid.splitter",
+   "name": "Fluid Splitter",
+   "itemId": -1166712463,
+   "category": "electrical"
+  },
+  {
+   "shortname": "fluid.switch",
+   "name": "Fluid Switch & Pump",
+   "itemId": 443432036,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.fluorescentlight",
+   "name": "Fluorescent Light",
+   "itemId": 1892536031,
+   "category": "deployables"
+  },
+  {
+   "shortname": "fogmachine",
+   "name": "Fogger-3000",
+   "itemId": -1973785141,
+   "category": "misc"
+  },
+  {
+   "shortname": "component.box.food.large",
+   "name": "Food Storage Box",
+   "itemId": 1023919015,
+   "category": "deployables"
+  },
+  {
+   "shortname": "ammo.mortar.fragment",
+   "name": "Fragmentation Mortar Shell",
+   "itemId": -486432631,
+   "category": "ammo"
+  },
+  {
+   "shortname": "frankensteinmask",
+   "name": "Frankenstein Mask",
+   "itemId": -1647389398,
+   "category": "attire"
+  },
+  {
+   "shortname": "frankensteintable",
+   "name": "Frankenstein Table",
+   "itemId": 1575635062,
+   "category": "deployables"
+  },
+  {
+   "shortname": "fridge",
+   "name": "Fridge",
+   "itemId": 1413014235,
+   "category": "deployables"
+  },
+  {
+   "shortname": "boots.frog",
+   "name": "Frog Boots",
+   "itemId": -1000573653,
+   "category": "attire"
+  },
+  {
+   "shortname": "gunrack.single.1.horizontal",
+   "name": "Frontier Bolts Single Item Rack",
+   "itemId": 1973949960,
+   "category": "deployables"
+  },
+  {
+   "shortname": "frontier_hatchet",
+   "name": "Frontier Hatchet",
+   "itemId": 1937380239,
+   "category": "tools"
+  },
+  {
+   "shortname": "gunrack.single.3.horizontal",
+   "name": "Frontier Horns Single Item Rack",
+   "itemId": -52398594,
+   "category": "misc"
+  },
+  {
+   "shortname": "gunrack.single.2.horizontal",
+   "name": "Frontier Horseshoe Single Item Rack",
+   "itemId": -849373693,
+   "category": "misc"
+  },
+  {
+   "shortname": "frontiermirror.large",
+   "name": "Frontier Mirror Large",
+   "itemId": 242933621,
+   "category": "misc"
+  },
+  {
+   "shortname": "frontiermirror.medium",
+   "name": "Frontier Mirror Medium",
+   "itemId": 2055695285,
+   "category": "misc"
+  },
+  {
+   "shortname": "frontiermirror.small",
+   "name": "Frontier Mirror Small",
+   "itemId": 340210699,
+   "category": "misc"
+  },
+  {
+   "shortname": "frontiermirror.standing",
+   "name": "Frontier Mirror Standing",
+   "itemId": 1787198294,
+   "category": "misc"
+  },
+  {
+   "shortname": "hazmatsuit.frontier",
+   "name": "Frontier Suit",
+   "itemId": -105415879,
+   "category": "attire"
+  },
+  {
+   "shortname": "vehicle.2mod.fuel.tank",
+   "name": "Fuel Tank Vehicle Module",
+   "itemId": 1186655046,
+   "category": "misc"
+  },
+  {
+   "shortname": "furnace",
+   "name": "Furnace",
+   "itemId": -1999722522,
+   "category": "deployables"
+  },
+  {
+   "shortname": "wall.frame.garagedoor",
+   "name": "Garage Door",
+   "itemId": -148794216,
+   "category": "construction"
+  },
+  {
+   "shortname": "toolgun",
+   "name": "Garry's Mod Tool Gun",
+   "itemId": 1803831286,
+   "category": "misc"
+  },
+  {
+   "shortname": "weapon.mod.gascompressionovedrive",
+   "name": "Gas Compression Overdrive",
+   "itemId": -1767794021,
+   "category": "weapons"
+  },
+  {
+   "shortname": "hat.gas.mask",
+   "name": "Gas Mask",
+   "itemId": 1659114910,
+   "category": "attire"
+  },
+  {
+   "shortname": "gears",
+   "name": "Gears",
+   "itemId": 479143914,
+   "category": "components"
+  },
+  {
+   "shortname": "geiger.counter",
+   "name": "Geiger Counter",
+   "itemId": 999690781,
+   "category": "tools"
+  },
+  {
+   "shortname": "kickgems",
+   "name": "Gems",
+   "itemId": -1622386500,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.chassis",
+   "name": "Generic vehicle chassis",
+   "itemId": 1770744540,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.module",
+   "name": "Generic vehicle module",
+   "itemId": 878301596,
+   "category": "misc"
+  },
+  {
+   "shortname": "ghostsheet",
+   "name": "Ghost Costume",
+   "itemId": -1043618880,
+   "category": "attire"
+  },
+  {
+   "shortname": "giantcandycanedecor",
+   "name": "Giant Candy Decor",
+   "itemId": -695124222,
+   "category": "misc"
+  },
+  {
+   "shortname": "giantlollipops",
+   "name": "Giant Lollipop Decor",
+   "itemId": 282103175,
+   "category": "misc"
+  },
+  {
+   "shortname": "gingerbreadsuit",
+   "name": "Gingerbread Suit",
+   "itemId": -558880549,
+   "category": "attire"
+  },
+  {
+   "shortname": "gloweyes",
+   "name": "Glowing Eyes",
+   "itemId": -690276911,
+   "category": "attire"
+  },
+  {
+   "shortname": "glue",
+   "name": "Glue",
+   "itemId": -1899491405,
+   "category": "components"
+  },
+  {
+   "shortname": "easter.goldegg",
+   "name": "Gold Egg",
+   "itemId": -1002156085,
+   "category": "food"
+  },
+  {
+   "shortname": "goldmirror.large",
+   "name": "Gold Mirror large",
+   "itemId": 1365234594,
+   "category": "misc"
+  },
+  {
+   "shortname": "goldmirror.medium",
+   "name": "Gold Mirror Medium",
+   "itemId": -1804515496,
+   "category": "misc"
+  },
+  {
+   "shortname": "goldmirror.small",
+   "name": "Gold Mirror Small",
+   "itemId": -1444650226,
+   "category": "misc"
+  },
+  {
+   "shortname": "goldmirror.standing",
+   "name": "Gold Mirror Standing",
+   "itemId": 2120241887,
+   "category": "misc"
+  },
+  {
    "shortname": "granolabar",
    "name": "Granola Bar",
    "itemId": -746030907,
    "category": "food"
+  },
+  {
+   "shortname": "gravestone",
+   "name": "Gravestone",
+   "itemId": 809199956,
+   "category": "misc"
+  },
+  {
+   "shortname": "wall.graveyard.fence",
+   "name": "Graveyard Fence",
+   "itemId": -1679267738,
+   "category": "construction"
+  },
+  {
+   "shortname": "grayidtag",
+   "name": "Gray ID Tag",
+   "itemId": -455286320,
+   "category": "misc"
+  },
+  {
+   "shortname": "rockingchair.rockingchair3",
+   "name": "Green",
+   "itemId": 192249897,
+   "category": "deployables"
   },
   {
    "shortname": "green.berry",
@@ -1688,10 +2438,202 @@
    "category": "food"
   },
   {
+   "shortname": "firework.boomer.green",
+   "name": "Green Boomer",
+   "itemId": -656349006,
+   "category": "misc"
+  },
+  {
+   "shortname": "greenidtag",
+   "name": "Green ID Tag",
+   "itemId": 1762167092,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.wall.light.green",
+   "name": "Green Industrial Wall Light",
+   "itemId": 1268178466,
+   "category": "construction"
+  },
+  {
+   "shortname": "keycard_green",
+   "name": "Green Keycard",
+   "itemId": 37122747,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.romancandle.green",
+   "name": "Green Roman Candle",
+   "itemId": -1306288356,
+   "category": "misc"
+  },
+  {
    "shortname": "grub",
    "name": "Grub",
    "itemId": -568419968,
    "category": "food"
+  },
+  {
+   "shortname": "gunpowder",
+   "name": "Gun Powder",
+   "itemId": -265876753,
+   "category": "resources"
+  },
+  {
+   "shortname": "component.box.guns.large",
+   "name": "Guns Storage Box",
+   "itemId": -544295594,
+   "category": "deployables"
+  },
+  {
+   "shortname": "half.bamboo.shelves",
+   "name": "Half Height Bamboo Shelves",
+   "itemId": -1923843855,
+   "category": "misc"
+  },
+  {
+   "shortname": "halfheight.industrial.shelves",
+   "name": "Half Height Industrial Shelves",
+   "itemId": 786458957,
+   "category": "misc"
+  },
+  {
+   "shortname": "halloween.candy",
+   "name": "Halloween Candy",
+   "itemId": -888153050,
+   "category": "food"
+  },
+  {
+   "shortname": "hammer",
+   "name": "Hammer",
+   "itemId": 200773292,
+   "category": "tools"
+  },
+  {
+   "shortname": "ballista.bolt.hammerhead",
+   "name": "Hammerhead Bolt",
+   "itemId": -19318653,
+   "category": "ammo"
+  },
+  {
+   "shortname": "handcuffs",
+   "name": "Handcuffs",
+   "itemId": -839576748,
+   "category": "tools"
+  },
+  {
+   "shortname": "fishingrod.handmade",
+   "name": "Handmade Fishing Rod",
+   "itemId": 1569882109,
+   "category": "tools"
+  },
+  {
+   "shortname": "ammo.handmade.shell",
+   "name": "Handmade Shell",
+   "itemId": 588596902,
+   "category": "ammo"
+  },
+  {
+   "shortname": "t1_smg",
+   "name": "Handmade SMG",
+   "itemId": 2083256995,
+   "category": "weapons"
+  },
+  {
+   "shortname": "hatchet",
+   "name": "Hatchet",
+   "itemId": -1252059217,
+   "category": "tools"
+  },
+  {
+   "shortname": "hazmat.plushy",
+   "name": "Hazmat Plushy",
+   "itemId": 1578317134,
+   "category": "misc"
+  },
+  {
+   "shortname": "hazmatsuit",
+   "name": "Hazmat Suit",
+   "itemId": 1266491000,
+   "category": "attire"
+  },
+  {
+   "shortname": "electric.hbhfsensor",
+   "name": "HBHF Sensor",
+   "itemId": -1507239837,
+   "category": "electrical"
+  },
+  {
+   "shortname": "head.bag",
+   "name": "Head Bag",
+   "itemId": 209218760,
+   "category": "attire"
+  },
+  {
+   "shortname": "twitch.headset",
+   "name": "Headset",
+   "itemId": -1569700847,
+   "category": "attire"
+  },
+  {
+   "shortname": "heartballoon2025",
+   "name": "Heart Balloon",
+   "itemId": 362863314,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.03.head",
+   "name": "Heavy Frankenstein Head",
+   "itemId": -297099594,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.03.legs",
+   "name": "Heavy Frankenstein Legs",
+   "itemId": -2024549027,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.03.torso",
+   "name": "Heavy Frankenstein Torso",
+   "itemId": 1614528785,
+   "category": "misc"
+  },
+  {
+   "shortname": "fuse.highgrade",
+   "name": "Heavy Fuse",
+   "itemId": -945548410,
+   "category": "components"
+  },
+  {
+   "shortname": "heavy.plate.helmet",
+   "name": "Heavy Plate Helmet",
+   "itemId": 1181207482,
+   "category": "attire"
+  },
+  {
+   "shortname": "heavy.plate.jacket",
+   "name": "Heavy Plate Jacket",
+   "itemId": -1102429027,
+   "category": "attire"
+  },
+  {
+   "shortname": "heavy.plate.pants",
+   "name": "Heavy Plate Pants",
+   "itemId": -1778159885,
+   "category": "attire"
+  },
+  {
+   "shortname": "heavy.scientist.plushie",
+   "name": "Heavy Scientist Plushie",
+   "itemId": 146221721,
+   "category": "misc"
+  },
+  {
+   "shortname": "scientistsuit_heavy",
+   "name": "Heavy Scientist Suit",
+   "itemId": -1772746857,
+   "category": "attire"
   },
   {
    "shortname": "clone.hemp",
@@ -1712,10 +2654,1456 @@
    "category": "food"
   },
   {
+   "shortname": "attire.hide.boots",
+   "name": "Hide Boots",
+   "itemId": 794356786,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.hide.helterneck",
+   "name": "Hide Halterneck",
+   "itemId": 3222790,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.hide.pants",
+   "name": "Hide Pants",
+   "itemId": 1722154847,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.hide.poncho",
+   "name": "Hide Poncho",
+   "itemId": 980333378,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.hide.skirt",
+   "name": "Hide Skirt",
+   "itemId": -1773144852,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.hide.vest",
+   "name": "Hide Vest",
+   "itemId": 196700171,
+   "category": "attire"
+  },
+  {
+   "shortname": "revolver.hc",
+   "name": "High Caliber Revolver",
+   "itemId": -92315244,
+   "category": "weapons"
+  },
+  {
+   "shortname": "gates.external.high.adobe",
+   "name": "High External Adobe Gate",
+   "itemId": -401905610,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high.adobe",
+   "name": "High External Adobe Wall",
+   "itemId": 756890702,
+   "category": "construction"
+  },
+  {
+   "shortname": "gates.external.high.frontier",
+   "name": "High External Frontier Gate",
+   "itemId": 2137338174,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high.frontier",
+   "name": "High External Frontier Wall",
+   "itemId": 63265850,
+   "category": "construction"
+  },
+  {
+   "shortname": "gates.external.high.legacy",
+   "name": "High External Legacy Gate",
+   "itemId": -1442339204,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high.legacy",
+   "name": "High External Legacy Wall",
+   "itemId": -1993883724,
+   "category": "construction"
+  },
+  {
+   "shortname": "gates.external.high.stone",
+   "name": "High External Stone Gate",
+   "itemId": -691113464,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high.stone",
+   "name": "High External Stone Wall",
+   "itemId": -967648160,
+   "category": "construction"
+  },
+  {
+   "shortname": "gates.external.high.wood",
+   "name": "High External Wooden Gate",
+   "itemId": -335089230,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high",
+   "name": "High External Wooden Wall",
+   "itemId": 99588025,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.external.high.ice",
+   "name": "High Ice Wall",
+   "itemId": -985781766,
+   "category": "construction"
+  },
+  {
+   "shortname": "carburetor3",
+   "name": "High Quality Carburetor",
+   "itemId": 656371026,
+   "category": "misc"
+  },
+  {
+   "shortname": "crankshaft3",
+   "name": "High Quality Crankshaft",
+   "itemId": 1158340332,
+   "category": "misc"
+  },
+  {
+   "shortname": "horse.shoes.advanced",
+   "name": "High Quality Horse Shoes",
+   "itemId": 1989785143,
+   "category": "misc"
+  },
+  {
+   "shortname": "metal.refined",
+   "name": "High Quality Metal",
+   "itemId": 317398316,
+   "category": "resources"
+  },
+  {
+   "shortname": "hq.metal.ore",
+   "name": "High Quality Metal Ore",
+   "itemId": -1982036270,
+   "category": "resources"
+  },
+  {
+   "shortname": "piston3",
+   "name": "High Quality Pistons",
+   "itemId": 1883981800,
+   "category": "misc"
+  },
+  {
+   "shortname": "sparkplug3",
+   "name": "High Quality Spark Plugs",
+   "itemId": 1072924620,
+   "category": "components"
+  },
+  {
+   "shortname": "valve3",
+   "name": "High Quality Valves",
+   "itemId": -1802083073,
+   "category": "components"
+  },
+  {
+   "shortname": "arrow.hv",
+   "name": "High Velocity Arrow",
+   "itemId": -1023065463,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ammo.rocket.hv",
+   "name": "High Velocity Rocket",
+   "itemId": -1841918730,
+   "category": "ammo"
+  },
+  {
+   "shortname": "hitchtroughcombo",
+   "name": "Hitch & Trough",
+   "itemId": 1160881421,
+   "category": "deployables"
+  },
+  {
+   "shortname": "hmlmg",
+   "name": "HMLMG",
+   "itemId": -1214542497,
+   "category": "weapons"
+  },
+  {
+   "shortname": "hobobarrel",
+   "name": "Hobo Barrel",
+   "itemId": -1442559428,
+   "category": "deployables"
+  },
+  {
+   "shortname": "metal.facemask.hockey",
+   "name": "Hockey Mask",
+   "itemId": -1334569149,
+   "category": "attire"
+  },
+  {
+   "shortname": "weapon.mod.holosight",
+   "name": "Holosight",
+   "itemId": 442289265,
+   "category": "weapons"
+  },
+  {
+   "shortname": "trap.landmine",
+   "name": "Homemade Landmine",
+   "itemId": -1663759755,
+   "category": "traps"
+  },
+  {
+   "shortname": "ammo.rocket.seeker",
+   "name": "Homing Missile",
+   "itemId": 1296788329,
+   "category": "ammo"
+  },
+  {
+   "shortname": "homingmissile.launcher",
+   "name": "Homing Missile Launcher",
+   "itemId": -218009552,
+   "category": "weapons"
+  },
+  {
+   "shortname": "honeycomb",
+   "name": "Honeycomb",
+   "itemId": -1513203236,
+   "category": "food"
+  },
+  {
+   "shortname": "hoodie",
+   "name": "Hoodie",
+   "itemId": 1751045826,
+   "category": "attire"
+  },
+  {
+   "shortname": "hopper",
+   "name": "Hopper",
+   "itemId": 1428574144,
+   "category": "misc"
+  },
+  {
+   "shortname": "gunrack.horizontal",
+   "name": "Horizontal Weapon Rack",
+   "itemId": -246672609,
+   "category": "misc"
+  },
+  {
+   "shortname": "horse",
+   "name": "Horse",
+   "itemId": 82772055,
+   "category": "misc"
+  },
+  {
+   "shortname": "horse.costume",
+   "name": "Horse Costume",
+   "itemId": 1420547167,
+   "category": "attire"
+  },
+  {
+   "shortname": "horsedung",
+   "name": "Horse Dung",
+   "itemId": -1579932985,
+   "category": "resources"
+  },
+  {
+   "shortname": "hat.horsemask",
+   "name": "Horse Mask",
+   "itemId": -418359052,
+   "category": "attire"
+  },
+  {
+   "shortname": "horse.saddle",
+   "name": "Horse Saddle",
+   "itemId": -1997543660,
+   "category": "misc"
+  },
+  {
+   "shortname": "hosetool",
+   "name": "Hose Tool",
+   "itemId": 363163265,
+   "category": "electrical"
+  },
+  {
+   "shortname": "habrepair",
+   "name": "Hot Air Balloon",
+   "itemId": -1759188988,
+   "category": "deployables"
+  },
+  {
+   "shortname": "hab",
+   "name": "Hot Air Balloon",
+   "itemId": 696029539,
+   "category": "misc"
+  },
+  {
+   "shortname": "hab.armor",
+   "name": "Hot Air Balloon Armor",
+   "itemId": -1989600732,
+   "category": "attire"
+  },
+  {
+   "shortname": "sign.wooden.huge",
+   "name": "Huge Wooden Sign",
+   "itemId": -143132326,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skull.human",
+   "name": "Human Skull",
+   "itemId": 996293980,
+   "category": "resources"
+  },
+  {
+   "shortname": "charity.plushie.05",
+   "name": "Humane World Charity 2026 Plushie",
+   "itemId": 374496151,
+   "category": "misc"
+  },
+  {
+   "shortname": "pie.hunters",
+   "name": "Hunters Pie",
+   "itemId": 320438357,
+   "category": "food"
+  },
+  {
+   "shortname": "bow.hunting",
+   "name": "Hunting Bow",
+   "itemId": 1443579727,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.rifle.hv",
+   "name": "HV 5.56 Rifle Ammo",
+   "itemId": 1712070256,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ammo.pistol.hv",
+   "name": "HV Pistol Ammo",
+   "itemId": -1691396643,
+   "category": "ammo"
+  },
+  {
+   "shortname": "rifle.ak.ice",
+   "name": "Ice Assault Rifle",
+   "itemId": -1335497659,
+   "category": "weapons"
+  },
+  {
+   "shortname": "metal.plate.torso.icevest",
+   "name": "Ice Metal Chest Plate",
+   "itemId": -1478855279,
+   "category": "attire"
+  },
+  {
+   "shortname": "metal.facemask.icemask",
+   "name": "Ice Metal Facemask",
+   "itemId": 110116923,
+   "category": "attire"
+  },
+  {
+   "shortname": "sculpture.ice",
+   "name": "Ice Sculpture",
+   "itemId": 504109620,
+   "category": "misc"
+  },
+  {
+   "shortname": "chair.icethrone",
+   "name": "Ice Throne",
+   "itemId": -1944704288,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electric.igniter",
+   "name": "Igniter",
+   "itemId": -44876289,
+   "category": "electrical"
+  },
+  {
+   "shortname": "mask.balaclava",
+   "name": "Improvised Balaclava",
+   "itemId": -2012470695,
+   "category": "attire"
+  },
+  {
+   "shortname": "improvised.shield",
+   "name": "Improvised Shield",
+   "itemId": 196784377,
+   "category": "weapons"
+  },
+  {
+   "shortname": "dart.incapacitate",
+   "name": "Incapacitate Dart",
+   "itemId": -963819285,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ammo.rifle.incendiary",
+   "name": "Incendiary 5.56 Rifle Ammo",
+   "itemId": 605467368,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ballista.bolt.incendiary",
+   "name": "Incendiary Bolt",
+   "itemId": -1987565603,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ammo.pistol.fire",
+   "name": "Incendiary Pistol Bullet",
+   "itemId": 51984655,
+   "category": "ammo"
+  },
+  {
+   "shortname": "ammo.rocket.fire",
+   "name": "Incendiary Rocket",
+   "itemId": 1638322904,
+   "category": "ammo"
+  },
+  {
+   "shortname": "industrial.autoturret",
+   "name": "Industrial Auto Turret",
+   "itemId": -786398324,
+   "category": "deployables"
+  },
+  {
+   "shortname": "industrial.combiner",
+   "name": "Industrial Combiner",
+   "itemId": 1538126328,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.conveyor",
+   "name": "Industrial Conveyor",
+   "itemId": 610102428,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.crafter",
+   "name": "Industrial Crafter",
+   "itemId": 1430085198,
+   "category": "misc"
+  },
+  {
+   "shortname": "door.hinged.industrial.a",
+   "name": "Industrial Door",
+   "itemId": 818733919,
+   "category": "construction"
+  },
+  {
+   "shortname": "industrial.electric.furnace",
+   "name": "Industrial Electric Furnace",
+   "itemId": 225892284,
+   "category": "deployables"
+  },
+  {
+   "shortname": "industrial.garagedoor",
+   "name": "Industrial Garage Door",
+   "itemId": 346569548,
+   "category": "construction"
+  },
+  {
+   "shortname": "industrial.splitter",
+   "name": "Industrial Splitter",
+   "itemId": 742745918,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.storage.horizontal",
+   "name": "Industrial Storage Horizontal Barrel",
+   "itemId": -1019111952,
+   "category": "deployables"
+  },
+  {
+   "shortname": "industrial.storage.vertical",
+   "name": "Industrial Storage Vertical Barrel",
+   "itemId": -883975138,
+   "category": "deployables"
+  },
+  {
+   "shortname": "industrial.torch",
+   "name": "Industrial Torch",
+   "itemId": 4474927,
+   "category": "tools"
+  },
+  {
+   "shortname": "industrial.wall.light",
+   "name": "Industrial Wall Light",
+   "itemId": 1623701499,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.shallow.industrial.shelves",
+   "name": "Industrial Wall Shelves",
+   "itemId": -265202949,
+   "category": "construction"
+  },
+  {
+   "shortname": "innertube",
+   "name": "Inner Tube",
+   "itemId": -697981032,
+   "category": "misc"
+  },
+  {
+   "shortname": "innertube.horse",
+   "name": "Inner Tube",
+   "itemId": 185586769,
+   "category": "misc"
+  },
+  {
+   "shortname": "innertube.unicorn",
+   "name": "Inner Tube",
+   "itemId": 2052270186,
+   "category": "misc"
+  },
+  {
+   "shortname": "tool.instant_camera",
+   "name": "Instant Camera",
+   "itemId": -2001260025,
+   "category": "tools"
+  },
+  {
+   "shortname": "jackolantern.angry",
+   "name": "Jack O Lantern Angry",
+   "itemId": 1242482355,
+   "category": "deployables"
+  },
+  {
+   "shortname": "jackolantern.happy",
+   "name": "Jack O Lantern Happy",
+   "itemId": -1824943010,
+   "category": "deployables"
+  },
+  {
+   "shortname": "jacket",
+   "name": "Jacket",
+   "itemId": -1163532624,
+   "category": "attire"
+  },
+  {
+   "shortname": "jackhammer",
+   "name": "Jackhammer",
+   "itemId": 1488979457,
+   "category": "tools"
+  },
+  {
+   "shortname": "honey",
+   "name": "Jar of Honey",
+   "itemId": 1601800933,
+   "category": "food"
+  },
+  {
+   "shortname": "jukebox",
+   "name": "Jukebox",
+   "itemId": -1018085504,
+   "category": "misc"
+  },
+  {
+   "shortname": "jumpsuit.suit",
+   "name": "Jumpsuit",
+   "itemId": -97459906,
+   "category": "attire"
+  },
+  {
+   "shortname": "rifle.ak.jungle",
+   "name": "Jungle Relic Assault Rifle",
+   "itemId": 2054929933,
+   "category": "weapons"
+  },
+  {
+   "shortname": "jungle.rock",
+   "name": "Jungle Rock",
+   "itemId": 1350707894,
+   "category": "weapons"
+  },
+  {
+   "shortname": "kayak",
+   "name": "Kayak",
+   "itemId": 190184021,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lock.key",
+   "name": "Key Lock",
+   "itemId": -850982208,
+   "category": "construction"
+  },
+  {
+   "shortname": "hazmatsuit.kick",
+   "name": "Kick Hazmat",
+   "itemId": 972302244,
+   "category": "attire"
+  },
+  {
+   "shortname": "knighttorso.armour",
+   "name": "Knights armour cuirass",
+   "itemId": 547862680,
+   "category": "attire"
+  },
+  {
+   "shortname": "knightsarmour.helmet",
+   "name": "Knights armour helmet",
+   "itemId": -427072335,
+   "category": "attire"
+  },
+  {
+   "shortname": "knightsarmour.skirt",
+   "name": "Knights armour skirt plates",
+   "itemId": -945708533,
+   "category": "attire"
+  },
+  {
+   "shortname": "rifle.l96",
+   "name": "L96 Rifle",
+   "itemId": -778367295,
+   "category": "weapons"
+  },
+  {
+   "shortname": "floor.ladder.hatch",
+   "name": "Ladder Hatch",
+   "itemId": 1948067030,
+   "category": "construction"
+  },
+  {
+   "shortname": "sign.pictureframe.landscape",
+   "name": "Landscape Picture Frame",
+   "itemId": -845557339,
+   "category": "construction"
+  },
+  {
+   "shortname": "lantern",
+   "name": "Lantern",
+   "itemId": 1658229558,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.neon.xl.animated",
+   "name": "Large Animated Neon Sign",
+   "itemId": 1643667218,
+   "category": "deployables"
+  },
+  {
+   "shortname": "largebackpack",
+   "name": "Large Backpack",
+   "itemId": -907422733,
+   "category": "attire"
+  },
+  {
+   "shortname": "sign.hanging.banner.large",
+   "name": "Large Banner Hanging",
+   "itemId": 23352662,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.pole.banner.large",
+   "name": "Large Banner on pole",
+   "itemId": 2070189026,
+   "category": "deployables"
+  },
+  {
+   "shortname": "largecandles",
+   "name": "Large Candle Set",
+   "itemId": -489848205,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.chassis.4mod",
+   "name": "Large Chassis",
+   "itemId": -44066790,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.2mod.flatbed",
+   "name": "Large Flatbed Vehicle Module",
+   "itemId": -1693832478,
+   "category": "misc"
+  },
+  {
+   "shortname": "furnace.large",
+   "name": "Large Furnace",
+   "itemId": -1992717673,
+   "category": "deployables"
+  },
+  {
+   "shortname": "huntingtrophylarge",
+   "name": "Large Hunting Trophy",
+   "itemId": 960673498,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.furnace.large",
+   "name": "Large Industrial Furnace",
+   "itemId": 1868984394,
+   "category": "deployables"
+  },
+  {
+   "shortname": "halloween.lootbag.large",
+   "name": "Large Loot Bag",
+   "itemId": 479292118,
+   "category": "misc"
+  },
+  {
+   "shortname": "largemedkit",
+   "name": "Large Medkit",
+   "itemId": 254522515,
+   "category": "medical"
+  },
+  {
+   "shortname": "sign.neon.xl",
+   "name": "Large Neon Sign",
+   "itemId": 866332017,
+   "category": "deployables"
+  },
+  {
+   "shortname": "planter.large",
+   "name": "Large Planter Box",
+   "itemId": 1581210395,
+   "category": "deployables"
+  },
+  {
+   "shortname": "xmas.present.large",
+   "name": "Large Present",
+   "itemId": -1622660759,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.battery.rechargable.large",
+   "name": "Large Rechargeable Battery",
+   "itemId": 553270375,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.solarpanel.large",
+   "name": "Large Solar Panel",
+   "itemId": 2090395347,
+   "category": "electrical"
+  },
+  {
+   "shortname": "water.catcher.large",
+   "name": "Large Water Catcher",
+   "itemId": -1100168350,
+   "category": "construction"
+  },
+  {
+   "shortname": "box.wooden.large",
+   "name": "Large Wood Box",
+   "itemId": 833533164,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.wooden.large",
+   "name": "Large Wooden Sign",
+   "itemId": 1153652756,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electric.laserdetector",
+   "name": "Laser Detector",
+   "itemId": -798293154,
+   "category": "electrical"
+  },
+  {
+   "shortname": "latexballoon2025",
+   "name": "Latex Balloon",
+   "itemId": 1295301598,
+   "category": "misc"
+  },
+  {
+   "shortname": "lavenderidtag",
+   "name": "Lavender ID Tag",
+   "itemId": 1223729384,
+   "category": "misc"
+  },
+  {
+   "shortname": "clothing.mod.armorinsert_lead",
+   "name": "Lead Armor Insert",
+   "itemId": 2047789913,
+   "category": "components"
+  },
+  {
+   "shortname": "leather",
+   "name": "Leather",
+   "itemId": 1381010055,
+   "category": "resources"
+  },
+  {
+   "shortname": "beanbagseatleather",
+   "name": "Leather Beanbag Seat",
+   "itemId": -1220928936,
+   "category": "resources"
+  },
+  {
+   "shortname": "burlap.gloves",
+   "name": "Leather Gloves",
+   "itemId": 1366282552,
+   "category": "attire"
+  },
+  {
+   "shortname": "legacy bow",
+   "name": "Legacy Bow",
+   "itemId": -73195037,
+   "category": "weapons"
+  },
+  {
+   "shortname": "legacyfurnace",
+   "name": "Legacy Furnace",
+   "itemId": -1310391395,
+   "category": "deployables"
+  },
+  {
+   "shortname": "legacy.shelter.wood",
+   "name": "Legacy Wood Shelter",
+   "itemId": 607400343,
+   "category": "resources"
+  },
+  {
+   "shortname": "frankensteins.monster.01.head",
+   "name": "Light Frankenstein Head",
+   "itemId": -134959124,
+   "category": "deployables"
+  },
+  {
+   "shortname": "frankensteins.monster.01.legs",
+   "name": "Light Frankenstein Legs",
+   "itemId": 106959911,
+   "category": "deployables"
+  },
+  {
+   "shortname": "frankensteins.monster.01.torso",
+   "name": "Light Frankenstein Torso",
+   "itemId": -1624770297,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightup.large",
+   "name": "Light-Up Frame Large",
+   "itemId": 242421166,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightupframe.medium",
+   "name": "Light-Up Frame Medium",
+   "itemId": -1294739579,
+   "category": "construction"
+  },
+  {
+   "shortname": "lightupframe.small",
+   "name": "Light-Up Frame Small",
+   "itemId": 1691223771,
+   "category": "construction"
+  },
+  {
+   "shortname": "lightupframe.standing",
+   "name": "Light-Up Frame Standing",
+   "itemId": 1950013766,
+   "category": "construction"
+  },
+  {
+   "shortname": "lightup.xl",
+   "name": "Light-Up Frame XL",
+   "itemId": 1801656689,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightup.xxl",
+   "name": "Light-Up Frame XXL",
+   "itemId": 1447138977,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightupmirror.large",
+   "name": "Light-Up Mirror Large",
+   "itemId": 450531685,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightupmirror.medium",
+   "name": "Light-Up Mirror Medium",
+   "itemId": 1028889957,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightupmirror.small",
+   "name": "Light-Up Mirror Small",
+   "itemId": -389796733,
+   "category": "deployables"
+  },
+  {
+   "shortname": "lightupmirror.standing",
+   "name": "Light-Up Mirror Standing",
+   "itemId": 1916016738,
+   "category": "deployables"
+  },
+  {
+   "shortname": "locker",
+   "name": "Locker",
+   "itemId": -110921842,
+   "category": "deployables"
+  },
+  {
+   "shortname": "locomotive",
+   "name": "Locomotive",
+   "itemId": -2027988285,
+   "category": "misc"
+  },
+  {
+   "shortname": "tshirt.long",
+   "name": "Longsleeve T-Shirt",
+   "itemId": 935692442,
+   "category": "attire"
+  },
+  {
+   "shortname": "longsword",
+   "name": "Longsword",
+   "itemId": -1469578201,
+   "category": "weapons"
+  },
+  {
+   "shortname": "lowgradefuel",
+   "name": "Low Grade Fuel",
+   "itemId": -946369541,
+   "category": "resources"
+  },
+  {
+   "shortname": "carburetor1",
+   "name": "Low Quality Carburetor",
+   "itemId": 656371028,
+   "category": "misc"
+  },
+  {
+   "shortname": "crankshaft1",
+   "name": "Low Quality Crankshaft",
+   "itemId": 1158340334,
+   "category": "misc"
+  },
+  {
+   "shortname": "piston1",
+   "name": "Low Quality Pistons",
+   "itemId": 1883981798,
+   "category": "misc"
+  },
+  {
+   "shortname": "sparkplug1",
+   "name": "Low Quality Spark Plugs",
+   "itemId": -89874794,
+   "category": "components"
+  },
+  {
+   "shortname": "valve1",
+   "name": "Low Quality Valves",
+   "itemId": 1330084809,
+   "category": "components"
+  },
+  {
+   "shortname": "rifle.lr300",
+   "name": "LR-300 Assault Rifle",
+   "itemId": -1812555177,
+   "category": "weapons"
+  },
+  {
+   "shortname": "lumberjack.hoodie",
+   "name": "Lumberjack Hoodie",
+   "itemId": null,
+   "category": "attire"
+  },
+  {
+   "shortname": "hazmatsuit.lumberjack",
+   "name": "Lumberjack Suit",
+   "itemId": 861513346,
+   "category": "attire"
+  },
+  {
+   "shortname": "pistol.semiauto.a.m15",
+   "name": "M15 Semi-Automatic Pistol",
+   "itemId": 1673224590,
+   "category": "weapons"
+  },
+  {
+   "shortname": "m16a2",
+   "name": "M16A2",
+   "itemId": 599591861,
+   "category": "weapons"
+  },
+  {
+   "shortname": "lmg.m249",
+   "name": "M249",
+   "itemId": -2069578888,
+   "category": "weapons"
+  },
+  {
+   "shortname": "rifle.m39",
+   "name": "M39 Rifle",
+   "itemId": 28201841,
+   "category": "weapons"
+  },
+  {
+   "shortname": "shotgun.m4",
+   "name": "M4 Shotgun",
+   "itemId": 678698219,
+   "category": "weapons"
+  },
+  {
+   "shortname": "pistol.m92",
+   "name": "M92 Pistol",
+   "itemId": -852563019,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mace",
+   "name": "Mace",
+   "itemId": -1966748496,
+   "category": "weapons"
+  },
+  {
+   "shortname": "machete",
+   "name": "Machete",
+   "itemId": -1137865085,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mailbox",
+   "name": "Mail Box",
+   "itemId": -586784898,
+   "category": "deployables"
+  },
+  {
+   "shortname": "syringe.medical",
+   "name": "Medical Syringe",
+   "itemId": 1079279582,
+   "category": "medical"
+  },
+  {
+   "shortname": "rifle.ak.med",
+   "name": "Medieval AR",
+   "itemId": 472505338,
+   "category": "weapons"
+  },
+  {
+   "shortname": "barricade.medieval",
+   "name": "Medieval Barricade",
+   "itemId": -424687710,
+   "category": "construction"
+  },
+  {
+   "shortname": "medieval.box.wooden.large",
+   "name": "Medieval Large Wood Box",
+   "itemId": 814297925,
+   "category": "deployables"
+  },
+  {
+   "shortname": "medieval.door.hinged.metal",
+   "name": "Medieval Sheet Metal Door",
+   "itemId": -1654401345,
+   "category": "construction"
+  },
+  {
+   "shortname": "medieval.door.double.hinged.metal",
+   "name": "Medieval Sheet Metal Double Door",
+   "itemId": -380502678,
+   "category": "construction"
+  },
+  {
+   "shortname": "sign.neon.125x215.animated",
+   "name": "Medium Animated Neon Sign",
+   "itemId": 42535890,
+   "category": "deployables"
+  },
+  {
+   "shortname": "vehicle.chassis.3mod",
+   "name": "Medium Chassis",
+   "itemId": -44066823,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.02.head",
+   "name": "Medium Frankenstein Head",
+   "itemId": -1732475823,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.02.legs",
+   "name": "Medium Frankenstein Legs",
+   "itemId": 835042040,
+   "category": "misc"
+  },
+  {
+   "shortname": "frankensteins.monster.02.torso",
+   "name": "Medium Frankenstein Torso",
+   "itemId": 1491753484,
+   "category": "misc"
+  },
+  {
+   "shortname": "halloween.lootbag.medium",
+   "name": "Medium Loot Bag",
+   "itemId": 1899610628,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.neon.125x215",
+   "name": "Medium Neon Sign",
+   "itemId": -1423304443,
+   "category": "deployables"
+  },
+  {
+   "shortname": "xmas.present.medium",
+   "name": "Medium Present",
+   "itemId": 756517185,
+   "category": "misc"
+  },
+  {
+   "shortname": "carburetor2",
+   "name": "Medium Quality Carburetor",
+   "itemId": 656371027,
+   "category": "misc"
+  },
+  {
+   "shortname": "crankshaft2",
+   "name": "Medium Quality Crankshaft",
+   "itemId": 1158340331,
+   "category": "misc"
+  },
+  {
+   "shortname": "piston2",
+   "name": "Medium Quality Pistons",
+   "itemId": 1883981801,
+   "category": "misc"
+  },
+  {
+   "shortname": "sparkplug2",
+   "name": "Medium Quality Spark Plugs",
+   "itemId": -493159321,
+   "category": "components"
+  },
+  {
+   "shortname": "valve2",
+   "name": "Medium Quality Valves",
+   "itemId": 926800282,
+   "category": "components"
+  },
+  {
+   "shortname": "electric.battery.rechargable.medium",
+   "name": "Medium Rechargeable Battery",
+   "itemId": 2023888403,
+   "category": "electrical"
+  },
+  {
+   "shortname": "sign.wooden.medium",
+   "name": "Medium Wooden Sign",
+   "itemId": -1819233322,
+   "category": "deployables"
+  },
+  {
+   "shortname": "component.box.meds.large",
+   "name": "Meds Storage Box",
+   "itemId": -800824218,
+   "category": "deployables"
+  },
+  {
+   "shortname": "megaphone",
+   "name": "Megaphone",
+   "itemId": -583379016,
+   "category": "tools"
+  },
+  {
+   "shortname": "electrical.memorycell",
+   "name": "Memory Cell",
+   "itemId": -746647361,
+   "category": "electrical"
+  },
+  {
+   "shortname": "clothing.mod.armorinsert_metal",
+   "name": "Metal Armor Insert",
+   "itemId": 1099611828,
+   "category": "components"
+  },
+  {
+   "shortname": "bar.stool.metal",
+   "name": "Metal Bar Stool",
+   "itemId": -1639742441,
+   "category": "misc"
+  },
+  {
+   "shortname": "barricade.metal",
+   "name": "Metal Barricade",
+   "itemId": 1655650836,
+   "category": "construction"
+  },
+  {
+   "shortname": "metalblade",
+   "name": "Metal Blade",
+   "itemId": 1882709339,
+   "category": "components"
+  },
+  {
+   "shortname": "metal.plate.torso",
+   "name": "Metal Chest Plate",
+   "itemId": 1110385766,
+   "category": "attire"
+  },
+  {
+   "shortname": "metal.detector",
+   "name": "Metal Detector",
+   "itemId": 1168856825,
+   "category": "tools"
+  },
+  {
+   "shortname": "metal.facemask",
+   "name": "Metal Facemask",
+   "itemId": -194953424,
+   "category": "attire"
+  },
+  {
+   "shortname": "metal.fragments",
+   "name": "Metal Fragments",
+   "itemId": 69511070,
+   "category": "resources"
+  },
+  {
+   "shortname": "shutter.metal.embrasure.a",
+   "name": "Metal horizontal embrasure",
+   "itemId": -1199897169,
+   "category": "construction"
+  },
+  {
+   "shortname": "metal.ore",
+   "name": "Metal Ore",
+   "itemId": -4031221,
+   "category": "resources"
+  },
+  {
+   "shortname": "metalpipe",
+   "name": "Metal Pipe",
+   "itemId": 95950017,
+   "category": "components"
+  },
+  {
+   "shortname": "metal.shield",
+   "name": "Metal Shield",
+   "itemId": 625599716,
+   "category": "weapons"
+  },
+  {
+   "shortname": "wall.frame.shopfront.metal",
+   "name": "Metal Shop Front",
+   "itemId": -148229307,
+   "category": "construction"
+  },
+  {
+   "shortname": "metalspring",
+   "name": "Metal Spring",
+   "itemId": -1021495308,
+   "category": "components"
+  },
+  {
+   "shortname": "component.box.metal.large",
+   "name": "Metal Storage Box",
+   "itemId": 1465782238,
+   "category": "deployables"
+  },
+  {
+   "shortname": "shutter.metal.embrasure.b",
+   "name": "Metal Vertical embrasure",
+   "itemId": -1199897172,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.window.bars.metal",
+   "name": "Metal Window Bars",
+   "itemId": -819720157,
+   "category": "construction"
+  },
+  {
+   "shortname": "microphonestand",
+   "name": "Microphone Stand",
+   "itemId": 39600618,
+   "category": "misc"
+  },
+  {
+   "shortname": "military flamethrower",
+   "name": "Military Flame Thrower",
+   "itemId": 703057617,
+   "category": "weapons"
+  },
+  {
+   "shortname": "weapon.mod.silencer",
+   "name": "Military Silencer",
+   "itemId": -1850571427,
+   "category": "weapons"
+  },
+  {
+   "shortname": "minecart.planter",
+   "name": "Minecart Planter",
+   "itemId": 1361520181,
+   "category": "misc"
+  },
+  {
+   "shortname": "hat.miner",
+   "name": "Miners Hat",
+   "itemId": -1539025626,
+   "category": "attire"
+  },
+  {
+   "shortname": "minicrossbow",
+   "name": "Mini Crossbow",
+   "itemId": -482348853,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mini fridge",
+   "name": "Mini Fridge",
+   "itemId": 1174484438,
+   "category": "deployables"
+  },
+  {
+   "shortname": "minihelicopter.repair",
+   "name": "Minicopter",
+   "itemId": 1426574435,
+   "category": "deployables"
+  },
+  {
+   "shortname": "minicopter",
+   "name": "Minicopter",
+   "itemId": -1334255764,
+   "category": "misc"
+  },
+  {
+   "shortname": "minigun",
+   "name": "Minigun",
+   "itemId": 935606207,
+   "category": "weapons"
+  },
+  {
+   "shortname": "minigunammopack",
+   "name": "Minigun Ammo Pack",
+   "itemId": 355877490,
+   "category": "ammo"
+  },
+  {
+   "shortname": "mining.quarry",
+   "name": "Mining Quarry",
+   "itemId": 1052926200,
+   "category": "tools"
+  },
+  {
    "shortname": "fish.minnows",
    "name": "Minnows",
    "itemId": -542577259,
    "category": "food"
+  },
+  {
+   "shortname": "mintidtag",
+   "name": "Mint ID Tag",
+   "itemId": 1572152877,
+   "category": "misc"
+  },
+  {
+   "shortname": "mixingtable",
+   "name": "Mixing Table",
+   "itemId": 1259919256,
+   "category": "deployables"
+  },
+  {
+   "shortname": "mlrs",
+   "name": "MLRS",
+   "itemId": -1449152644,
+   "category": "misc"
+  },
+  {
+   "shortname": "ammo.rocket.mlrs",
+   "name": "MLRS Rocket",
+   "itemId": -1843426638,
+   "category": "ammo"
+  },
+  {
+   "shortname": "mobilephone",
+   "name": "Mobile Phone",
+   "itemId": -20045316,
+   "category": "tools"
+  },
+  {
+   "shortname": "modularcarlift",
+   "name": "Modular Car Lift",
+   "itemId": 1696050067,
+   "category": "misc"
+  },
+  {
+   "shortname": "grenade.molotov",
+   "name": "Molotov Cocktail",
+   "itemId": 1556365900,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mortar.deployable",
+   "name": "Mortar",
+   "itemId": 1459828804,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.mortar.basic",
+   "name": "Mortar Shell",
+   "itemId": 963150711,
+   "category": "ammo"
+  },
+  {
+   "shortname": "motorbike",
+   "name": "Motorbike",
+   "itemId": -1417478274,
+   "category": "misc"
+  },
+  {
+   "shortname": "motorbike_sidecar",
+   "name": "Motorbike With Sidecar",
+   "itemId": 1869224826,
+   "category": "misc"
+  },
+  {
+   "shortname": "ballista.mounted",
+   "name": "Mounted Ballista",
+   "itemId": -759279626,
+   "category": "misc"
+  },
+  {
+   "shortname": "movembermoustache",
+   "name": "Movember Moustache",
+   "itemId": -2047081330,
+   "category": "attire"
+  },
+  {
+   "shortname": "smg.mp5",
+   "name": "MP5A4",
+   "itemId": 1318558775,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mrspice.can",
+   "name": "Mr Spice Can",
+   "itemId": -648077743,
+   "category": "misc"
+  },
+  {
+   "shortname": "multiplegrenadelauncher",
+   "name": "Multiple Grenade Launcher",
+   "itemId": -1123473824,
+   "category": "weapons"
+  },
+  {
+   "shortname": "mummymask",
+   "name": "Mummy Mask",
+   "itemId": 809689733,
+   "category": "attire"
+  },
+  {
+   "shortname": "halloween.mummysuit",
+   "name": "Mummy Suit",
+   "itemId": 277730763,
+   "category": "attire"
   },
   {
    "shortname": "mushroom",
@@ -1724,16 +4112,406 @@
    "category": "food"
   },
   {
+   "shortname": "weapon.mod.muzzleboost",
+   "name": "Muzzle Boost",
+   "itemId": -1405508498,
+   "category": "weapons"
+  },
+  {
+   "shortname": "weapon.mod.muzzlebrake",
+   "name": "Muzzle Brake",
+   "itemId": 1478091698,
+   "category": "weapons"
+  },
+  {
+   "shortname": "pistol.nailgun",
+   "name": "Nailgun",
+   "itemId": 1953903201,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.nailgun.nails",
+   "name": "Nailgun Nails",
+   "itemId": -2097376851,
+   "category": "ammo"
+  },
+  {
+   "shortname": "hazmatsuit_scientist_naval",
+   "name": "Naval Scientist Suit",
+   "itemId": -1937799374,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.nesthat",
+   "name": "Nest Hat",
+   "itemId": 1081315464,
+   "category": "attire"
+  },
+  {
+   "shortname": "wall.frame.netting",
+   "name": "Netting",
+   "itemId": 1516985844,
+   "category": "construction"
+  },
+  {
+   "shortname": "newyeargong",
+   "name": "New Year Gong",
+   "itemId": -961457160,
+   "category": "misc"
+  },
+  {
+   "shortname": "nightvisiongoggles",
+   "name": "Night Vision Goggles",
+   "itemId": -1518883088,
+   "category": "attire"
+  },
+  {
+   "shortname": "attire.ninja.suit",
+   "name": "Ninja Suit",
+   "itemId": -1506417026,
+   "category": "attire"
+  },
+  {
+   "shortname": "hazmatsuit.nomadsuit",
+   "name": "Nomad Suit",
+   "itemId": 491263800,
+   "category": "attire"
+  },
+  {
+   "shortname": "note",
+   "name": "Note",
+   "itemId": 1414245162,
+   "category": "misc"
+  },
+  {
+   "shortname": "hazmatsuit_scientist_nvgm",
+   "name": "NVGM Scientist Suit",
+   "itemId": 86840834,
+   "category": "attire"
+  },
+  {
+   "shortname": "knife.bone.obsidian",
+   "name": "Obsidian Bone Knife",
+   "itemId": 158303804,
+   "category": "weapons"
+  },
+  {
+   "shortname": "weapon.mod.oilfiltersilencer",
+   "name": "Oil Filter Silencer",
+   "itemId": -781866273,
+   "category": "weapons"
+  },
+  {
+   "shortname": "sign.post.town",
+   "name": "One Sided Town Sign Post",
+   "itemId": -1832422579,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electric.orswitch",
+   "name": "OR Switch",
+   "itemId": -1286302544,
+   "category": "electrical"
+  },
+  {
+   "shortname": "firework.boomer.orange",
+   "name": "Orange Boomer",
+   "itemId": -7270019,
+   "category": "misc"
+  },
+  {
+   "shortname": "orangeidtag",
+   "name": "Orange ID Tag",
+   "itemId": -282193997,
+   "category": "misc"
+  },
+  {
    "shortname": "fish.orangeroughy",
    "name": "Orange Roughy",
    "itemId": -1904821376,
    "category": "food"
   },
   {
+   "shortname": "orchid",
+   "name": "Orchid",
+   "itemId": 734320711,
+   "category": "misc"
+  },
+  {
+   "shortname": "clone.orchid",
+   "name": "Orchid Clone",
+   "itemId": -798662404,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.orchid",
+   "name": "Orchid Seed",
+   "itemId": 1004843240,
+   "category": "food"
+  },
+  {
+   "shortname": "component.box.ore.large",
+   "name": "Ore Storage Box",
+   "itemId": 992944937,
+   "category": "deployables"
+  },
+  {
+   "shortname": "goldframe.large",
+   "name": "Ornate Frame large",
+   "itemId": -996235148,
+   "category": "construction"
+  },
+  {
+   "shortname": "goldframe.medium",
+   "name": "Ornate Frame Medium",
+   "itemId": -1901993050,
+   "category": "construction"
+  },
+  {
+   "shortname": "goldframe.small",
+   "name": "Ornate Frame Small",
+   "itemId": -1836526520,
+   "category": "construction"
+  },
+  {
+   "shortname": "goldframe.standing",
+   "name": "Ornate Frame Standing",
+   "itemId": -1528767189,
+   "category": "construction"
+  },
+  {
+   "shortname": "goldframe.xl",
+   "name": "Ornate Frame XL",
+   "itemId": -1430299277,
+   "category": "construction"
+  },
+  {
+   "shortname": "goldframe.xxl",
+   "name": "Ornate Frame XXL",
+   "itemId": -1322332389,
+   "category": "construction"
+  },
+  {
+   "shortname": "oubreak_scientist",
+   "name": "Outbreak Scientist Suit",
+   "itemId": -2133781216,
+   "category": "attire"
+  },
+  {
+   "shortname": "outbreak.sprayer",
+   "name": "Outbreak Sprayer",
+   "itemId": 1621942085,
+   "category": "misc"
+  },
+  {
+   "shortname": "hat.oxmask",
+   "name": "Ox Mask",
+   "itemId": 1315082560,
+   "category": "attire"
+  },
+  {
+   "shortname": "paddle",
+   "name": "Paddle",
+   "itemId": 1491189398,
+   "category": "weapons"
+  },
+  {
+   "shortname": "paddlingpool",
+   "name": "Paddling Pool",
+   "itemId": -733625651,
+   "category": "misc"
+  },
+  {
+   "shortname": "paintabletarget.reactive",
+   "name": "Paintable Reactive Target",
+   "itemId": -1039234836,
+   "category": "deployables"
+  },
+  {
+   "shortname": "window.paintable",
+   "name": "Paintable Window",
+   "itemId": 738611016,
+   "category": "construction"
+  },
+  {
+   "shortname": "ammo.paintball",
+   "name": "Paintball",
+   "itemId": 385645417,
+   "category": "ammo"
+  },
+  {
+   "shortname": "paintballgun",
+   "name": "Paintball Gun",
+   "itemId": -707792719,
+   "category": "weapons"
+  },
+  {
+   "shortname": "paintballoveralls.suit",
+   "name": "Paintball Overalls",
+   "itemId": -1014934560,
+   "category": "attire"
+  },
+  {
+   "shortname": "easter.paintedeggs",
+   "name": "Painted Egg",
+   "itemId": -126305173,
+   "category": "food"
+  },
+  {
+   "shortname": "pants",
+   "name": "Pants",
+   "itemId": 237239288,
+   "category": "attire"
+  },
+  {
+   "shortname": "paper",
+   "name": "Paper",
+   "itemId": -1779183908,
+   "category": "resources"
+  },
+  {
+   "shortname": "map",
+   "name": "Paper Map",
+   "itemId": 696029452,
+   "category": "tools"
+  },
+  {
+   "shortname": "parachute",
+   "name": "Parachute",
+   "itemId": 602628465,
+   "category": "tools"
+  },
+  {
+   "shortname": "parachute.deployed",
+   "name": "Parachute (Deployed)",
+   "itemId": 1784005657,
+   "category": "misc"
+  },
+  {
+   "shortname": "partyhat",
+   "name": "Party Hat",
+   "itemId": -575744869,
+   "category": "attire"
+  },
+  {
+   "shortname": "vehicle.2mod.passengers",
+   "name": "Passenger Vehicle Module",
+   "itemId": 895374329,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.boomer.pattern",
+   "name": "Pattern Boomer",
+   "itemId": -379734527,
+   "category": "misc"
+  },
+  {
+   "shortname": "photo",
+   "name": "Photograph",
+   "itemId": 62577426,
+   "category": "misc"
+  },
+  {
+   "shortname": "pickaxe",
+   "name": "Pickaxe",
+   "itemId": -1302129395,
+   "category": "tools"
+  },
+  {
    "shortname": "jar.pickle",
    "name": "Pickles",
    "itemId": 286193827,
    "category": "food"
+  },
+  {
+   "shortname": "ballista.bolt.piercer",
+   "name": "Piercer Bolt",
+   "itemId": -1127003365,
+   "category": "ammo"
+  },
+  {
+   "shortname": "hazmatsuit.pilot",
+   "name": "Pilot Hazmat",
+   "itemId": 1065594600,
+   "category": "attire"
+  },
+  {
+   "shortname": "pinata",
+   "name": "Pinata",
+   "itemId": -1442496789,
+   "category": "misc"
+  },
+  {
+   "shortname": "pinkidtag",
+   "name": "Pink ID Tag",
+   "itemId": 180752235,
+   "category": "misc"
+  },
+  {
+   "shortname": "pipetool",
+   "name": "Pipe Tool",
+   "itemId": -144513264,
+   "category": "components"
+  },
+  {
+   "shortname": "ammo.pistol",
+   "name": "Pistol Bullet",
+   "itemId": 785728077,
+   "category": "ammo"
+  },
+  {
+   "shortname": "pitchfork",
+   "name": "Pitchfork",
+   "itemId": 1090916276,
+   "category": "tools"
+  },
+  {
+   "shortname": "ballista.bolt.pitchfork",
+   "name": "Pitchfork Bolt",
+   "itemId": -357442017,
+   "category": "ammo"
+  },
+  {
+   "shortname": "plank",
+   "name": "Plank",
+   "itemId": -952411326,
+   "category": "resources"
+  },
+  {
+   "shortname": "plantfiber",
+   "name": "Plant Fiber",
+   "itemId": -804769727,
+   "category": "resources"
+  },
+  {
+   "shortname": "pookie.bear",
+   "name": "Pookie Bear",
+   "itemId": -1651220691,
+   "category": "misc"
+  },
+  {
+   "shortname": "pooltable",
+   "name": "Pool Table",
+   "itemId": -1748166144,
+   "category": "deployables"
+  },
+  {
+   "shortname": "pie.pork",
+   "name": "Pork Pie",
+   "itemId": 1467878256,
+   "category": "food"
+  },
+  {
+   "shortname": "easel",
+   "name": "Portable Easel",
+   "itemId": -1779203452,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.pictureframe.portrait",
+   "name": "Portrait Picture Frame",
+   "itemId": -1370759135,
+   "category": "construction"
   },
   {
    "shortname": "potato",
@@ -1754,10 +4532,106 @@
    "category": "food"
   },
   {
+   "shortname": "powered.water.purifier",
+   "name": "Powered Water Purifier",
+   "itemId": -365097295,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.pressurepad",
+   "name": "Pressure Pad",
+   "itemId": -2049214035,
+   "category": "electrical"
+  },
+  {
+   "shortname": "wall.frame.cell.gate",
+   "name": "Prison Cell Gate",
+   "itemId": -956706906,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.frame.cell",
+   "name": "Prison Cell Wall",
+   "itemId": -1429456799,
+   "category": "construction"
+  },
+  {
+   "shortname": "prisonerhood",
+   "name": "Prisoner Hood",
+   "itemId": -892718768,
+   "category": "attire"
+  },
+  {
+   "shortname": "catapult.ammo.explosive",
+   "name": "Propane Explosive Bomb",
+   "itemId": -1827561369,
+   "category": "ammo"
+  },
+  {
+   "shortname": "pistol.prototype17",
+   "name": "Prototype 17",
+   "itemId": 1914691295,
+   "category": "weapons"
+  },
+  {
+   "shortname": "lumberjack.hatchet",
+   "name": "Prototype Hatchet",
+   "itemId": -399173933,
+   "category": "tools"
+  },
+  {
+   "shortname": "lumberjack.pickaxe",
+   "name": "Prototype Pickaxe",
+   "itemId": 236677901,
+   "category": "tools"
+  },
+  {
+   "shortname": "workbench.upgrade.prototype",
+   "name": "Prototype Workbench Upgrade",
+   "itemId": -180862419,
+   "category": "deployables"
+  },
+  {
+   "shortname": "ptboat",
+   "name": "PT Boat",
+   "itemId": 1933140008,
+   "category": "misc"
+  },
+  {
+   "shortname": "ptz.cctv.camera",
+   "name": "PTZ CCTV Camera",
+   "itemId": 140006625,
+   "category": "components"
+  },
+  {
+   "shortname": "mining.pumpjack",
+   "name": "Pump Jack",
+   "itemId": -1130709577,
+   "category": "tools"
+  },
+  {
+   "shortname": "shotgun.pump",
+   "name": "Pump Shotgun",
+   "itemId": 795371088,
+   "category": "weapons"
+  },
+  {
    "shortname": "pumpkin",
    "name": "Pumpkin",
    "itemId": -567909622,
    "category": "food"
+  },
+  {
+   "shortname": "pumpkinbasket",
+   "name": "Pumpkin Basket",
+   "itemId": 1346158228,
+   "category": "deployables"
+  },
+  {
+   "shortname": "pie.pumpkin",
+   "name": "Pumpkin Pie",
+   "itemId": -1488408786,
+   "category": "deployables"
   },
   {
    "shortname": "clone.pumpkin",
@@ -1775,6 +4649,24 @@
    "shortname": "radiationresisttea.pure",
    "name": "Pure Anti-Rad Tea",
    "itemId": -33009419,
+   "category": "food"
+  },
+  {
+   "shortname": "purecoolingtea",
+   "name": "Pure Cooling Tea",
+   "itemId": 1121416193,
+   "category": "food"
+  },
+  {
+   "shortname": "purecraftingtea_quality",
+   "name": "Pure Crafting Quality Tea",
+   "itemId": 97903330,
+   "category": "food"
+  },
+  {
+   "shortname": "pureharvestingtea",
+   "name": "Pure Harvesting Tea",
+   "itemId": 377750553,
    "category": "food"
   },
   {
@@ -1796,9 +4688,21 @@
    "category": "food"
   },
   {
+   "shortname": "radiationremovetea.pure",
+   "name": "Pure Rad. Removal Tea",
+   "itemId": 1905387657,
+   "category": "food"
+  },
+  {
    "shortname": "scraptea.pure",
    "name": "Pure Scrap Tea",
    "itemId": 2024467711,
+   "category": "food"
+  },
+  {
+   "shortname": "purewarmingtea",
+   "name": "Pure Warming Tea",
+   "itemId": -1476814093,
    "category": "food"
   },
   {
@@ -1808,15 +4712,93 @@
    "category": "food"
   },
   {
+   "shortname": "purpleidtag",
+   "name": "Purple ID Tag",
+   "itemId": -1386082991,
+   "category": "misc"
+  },
+  {
+   "shortname": "twitchsunglasses",
+   "name": "Purple Sunglasses",
+   "itemId": 20489901,
+   "category": "attire"
+  },
+  {
+   "shortname": "pistol.python",
+   "name": "Python Revolver",
+   "itemId": 1373971859,
+   "category": "weapons"
+  },
+  {
+   "shortname": "hat.rabbitmask",
+   "name": "Rabbit Mask",
+   "itemId": -986782031,
+   "category": "attire"
+  },
+  {
+   "shortname": "radiationremovetea",
+   "name": "Rad. Removal Tea",
+   "itemId": -496584751,
+   "category": "food"
+  },
+  {
+   "shortname": "dart.radiation",
+   "name": "Radiation Dart",
+   "itemId": -594596146,
+   "category": "ammo"
+  },
+  {
+   "shortname": "water.radioactive",
+   "name": "Radioactive Water",
+   "itemId": 1811780502,
+   "category": "food"
+  },
+  {
+   "shortname": "rail.road.planter",
+   "name": "Rail Road Planter",
+   "itemId": 615112838,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.random.switch",
+   "name": "RAND Switch",
+   "itemId": 492357192,
+   "category": "electrical"
+  },
+  {
+   "shortname": "workbench.upgrade.range",
+   "name": "Range Workbench Upgrade",
+   "itemId": 1470387662,
+   "category": "deployables"
+  },
+  {
+   "shortname": "hat.ratmask",
+   "name": "Rat Mask",
+   "itemId": 271048478,
+   "category": "attire"
+  },
+  {
    "shortname": "bearmeat",
    "name": "Raw Bear Meat",
    "itemId": -1520560807,
    "category": "food"
   },
   {
+   "shortname": "bigcatmeat",
+   "name": "Raw Big Cat Meat",
+   "itemId": -2095813057,
+   "category": "food"
+  },
+  {
    "shortname": "chicken.raw",
    "name": "Raw Chicken Breast",
    "itemId": -1440987069,
+   "category": "food"
+  },
+  {
+   "shortname": "crocodilemeat",
+   "name": "Raw Crocodile Meat",
+   "itemId": -1081599445,
    "category": "food"
   },
   {
@@ -1850,10 +4832,34 @@
    "category": "food"
   },
   {
+   "shortname": "snakemeat",
+   "name": "Raw Snake Meat",
+   "itemId": -2100458529,
+   "category": "food"
+  },
+  {
    "shortname": "wolfmeat.raw",
    "name": "Raw Wolf Meat",
    "itemId": -395377963,
    "category": "food"
+  },
+  {
+   "shortname": "target.reactive",
+   "name": "Reactive Target",
+   "itemId": -1736356576,
+   "category": "electrical"
+  },
+  {
+   "shortname": "vehicle.1mod.rear.seats",
+   "name": "Rear Seats Vehicle Module",
+   "itemId": 1376065505,
+   "category": "misc"
+  },
+  {
+   "shortname": "workbench.upgrade.recyclebin",
+   "name": "Recycle Bin Workbench Upgrade",
+   "itemId": -286541059,
+   "category": "deployables"
   },
   {
    "shortname": "red.berry",
@@ -1874,10 +4880,418 @@
    "category": "food"
   },
   {
+   "shortname": "firework.boomer.red",
+   "name": "Red Boomer",
+   "itemId": -1553999294,
+   "category": "misc"
+  },
+  {
+   "shortname": "reddogtags",
+   "name": "Red Dog Tags",
+   "itemId": -602717596,
+   "category": "misc"
+  },
+  {
+   "shortname": "redidtag",
+   "name": "Red ID Tag",
+   "itemId": 70102328,
+   "category": "misc"
+  },
+  {
+   "shortname": "industrial.wall.light.red",
+   "name": "Red Industrial Wall Light",
+   "itemId": -1160621614,
+   "category": "construction"
+  },
+  {
+   "shortname": "keycard_red",
+   "name": "Red Keycard",
+   "itemId": -1880870149,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.romancandle.red",
+   "name": "Red Roman Candle",
+   "itemId": -1486461488,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.volcano.red",
+   "name": "Red Volcano Firework",
+   "itemId": -454370658,
+   "category": "misc"
+  },
+  {
+   "shortname": "attire.reindeer.headband",
+   "name": "Reindeer Antlers",
+   "itemId": -324675402,
+   "category": "attire"
+  },
+  {
+   "shortname": "wall.window.bars.toptier",
+   "name": "Reinforced Glass Window",
+   "itemId": 671706427,
+   "category": "construction"
+  },
+  {
+   "shortname": "reinforced.wooden.shield",
+   "name": "Reinforced Wooden Shield",
+   "itemId": 969768382,
+   "category": "weapons"
+  },
+  {
+   "shortname": "workbench.upgrade.reinforced",
+   "name": "Reinforced Workbench Upgrade",
+   "itemId": 112268546,
+   "category": "deployables"
+  },
+  {
+   "shortname": "box.repair.bench",
+   "name": "Repair Bench",
+   "itemId": 803222026,
+   "category": "deployables"
+  },
+  {
+   "shortname": "researchpaper",
+   "name": "Research Paper",
+   "itemId": -544317637,
+   "category": "misc"
+  },
+  {
+   "shortname": "research.table",
+   "name": "Research Table",
+   "itemId": -1861522751,
+   "category": "deployables"
+  },
+  {
+   "shortname": "cupboard.tool.retro",
+   "name": "Retro Tool Cupboard",
+   "itemId": 1488606552,
+   "category": "deployables"
+  },
+  {
+   "shortname": "pistol.revolver",
+   "name": "Revolver",
+   "itemId": 649912614,
+   "category": "weapons"
+  },
+  {
+   "shortname": "electric.rf.broadcaster",
+   "name": "RF Broadcaster",
+   "itemId": -1044468317,
+   "category": "electrical"
+  },
+  {
+   "shortname": "rf_pager",
+   "name": "RF Pager",
+   "itemId": -566907190,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.rf.receiver",
+   "name": "RF Receiver",
+   "itemId": 888415708,
+   "category": "electrical"
+  },
+  {
+   "shortname": "rf.detonator",
+   "name": "RF Transmitter",
+   "itemId": 596469572,
+   "category": "tools"
+  },
+  {
+   "shortname": "rhib",
+   "name": "RHIB",
+   "itemId": 1394042569,
+   "category": "misc"
+  },
+  {
+   "shortname": "riflebody",
+   "name": "Rifle Body",
+   "itemId": 176787552,
+   "category": "components"
+  },
+  {
+   "shortname": "riot.helmet",
+   "name": "Riot Helmet",
+   "itemId": 671063303,
+   "category": "attire"
+  },
+  {
+   "shortname": "roadsign.gloves",
+   "name": "Road Sign Gloves",
+   "itemId": -699558439,
+   "category": "attire"
+  },
+  {
+   "shortname": "roadsign.jacket",
+   "name": "Road Sign Jacket",
+   "itemId": -2002277461,
+   "category": "attire"
+  },
+  {
+   "shortname": "roadsign.kilt",
+   "name": "Road Sign Kilt",
+   "itemId": 1850456855,
+   "category": "attire"
+  },
+  {
+   "shortname": "roadsigns",
+   "name": "Road Signs",
+   "itemId": 1199391518,
+   "category": "components"
+  },
+  {
+   "shortname": "horse.armor.roadsign",
+   "name": "Roadsign Horse Armor",
+   "itemId": 60528587,
+   "category": "misc"
+  },
+  {
+   "shortname": "rock",
+   "name": "Rock",
+   "itemId": 963906841,
+   "category": "tools"
+  },
+  {
+   "shortname": "ammo.rocket.basic",
+   "name": "Rocket",
+   "itemId": -742865266,
+   "category": "ammo"
+  },
+  {
+   "shortname": "rocket.launcher",
+   "name": "Rocket Launcher",
+   "itemId": 442886268,
+   "category": "weapons"
+  },
+  {
+   "shortname": "rockingchair",
+   "name": "Rocking Chair",
+   "itemId": -1863063690,
+   "category": "deployables"
+  },
+  {
+   "shortname": "charity.plushy.03",
+   "name": "Ronald McDonald House UK 2026 Plushie",
+   "itemId": 2130820934,
+   "category": "misc"
+  },
+  {
+   "shortname": "charity.plushy.02",
+   "name": "Ronald McDonald House UK Plushie",
+   "itemId": 2130820933,
+   "category": "misc"
+  },
+  {
+   "shortname": "electrical.combiner",
+   "name": "Root Combiner",
+   "itemId": -458565393,
+   "category": "electrical"
+  },
+  {
+   "shortname": "rope",
+   "name": "Rope",
+   "itemId": 1414245522,
+   "category": "components"
+  },
+  {
+   "shortname": "rose",
+   "name": "Rose",
+   "itemId": 1414245519,
+   "category": "misc"
+  },
+  {
+   "shortname": "clone.rose",
+   "name": "Rose Clone",
+   "itemId": -19360132,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.rose",
+   "name": "Rose Seed",
+   "itemId": -1037472336,
+   "category": "food"
+  },
+  {
+   "shortname": "apple.spoiled",
+   "name": "Rotten Apple",
+   "itemId": 352130972,
+   "category": "food"
+  },
+  {
+   "shortname": "rowboat",
+   "name": "Rowboat",
+   "itemId": 1878053256,
+   "category": "misc"
+  },
+  {
+   "shortname": "rocket.launcher.rpg7",
+   "name": "RPG Launcher",
+   "itemId": 494161326,
+   "category": "weapons"
+  },
+  {
+   "shortname": "rug",
+   "name": "Rug",
+   "itemId": -1985799200,
+   "category": "deployables"
+  },
+  {
+   "shortname": "rustige_egg_h",
+   "name": "Rustigé Egg - Amethyst",
+   "itemId": -173268138,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_b",
+   "name": "Rustigé Egg - Blue",
+   "itemId": -173268132,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_g",
+   "name": "Rustigé Egg - Cerulean",
+   "itemId": -173268127,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_e",
+   "name": "Rustigé Egg - Green",
+   "itemId": -173268125,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_d",
+   "name": "Rustigé Egg - Ivory",
+   "itemId": -173268126,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_c",
+   "name": "Rustigé Egg - Purple",
+   "itemId": -173268131,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_a",
+   "name": "Rustigé Egg - Red",
+   "itemId": -173268129,
+   "category": "food"
+  },
+  {
+   "shortname": "rustige_egg_f",
+   "name": "Rustigé Egg - White",
+   "itemId": -173268128,
+   "category": "food"
+  },
+  {
+   "shortname": "horse.saddlebag",
+   "name": "Saddle bag",
+   "itemId": 1400460850,
+   "category": "misc"
+  },
+  {
+   "shortname": "sail",
+   "name": "Sail",
+   "itemId": 405905095,
+   "category": "misc"
+  },
+  {
    "shortname": "fish.salmon",
    "name": "Salmon",
    "itemId": -851988960,
    "category": "food"
+  },
+  {
+   "shortname": "water.salt",
+   "name": "Salt Water",
+   "itemId": -277057363,
+   "category": "food"
+  },
+  {
+   "shortname": "workbench.upgrade.salvage",
+   "name": "Salvage Workbench Upgrade",
+   "itemId": -160105346,
+   "category": "deployables"
+  },
+  {
+   "shortname": "axe.salvaged",
+   "name": "Salvaged Axe",
+   "itemId": -262590403,
+   "category": "tools"
+  },
+  {
+   "shortname": "salvaged.cleaver",
+   "name": "Salvaged Cleaver",
+   "itemId": -1978999529,
+   "category": "weapons"
+  },
+  {
+   "shortname": "chair.ejector.seat",
+   "name": "Salvaged Ejector Seat",
+   "itemId": -463012608,
+   "category": "deployables"
+  },
+  {
+   "shortname": "hammer.salvaged",
+   "name": "Salvaged Hammer",
+   "itemId": -1506397857,
+   "category": "tools"
+  },
+  {
+   "shortname": "icepick.salvaged",
+   "name": "Salvaged Icepick",
+   "itemId": -1780802565,
+   "category": "tools"
+  },
+  {
+   "shortname": "salvaged.industrial.shelves",
+   "name": "Salvaged Industrial Shelves",
+   "itemId": -1018026008,
+   "category": "tools"
+  },
+  {
+   "shortname": "shelves",
+   "name": "Salvaged Shelves",
+   "itemId": 1950721418,
+   "category": "deployables"
+  },
+  {
+   "shortname": "salvaged.sword",
+   "name": "Salvaged Sword",
+   "itemId": 1326180354,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.rocket.sam",
+   "name": "SAM Ammo",
+   "itemId": -384243979,
+   "category": "ammo"
+  },
+  {
+   "shortname": "samsite",
+   "name": "SAM Site",
+   "itemId": -1009359066,
+   "category": "deployables"
+  },
+  {
+   "shortname": "barricade.sandbags",
+   "name": "Sandbag Barricade",
+   "itemId": -559599960,
+   "category": "construction"
+  },
+  {
+   "shortname": "santabeard",
+   "name": "Santa Beard",
+   "itemId": 2126889441,
+   "category": "attire"
+  },
+  {
+   "shortname": "santahat",
+   "name": "Santa Hat",
+   "itemId": -575483084,
+   "category": "attire"
   },
   {
    "shortname": "fish.sardine",
@@ -1886,10 +5300,532 @@
    "category": "food"
   },
   {
+   "shortname": "explosive.satchel",
+   "name": "Satchel Charge",
+   "itemId": -1878475007,
+   "category": "tools"
+  },
+  {
+   "shortname": "scarecrow",
+   "name": "Scarecrow",
+   "itemId": 177226991,
+   "category": "misc"
+  },
+  {
+   "shortname": "scarecrow.suit",
+   "name": "Scarecrow Suit",
+   "itemId": 273951840,
+   "category": "attire"
+  },
+  {
+   "shortname": "scarecrowhead",
+   "name": "Scarecrow Wrap",
+   "itemId": 809942731,
+   "category": "attire"
+  },
+  {
+   "shortname": "dart.scatter",
+   "name": "Scatter Dart",
+   "itemId": 2036395619,
+   "category": "ammo"
+  },
+  {
+   "shortname": "catapult.ammo.boulder",
+   "name": "Scattershot",
+   "itemId": 1831249347,
+   "category": "ammo"
+  },
+  {
+   "shortname": "scientist.plushie",
+   "name": "Scientist Plushie",
+   "itemId": 445662288,
+   "category": "misc"
+  },
+  {
+   "shortname": "hazmatsuit_scientist",
+   "name": "Scientist Suit",
+   "itemId": -253079493,
+   "category": "attire"
+  },
+  {
+   "shortname": "hazmatsuit_scientist_peacekeeper",
+   "name": "Scientist Suit",
+   "itemId": -1958316066,
+   "category": "attire"
+  },
+  {
+   "shortname": "scrap",
+   "name": "Scrap",
+   "itemId": -932201673,
+   "category": "resources"
+  },
+  {
+   "shortname": "scrapmirror.large",
+   "name": "Scrap Mirror Large",
+   "itemId": -82758111,
+   "category": "resources"
+  },
+  {
+   "shortname": "scrapmirror.medium",
+   "name": "Scrap Mirror Medium",
+   "itemId": 839738457,
+   "category": "resources"
+  },
+  {
+   "shortname": "scrapmirror.small",
+   "name": "Scrap Mirror Small",
+   "itemId": -1050697733,
+   "category": "resources"
+  },
+  {
+   "shortname": "scrapmirror.standing",
+   "name": "Scrap Mirror Standing",
+   "itemId": -1380144986,
+   "category": "resources"
+  },
+  {
+   "shortname": "component.box.scrap.large",
+   "name": "Scrap Storage Box",
+   "itemId": 574701440,
+   "category": "deployables"
+  },
+  {
+   "shortname": "scraptransportheli.repair",
+   "name": "Scrap Transport Helicopter",
+   "itemId": -1884328185,
+   "category": "deployables"
+  },
+  {
+   "shortname": "scraptransportheli",
+   "name": "Scrap Transport Helicopter",
+   "itemId": 375473148,
+   "category": "resources"
+  },
+  {
+   "shortname": "searchlight",
+   "name": "Search Light",
+   "itemId": 2087678962,
+   "category": "electrical"
+  },
+  {
+   "shortname": "secretlabchair",
+   "name": "Secretlab Chair",
+   "itemId": 567871954,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sedan",
+   "name": "Sedan",
+   "itemId": -374457631,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.seismicsensor",
+   "name": "Seismic Sensor",
+   "itemId": -948291630,
+   "category": "components"
+  },
+  {
+   "shortname": "semibody",
+   "name": "Semi Automatic Body",
+   "itemId": 573926264,
+   "category": "components"
+  },
+  {
+   "shortname": "pistol.semiauto",
+   "name": "Semi-Automatic Pistol",
+   "itemId": 818877484,
+   "category": "weapons"
+  },
+  {
+   "shortname": "rifle.semiauto",
+   "name": "Semi-Automatic Rifle",
+   "itemId": -904863145,
+   "category": "weapons"
+  },
+  {
+   "shortname": "sewingkit",
+   "name": "Sewing Kit",
+   "itemId": 1234880403,
+   "category": "components"
+  },
+  {
+   "shortname": "sheetmetal",
+   "name": "Sheet Metal",
+   "itemId": -1994909036,
+   "category": "components"
+  },
+  {
+   "shortname": "door.hinged.metal",
+   "name": "Sheet Metal Door",
+   "itemId": -2067472972,
+   "category": "construction"
+  },
+  {
+   "shortname": "door.double.hinged.metal",
+   "name": "Sheet Metal Double Door",
+   "itemId": 1390353317,
+   "category": "construction"
+  },
+  {
+   "shortname": "shirt.collared",
+   "name": "Shirt",
+   "itemId": -2025184684,
+   "category": "attire"
+  },
+  {
+   "shortname": "cupboard.tool.shockbyte",
+   "name": "Shockbyte Tool Cupboard",
+   "itemId": 1174957864,
+   "category": "deployables"
+  },
+  {
+   "shortname": "wall.frame.shopfront",
+   "name": "Shop Front",
+   "itemId": -796583652,
+   "category": "construction"
+  },
+  {
+   "shortname": "wall.ice.wall",
+   "name": "Short Ice Wall",
+   "itemId": 1327005675,
+   "category": "construction"
+  },
+  {
+   "shortname": "pants.shorts",
+   "name": "Shorts",
+   "itemId": -1695367501,
+   "category": "attire"
+  },
+  {
+   "shortname": "guntrap",
+   "name": "Shotgun Trap",
+   "itemId": 352499047,
+   "category": "traps"
+  },
+  {
+   "shortname": "shovel",
+   "name": "Shovel",
+   "itemId": -1536855921,
+   "category": "tools"
+  },
+  {
+   "shortname": "scrapframe.large",
+   "name": "Shutter Frame large",
+   "itemId": -1094453063,
+   "category": "construction"
+  },
+  {
+   "shortname": "scrapframe.medium",
+   "name": "Shutter Frame Medium",
+   "itemId": -1060567807,
+   "category": "construction"
+  },
+  {
+   "shortname": "scrapframe.small",
+   "name": "Shutter Frame Small",
+   "itemId": -498301781,
+   "category": "construction"
+  },
+  {
+   "shortname": "scrapframe.standing",
+   "name": "Shutter Frame Standing",
+   "itemId": -1774190142,
+   "category": "construction"
+  },
+  {
+   "shortname": "scrapframe.xl",
+   "name": "Shutter Frame XL",
+   "itemId": -1244287686,
+   "category": "construction"
+  },
+  {
+   "shortname": "scrapframe.xxl",
+   "name": "Shutter Frame XXL",
+   "itemId": -1211801774,
+   "category": "construction"
+  },
+  {
+   "shortname": "sickle",
+   "name": "Sickle",
+   "itemId": -1368584029,
+   "category": "weapons"
+  },
+  {
+   "shortname": "siegetower",
+   "name": "Siege Tower",
+   "itemId": -1290278434,
+   "category": "misc"
+  },
+  {
+   "shortname": "silly.horse.mask",
+   "name": "Silly Horse Mask",
+   "itemId": 1849409072,
+   "category": "attire"
+  },
+  {
+   "shortname": "easter.silveregg",
+   "name": "Silver Egg",
+   "itemId": 1757265204,
+   "category": "food"
+  },
+  {
+   "shortname": "weapon.mod.simplesight",
+   "name": "Simple Handmade Sight",
+   "itemId": -855748505,
+   "category": "weapons"
+  },
+  {
+   "shortname": "electric.simplelight",
+   "name": "Simple Light",
+   "itemId": -282113991,
+   "category": "deployables"
+  },
+  {
+   "shortname": "horse.saddle.single",
+   "name": "Single Horse Saddle",
+   "itemId": 1559915778,
+   "category": "misc"
+  },
+  {
+   "shortname": "plantpot.single",
+   "name": "Single Plant Pot",
+   "itemId": -430416124,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.post.single",
+   "name": "Single Sign Post",
+   "itemId": 1542290441,
+   "category": "deployables"
+  },
+  {
+   "shortname": "electric.sirenlight",
+   "name": "Siren Light",
+   "itemId": 762289806,
+   "category": "electrical"
+  },
+  {
+   "shortname": "knife.skinning",
+   "name": "Skinning Knife",
+   "itemId": -2073432256,
+   "category": "weapons"
+  },
+  {
+   "shortname": "rifle.sks",
+   "name": "SKS",
+   "itemId": -348232115,
+   "category": "weapons"
+  },
+  {
+   "shortname": "skull",
+   "name": "Skull",
+   "itemId": 1312843609,
+   "category": "misc"
+  },
+  {
+   "shortname": "skulldoorknocker",
+   "name": "Skull Door Knocker",
+   "itemId": -216116642,
+   "category": "construction"
+  },
+  {
+   "shortname": "skull_fire_pit",
+   "name": "Skull Fire Pit",
+   "itemId": 553887414,
+   "category": "misc"
+  },
+  {
+   "shortname": "skullspikes.candles",
+   "name": "Skull Spikes",
+   "itemId": -25740268,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skullspikes.pumpkin",
+   "name": "Skull Spikes",
+   "itemId": -1078639462,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skullspikes",
+   "name": "Skull Spikes",
+   "itemId": -1073015016,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skull.trophy",
+   "name": "Skull Trophy",
+   "itemId": -769647921,
+   "category": "misc"
+  },
+  {
+   "shortname": "skull.trophy.table",
+   "name": "Skull Trophy",
+   "itemId": -156748077,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skull.trophy.jar2",
+   "name": "Skull Trophy",
+   "itemId": -924959988,
+   "category": "misc"
+  },
+  {
+   "shortname": "skull.trophy.jar",
+   "name": "Skull Trophy",
+   "itemId": 971362526,
+   "category": "misc"
+  },
+  {
+   "shortname": "skylantern",
+   "name": "Sky Lantern",
+   "itemId": 1819863051,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skylantern.skylantern.green",
+   "name": "Sky Lantern - Green",
+   "itemId": -1770889433,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skylantern.skylantern.orange",
+   "name": "Sky Lantern - Orange",
+   "itemId": -1824770114,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skylantern.skylantern.purple",
+   "name": "Sky Lantern - Purple",
+   "itemId": 831955134,
+   "category": "deployables"
+  },
+  {
+   "shortname": "skylantern.skylantern.red",
+   "name": "Sky Lantern - Red",
+   "itemId": -1433390281,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sled.xmas",
+   "name": "Sled",
+   "itemId": -135252633,
+   "category": "misc"
+  },
+  {
+   "shortname": "sled",
+   "name": "Sled",
+   "itemId": -333406828,
+   "category": "misc"
+  },
+  {
+   "shortname": "sleepingbag",
+   "name": "Sleeping Bag",
+   "itemId": -1754948969,
+   "category": "deployables"
+  },
+  {
+   "shortname": "smallbackpack",
+   "name": "Small Backpack",
+   "itemId": 2068884361,
+   "category": "attire"
+  },
+  {
+   "shortname": "smallengine",
+   "name": "Small Boat Engine",
+   "itemId": -2115299615,
+   "category": "misc"
+  },
+  {
+   "shortname": "smallcandles",
+   "name": "Small Candle Set",
+   "itemId": -2058362263,
+   "category": "misc"
+  },
+  {
+   "shortname": "vehicle.chassis.2mod",
+   "name": "Small Chassis",
+   "itemId": -44066600,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.fuelgenerator.small",
+   "name": "Small Generator",
+   "itemId": 1849887541,
+   "category": "electrical"
+  },
+  {
+   "shortname": "huntingtrophysmall",
+   "name": "Small Hunting Trophy",
+   "itemId": -869598982,
+   "category": "misc"
+  },
+  {
+   "shortname": "halloween.lootbag.small",
+   "name": "Small Loot Bag",
+   "itemId": 1319617282,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.neon.125x125",
+   "name": "Small Neon Sign",
+   "itemId": 1305578813,
+   "category": "deployables"
+  },
+  {
+   "shortname": "small.oil.refinery",
+   "name": "Small Oil Refinery",
+   "itemId": -1293296287,
+   "category": "deployables"
+  },
+  {
+   "shortname": "planter.small",
+   "name": "Small Planter Box",
+   "itemId": 1903654061,
+   "category": "deployables"
+  },
+  {
+   "shortname": "xmas.present.small",
+   "name": "Small Present",
+   "itemId": -722241321,
+   "category": "misc"
+  },
+  {
+   "shortname": "small_ramp",
+   "name": "Small Ramp",
+   "itemId": -158718378,
+   "category": "construction"
+  },
+  {
+   "shortname": "electric.battery.rechargable.small",
+   "name": "Small Rechargeable Battery",
+   "itemId": -692338819,
+   "category": "electrical"
+  },
+  {
    "shortname": "fish.smallshark",
    "name": "Small Shark",
    "itemId": -1768880890,
    "category": "food"
+  },
+  {
+   "shortname": "spikes.trap",
+   "name": "Small Spike Trap",
+   "itemId": -1850297170,
+   "category": "deployables"
+  },
+  {
+   "shortname": "stash.small",
+   "name": "Small Stash",
+   "itemId": -369760990,
+   "category": "deployables"
+  },
+  {
+   "shortname": "stocking.small",
+   "name": "Small Stocking",
+   "itemId": 1668858301,
+   "category": "misc"
   },
   {
    "shortname": "fish.troutsmall",
@@ -1904,9 +5840,1041 @@
    "category": "food"
   },
   {
+   "shortname": "water.catcher.small",
+   "name": "Small Water Catcher",
+   "itemId": -132247350,
+   "category": "construction"
+  },
+  {
+   "shortname": "sign.wooden.small",
+   "name": "Small Wooden Sign",
+   "itemId": -1138208076,
+   "category": "deployables"
+  },
+  {
+   "shortname": "smart.alarm",
+   "name": "Smart Alarm",
+   "itemId": -695978112,
+   "category": "misc"
+  },
+  {
+   "shortname": "smart.switch",
+   "name": "Smart Switch",
+   "itemId": 988652725,
+   "category": "deployables"
+  },
+  {
+   "shortname": "smgbody",
+   "name": "SMG Body",
+   "itemId": 1230323789,
+   "category": "components"
+  },
+  {
+   "shortname": "grenade.smoke",
+   "name": "Smoke Grenade",
+   "itemId": 1263920163,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.rocket.smoke",
+   "name": "Smoke Rocket WIP!!!!",
+   "itemId": -17123659,
+   "category": "ammo"
+  },
+  {
+   "shortname": "hat.snakemask",
+   "name": "Snake mask",
+   "itemId": -1314079879,
+   "category": "attire"
+  },
+  {
+   "shortname": "venom.snake",
+   "name": "Snake Venom",
+   "itemId": -870140677,
+   "category": "misc"
+  },
+  {
+   "shortname": "trap.bear",
+   "name": "Snap Trap",
+   "itemId": -582782051,
+   "category": "traps"
+  },
+  {
+   "shortname": "jacket.snow",
+   "name": "Snow Jacket",
+   "itemId": -48090175,
+   "category": "attire"
+  },
+  {
+   "shortname": "snowmachine",
+   "name": "Snow Machine",
+   "itemId": 1358643074,
+   "category": "misc"
+  },
+  {
+   "shortname": "snowball",
+   "name": "Snowball",
+   "itemId": -363689972,
+   "category": "misc"
+  },
+  {
+   "shortname": "snowballgun",
+   "name": "Snowball Gun",
+   "itemId": 1103488722,
+   "category": "weapons"
+  },
+  {
+   "shortname": "ammo.snowballgun",
+   "name": "Snowball Gun Ammo",
+   "itemId": 550753330,
+   "category": "ammo"
+  },
+  {
+   "shortname": "snowman",
+   "name": "Snowman",
+   "itemId": 1629293099,
+   "category": "misc"
+  },
+  {
+   "shortname": "attire.snowman.helmet",
+   "name": "Snowman Helmet",
+   "itemId": -842267147,
+   "category": "attire"
+  },
+  {
+   "shortname": "snowmobile",
+   "name": "Snowmobile",
+   "itemId": -1364246987,
+   "category": "misc"
+  },
+  {
+   "shortname": "ball",
+   "name": "Soccer Ball",
+   "itemId": 405904531,
+   "category": "misc"
+  },
+  {
+   "shortname": "weapon.mod.sodacansilencer",
+   "name": "Soda Can Silencer",
+   "itemId": -1659598760,
+   "category": "weapons"
+  },
+  {
+   "shortname": "sofa",
+   "name": "Sofa",
+   "itemId": -555122905,
+   "category": "misc"
+  },
+  {
+   "shortname": "sofa.pattern",
+   "name": "Sofa - Pattern",
+   "itemId": 782422285,
+   "category": "misc"
+  },
+  {
+   "shortname": "submarinesolo",
+   "name": "Solo Submarine",
+   "itemId": -187031121,
+   "category": "misc"
+  },
+  {
+   "shortname": "soundlight",
+   "name": "Sound Light",
+   "itemId": -343857907,
+   "category": "deployables"
+  },
+  {
+   "shortname": "rifle.lr300.space",
+   "name": "Space LR-300 Assault Rifle",
+   "itemId": 533993281,
+   "category": "weapons"
+  },
+  {
+   "shortname": "hazmatsuit.spacesuit",
+   "name": "Space Suit",
+   "itemId": -560304835,
+   "category": "attire"
+  },
+  {
+   "shortname": "shotgun.spas12",
+   "name": "Spas-12 Shotgun",
+   "itemId": -41440462,
+   "category": "weapons"
+  },
+  {
+   "shortname": "speargun",
+   "name": "Speargun",
+   "itemId": -1517740219,
+   "category": "weapons"
+  },
+  {
+   "shortname": "speargun.spear",
+   "name": "Speargun Spear",
+   "itemId": -1800345240,
+   "category": "ammo"
+  },
+  {
+   "shortname": "speechbubbleballoon2025",
+   "name": "Speech Bubble Balloon",
+   "itemId": 963400638,
+   "category": "misc"
+  },
+  {
+   "shortname": "spiderweb",
+   "name": "Spider Webs",
+   "itemId": 882559853,
+   "category": "misc"
+  },
+  {
+   "shortname": "spinner.wheel",
+   "name": "Spinning Wheel",
+   "itemId": -1100422738,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.splitter",
+   "name": "Splitter",
+   "itemId": -563624462,
+   "category": "electrical"
+  },
+  {
+   "shortname": "bearmeat.spoiled",
+   "name": "Spoiled Bear Meat",
+   "itemId": 1348294923,
+   "category": "food"
+  },
+  {
+   "shortname": "bigcatmeat.spoiled",
+   "name": "Spoiled Big Cat Meat",
+   "itemId": 248643189,
+   "category": "food"
+  },
+  {
+   "shortname": "chicken.spoiled",
+   "name": "Spoiled Chicken",
+   "itemId": -751151717,
+   "category": "misc"
+  },
+  {
+   "shortname": "crocodilemeat.spoiled",
+   "name": "Spoiled Crocodile Meat",
+   "itemId": -1796837031,
+   "category": "food"
+  },
+  {
+   "shortname": "deermeat.spoiled",
+   "name": "Spoiled Deer Meat",
+   "itemId": -2035449523,
+   "category": "food"
+  },
+  {
+   "shortname": "fish.spoiled",
+   "name": "Spoiled Fish Meat",
+   "itemId": 1130729138,
+   "category": "food"
+  },
+  {
+   "shortname": "horsemeat.spoiled",
+   "name": "Spoiled Horse Meat",
+   "itemId": -724146494,
+   "category": "food"
+  },
+  {
+   "shortname": "humanmeat.spoiled",
+   "name": "Spoiled Human Meat",
+   "itemId": 1272768630,
+   "category": "food"
+  },
+  {
+   "shortname": "porkmeat.spoiled",
+   "name": "Spoiled Pork Meat",
+   "itemId": 1925646349,
+   "category": "food"
+  },
+  {
+   "shortname": "spoiled.produce",
+   "name": "Spoiled Produce",
+   "itemId": 1184215560,
+   "category": "misc"
+  },
+  {
+   "shortname": "snakemeat.spoiled",
+   "name": "Spoiled Snake Meat",
+   "itemId": -1616704051,
+   "category": "food"
+  },
+  {
+   "shortname": "wolfmeat.spoiled",
+   "name": "Spoiled Wolf Meat",
+   "itemId": -1167031859,
+   "category": "food"
+  },
+  {
+   "shortname": "spookyspeaker",
+   "name": "Spooky Speaker",
+   "itemId": 1885488976,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.spotlight",
+   "name": "Spot Light",
+   "itemId": -1258821205,
+   "category": "deployables"
+  },
+  {
+   "shortname": "spraycan",
+   "name": "Spray Can",
+   "itemId": -596876839,
+   "category": "tools"
+  },
+  {
+   "shortname": "spraycandecal",
+   "name": "Spray Can Decal",
+   "itemId": -1366326648,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.sprinkler",
+   "name": "Sprinkler",
+   "itemId": -781014061,
+   "category": "electrical"
+  },
+  {
+   "shortname": "starballoon2025",
+   "name": "Star Balloon",
+   "itemId": -1782127806,
+   "category": "misc"
+  },
+  {
+   "shortname": "xmas.decoration.star",
+   "name": "Star Tree Topper",
+   "itemId": -1331212963,
+   "category": "misc"
+  },
+  {
+   "shortname": "steeringwheel.boat",
+   "name": "Steering Wheel",
+   "itemId": -1866909924,
+   "category": "misc"
+  },
+  {
+   "shortname": "sticks",
+   "name": "Sticks",
+   "itemId": 642482233,
+   "category": "resources"
+  },
+  {
+   "shortname": "barricade.stone",
+   "name": "Stone Barricade",
+   "itemId": 15388698,
+   "category": "construction"
+  },
+  {
+   "shortname": "fireplace.stone",
+   "name": "Stone Fireplace",
+   "itemId": -1535621066,
+   "category": "deployables"
+  },
+  {
+   "shortname": "stonehatchet",
+   "name": "Stone Hatchet",
+   "itemId": -1583967946,
+   "category": "tools"
+  },
+  {
+   "shortname": "stone.pickaxe",
+   "name": "Stone Pickaxe",
+   "itemId": 171931394,
+   "category": "tools"
+  },
+  {
+   "shortname": "sculpture.rock",
+   "name": "Stone Sculpture",
+   "itemId": 1852905808,
+   "category": "resources"
+  },
+  {
+   "shortname": "spear.stone",
+   "name": "Stone Spear",
+   "itemId": 1602646136,
+   "category": "weapons"
+  },
+  {
+   "shortname": "component.box.stone.large",
+   "name": "Stone Storage Box",
+   "itemId": 94971664,
+   "category": "deployables"
+  },
+  {
+   "shortname": "stones",
+   "name": "Stones",
+   "itemId": -2099697608,
+   "category": "resources"
+  },
+  {
+   "shortname": "storageadaptor",
+   "name": "Storage Adaptor",
+   "itemId": -1049172752,
+   "category": "deployables"
+  },
+  {
+   "shortname": "storage_barrel_c",
+   "name": "Storage Barrel Horizontal",
+   "itemId": -1421257350,
+   "category": "deployables"
+  },
+  {
+   "shortname": "storage_barrel_b",
+   "name": "Storage Barrel Vertical",
+   "itemId": 1307626005,
+   "category": "deployables"
+  },
+  {
+   "shortname": "storage.monitor",
+   "name": "Storage Monitor",
+   "itemId": 1149964039,
+   "category": "electrical"
+  },
+  {
+   "shortname": "vehicle.1mod.storage",
+   "name": "Storage Vehicle Module",
+   "itemId": 268565518,
+   "category": "misc"
+  },
+  {
+   "shortname": "wall.window.glass.reinforced",
+   "name": "Strengthened Glass Window",
+   "itemId": -1614955425,
+   "category": "construction"
+  },
+  {
+   "shortname": "strobelight",
+   "name": "Strobe Light",
+   "itemId": 2104517339,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sulfur",
+   "name": "Sulfur",
+   "itemId": -1581843485,
+   "category": "resources"
+  },
+  {
+   "shortname": "sulfur.ore",
+   "name": "Sulfur Ore",
+   "itemId": -1157596551,
+   "category": "resources"
+  },
+  {
+   "shortname": "component.box.sulfur.large",
+   "name": "Sulfur Storage Box",
+   "itemId": -10594280,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sunflower",
+   "name": "Sunflower",
+   "itemId": -611118083,
+   "category": "misc"
+  },
+  {
+   "shortname": "clone.sunflower",
+   "name": "Sunflower Clone",
+   "itemId": 912235912,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.sunflower",
+   "name": "Sunflower Seed",
+   "itemId": 1412103380,
+   "category": "food"
+  },
+  {
+   "shortname": "sunglasses02black",
+   "name": "Sunglasses",
+   "itemId": 1258768145,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses02camo",
+   "name": "Sunglasses",
+   "itemId": -2103694546,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses02red",
+   "name": "Sunglasses",
+   "itemId": 1557173737,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses03black",
+   "name": "Sunglasses",
+   "itemId": -176608084,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses03chrome",
+   "name": "Sunglasses",
+   "itemId": -1997698639,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses03gold",
+   "name": "Sunglasses",
+   "itemId": -1408336705,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunglasses",
+   "name": "Sunglasses",
+   "itemId": 352321488,
+   "category": "attire"
+  },
+  {
+   "shortname": "sunken.knife",
+   "name": "Sunken Combat Knife",
+   "itemId": 789333045,
+   "category": "weapons"
+  },
+  {
+   "shortname": "supertea",
+   "name": "Super Serum",
+   "itemId": -1003665711,
+   "category": "food"
+  },
+  {
+   "shortname": "stocking.large",
+   "name": "SUPER Stocking",
+   "itemId": -465682601,
+   "category": "misc"
+  },
+  {
+   "shortname": "supply.signal",
+   "name": "Supply Signal",
+   "itemId": 1397052267,
+   "category": "tools"
+  },
+  {
+   "shortname": "submarine.torpedo.rising",
+   "name": "Surface torpedo",
+   "itemId": -239306133,
+   "category": "misc"
+  },
+  {
+   "shortname": "halloween.surgeonsuit",
+   "name": "Surgeon Scrubs",
+   "itemId": -1785231475,
+   "category": "attire"
+  },
+  {
+   "shortname": "workbench.upgrade.surplus",
+   "name": "Surplus Workbench Upgrade",
+   "itemId": -1536343135,
+   "category": "deployables"
+  },
+  {
+   "shortname": "surveycharge",
+   "name": "Survey Charge",
+   "itemId": 1975934948,
+   "category": "misc"
+  },
+  {
+   "shortname": "fishtrap.small",
+   "name": "Survival Fish Trap",
+   "itemId": 559147458,
+   "category": "deployables"
+  },
+  {
+   "shortname": "pie.survivors",
+   "name": "Survivor's Pie",
+   "itemId": -963820355,
+   "category": "food"
+  },
+  {
+   "shortname": "electric.switch",
+   "name": "Switch",
+   "itemId": 1951603367,
+   "category": "electrical"
+  },
+  {
+   "shortname": "tshirt",
+   "name": "T-Shirt",
+   "itemId": 223891266,
+   "category": "attire"
+  },
+  {
+   "shortname": "table",
+   "name": "Table",
+   "itemId": 593465182,
+   "category": "deployables"
+  },
+  {
+   "shortname": "tactical.gloves",
+   "name": "Tactical Gloves",
+   "itemId": -1108136649,
+   "category": "attire"
+  },
+  {
+   "shortname": "sign.pictureframe.tall",
+   "name": "Tall Picture Frame",
+   "itemId": 121049755,
+   "category": "construction"
+  },
+  {
+   "shortname": "gunrack_tall.horizontal",
+   "name": "Tall Weapon Rack",
+   "itemId": 240752557,
+   "category": "misc"
+  },
+  {
+   "shortname": "shirt.tanktop",
+   "name": "Tank Top",
+   "itemId": 1608640313,
+   "category": "attire"
+  },
+  {
+   "shortname": "weapon.mod.targetingattachment",
+   "name": "Targeting Attachment",
+   "itemId": 1719587208,
+   "category": "weapons"
+  },
+  {
+   "shortname": "targeting.computer",
+   "name": "Targeting Computer",
+   "itemId": 1523195708,
+   "category": "resources"
+  },
+  {
+   "shortname": "tarp",
+   "name": "Tarp",
+   "itemId": 2019042823,
+   "category": "components"
+  },
+  {
+   "shortname": "vehicle.1mod.taxi",
+   "name": "Taxi Vehicle Module",
+   "itemId": -626174997,
+   "category": "misc"
+  },
+  {
+   "shortname": "rockingchair.rockingchair2",
+   "name": "Teal",
+   "itemId": 1758333838,
+   "category": "deployables"
+  },
+  {
+   "shortname": "techparts",
+   "name": "Tech Trash",
+   "itemId": 73681876,
+   "category": "components"
+  },
+  {
+   "shortname": "telephone",
+   "name": "Telephone",
+   "itemId": 1234878710,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.teslacoil",
+   "name": "Tesla Coil",
+   "itemId": 1371909803,
+   "category": "electrical"
+  },
+  {
+   "shortname": "electric.generator.small",
+   "name": "Test Generator",
+   "itemId": -295829489,
+   "category": "electrical"
+  },
+  {
+   "shortname": "smg.thompson",
+   "name": "Thompson",
+   "itemId": -1758372725,
+   "category": "weapons"
+  },
+  {
+   "shortname": "thruster.module",
+   "name": "Thruster Module",
+   "itemId": 1754952075,
+   "category": "misc"
+  },
+  {
+   "shortname": "hat.tigermask",
+   "name": "Tiger Mask",
+   "itemId": 709206314,
+   "category": "attire"
+  },
+  {
+   "shortname": "explosive.timed",
+   "name": "Timed Explosive Charge",
+   "itemId": 1248356124,
+   "category": "tools"
+  },
+  {
+   "shortname": "electric.timer",
+   "name": "Timer",
+   "itemId": 665332906,
+   "category": "electrical"
+  },
+  {
+   "shortname": "tincan.alarm",
+   "name": "Tin Can Alarm",
+   "itemId": 962186730,
+   "category": "misc"
+  },
+  {
+   "shortname": "snowmobiletomaha",
+   "name": "Tomaha Snowmobile",
+   "itemId": 1768112091,
+   "category": "misc"
+  },
+  {
+   "shortname": "cupboard.tool",
+   "name": "Tool Cupboard",
+   "itemId": -97956382,
+   "category": "construction"
+  },
+  {
+   "shortname": "component.box.tools.large",
+   "name": "Tools Storage Box",
+   "itemId": 679690962,
+   "category": "deployables"
+  },
+  {
+   "shortname": "torch",
+   "name": "Torch",
+   "itemId": 795236088,
+   "category": "tools"
+  },
+  {
+   "shortname": "torchholder",
+   "name": "Torch Holder",
+   "itemId": 446206234,
+   "category": "tools"
+  },
+  {
+   "shortname": "submarine.torpedo.straight",
+   "name": "Torpedo",
+   "itemId": -1671551935,
+   "category": "ammo"
+  },
+  {
+   "shortname": "xmas.decoration.lights",
+   "name": "Tree Lights",
+   "itemId": 1723747470,
+   "category": "deployables"
+  },
+  {
+   "shortname": "floor.triangle.ladder.hatch",
+   "name": "Triangle Ladder Hatch",
+   "itemId": 2041899972,
+   "category": "construction"
+  },
+  {
+   "shortname": "planter.triangle",
+   "name": "Triangle Planter Box",
+   "itemId": -280812482,
+   "category": "misc"
+  },
+  {
+   "shortname": "triangle.rail.road.planter",
+   "name": "Triangle Rail Road Planter",
+   "itemId": 647240052,
+   "category": "misc"
+  },
+  {
+   "shortname": "trike",
+   "name": "Trike",
+   "itemId": 1991794121,
+   "category": "misc"
+  },
+  {
+   "shortname": "electric.spotlight.tripod",
+   "name": "Tripod Spot Light",
+   "itemId": -2134097299,
+   "category": "deployables"
+  },
+  {
+   "shortname": "tugboat",
+   "name": "Tugboat",
+   "itemId": -561148628,
+   "category": "misc"
+  },
+  {
+   "shortname": "tunalight",
+   "name": "Tuna Can Lamp",
+   "itemId": -1478445584,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.hanging",
+   "name": "Two Sided Hanging Sign",
+   "itemId": 1205607945,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.hanging.ornate",
+   "name": "Two Sided Ornate Hanging Sign",
+   "itemId": -1647846966,
+   "category": "deployables"
+  },
+  {
+   "shortname": "sign.post.town.roof",
+   "name": "Two Sided Town Sign Post",
+   "itemId": 826309791,
+   "category": "construction"
+  },
+  {
+   "shortname": "twowaymirror.window",
+   "name": "Two-Way Mirror",
+   "itemId": -1683726934,
+   "category": "construction"
+  },
+  {
+   "shortname": "storage_barrel_a",
+   "name": "Unused Storage Barrel Vertical",
+   "itemId": -258457936,
+   "category": "deployables"
+  },
+  {
+   "shortname": "vampire.stake",
+   "name": "Vampire Stake",
+   "itemId": -885833256,
+   "category": "misc"
+  },
+  {
+   "shortname": "weapon.mod.8x.scope",
+   "name": "Variable Zoom Scope",
+   "itemId": 174866732,
+   "category": "weapons"
+  },
+  {
+   "shortname": "vending.machine",
+   "name": "Vending Machine",
+   "itemId": 198438816,
+   "category": "deployables"
+  },
+  {
+   "shortname": "firework.boomer.violet",
+   "name": "Violet Boomer",
+   "itemId": -280223496,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.romancandle.violet",
+   "name": "Violet Roman Candle",
+   "itemId": -99886070,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.volcano.violet",
+   "name": "Violet Volcano Firework",
+   "itemId": -1538109120,
+   "category": "misc"
+  },
+  {
+   "shortname": "bottle.vodka",
+   "name": "Vodka Bottle",
+   "itemId": 755224797,
+   "category": "food"
+  },
+  {
+   "shortname": "wagon",
+   "name": "Wagon",
+   "itemId": 996757362,
+   "category": "misc"
+  },
+  {
+   "shortname": "walkietalkie",
+   "name": "Walkie Talkie",
+   "itemId": -1416322465,
+   "category": "tools"
+  },
+  {
+   "shortname": "electric.wallcabinet",
+   "name": "Wall Cabinet",
+   "itemId": 656829501,
+   "category": "construction"
+  },
+  {
+   "shortname": "wallpaper",
+   "name": "Wallpaper",
+   "itemId": -1501434104,
+   "category": "construction"
+  },
+  {
+   "shortname": "wallpaper.wall",
+   "name": "Wallpaper",
+   "itemId": 553967074,
+   "category": "construction"
+  },
+  {
+   "shortname": "wallpaper.ceiling",
+   "name": "Wallpaper Ceiling",
+   "itemId": 1730664641,
+   "category": "construction"
+  },
+  {
+   "shortname": "wallpaper.tool",
+   "name": "Wallpaper Tool",
+   "itemId": 1629564540,
+   "category": "construction"
+  },
+  {
+   "shortname": "wantedposter",
+   "name": "Wanted Poster",
+   "itemId": -1344017968,
+   "category": "misc"
+  },
+  {
+   "shortname": "wantedposter.wantedposter2",
+   "name": "Wanted Poster 2",
+   "itemId": 301063058,
+   "category": "misc"
+  },
+  {
+   "shortname": "wantedposter.wantedposter3",
+   "name": "Wanted Poster 3",
+   "itemId": -1265020883,
+   "category": "misc"
+  },
+  {
+   "shortname": "wantedposter.wantedposter4",
+   "name": "Wanted Poster 4",
+   "itemId": 1463862472,
+   "category": "misc"
+  },
+  {
+   "shortname": "watchtower.wood",
+   "name": "Watch Tower",
+   "itemId": -463122489,
+   "category": "construction"
+  },
+  {
+   "shortname": "water",
+   "name": "Water",
+   "itemId": -1779180711,
+   "category": "food"
+  },
+  {
+   "shortname": "water.barrel",
+   "name": "Water Barrel",
+   "itemId": -1863559151,
+   "category": "deployables"
+  },
+  {
+   "shortname": "bucket.water",
+   "name": "Water Bucket",
+   "itemId": 1424075905,
+   "category": "tools"
+  },
+  {
+   "shortname": "gun.water",
+   "name": "Water Gun",
+   "itemId": 722955039,
+   "category": "food"
+  },
+  {
    "shortname": "waterjug",
    "name": "Water Jug",
    "itemId": -119235651,
+   "category": "food"
+  },
+  {
+   "shortname": "pistol.water",
+   "name": "Water Pistol",
+   "itemId": -1815301988,
+   "category": "weapons"
+  },
+  {
+   "shortname": "waterpump",
+   "name": "Water Pump",
+   "itemId": -1284169891,
+   "category": "electrical"
+  },
+  {
+   "shortname": "water.purifier",
+   "name": "Water Purifier",
+   "itemId": 2114754781,
+   "category": "deployables"
+  },
+  {
+   "shortname": "generator.water",
+   "name": "Water Wheel",
+   "itemId": -379403794,
+   "category": "deployables"
+  },
+  {
+   "shortname": "shotgun.waterpipe",
+   "name": "Waterpipe Shotgun",
+   "itemId": -1367281941,
+   "category": "weapons"
+  },
+  {
+   "shortname": "jumpsuit.waterwellnpc",
+   "name": "Waterwell NPC Jumpsuit",
+   "itemId": -874908751,
+   "category": "attire"
+  },
+  {
+   "shortname": "weapon.mod.flashlight",
+   "name": "Weapon flashlight",
+   "itemId": 952603248,
+   "category": "weapons"
+  },
+  {
+   "shortname": "weapon.mod.lasersight",
+   "name": "Weapon Lasersight",
+   "itemId": -132516482,
+   "category": "weapons"
+  },
+  {
+   "shortname": "weaponrack.doublelight",
+   "name": "Weapon Rack Double Light",
+   "itemId": 1277159544,
+   "category": "deployables"
+  },
+  {
+   "shortname": "weaponrack.light",
+   "name": "Weapon Rack Light",
+   "itemId": -1163943815,
+   "category": "deployables"
+  },
+  {
+   "shortname": "gunrack_stand",
+   "name": "Weapon Rack Stand",
+   "itemId": 1132603396,
+   "category": "misc"
+  },
+  {
+   "shortname": "hat.wellipets",
+   "name": "Wellipets Hat",
+   "itemId": -507248640,
+   "category": "attire"
+  },
+  {
+   "shortname": "diving.wetsuit",
+   "name": "Wetsuit",
+   "itemId": -1101924344,
+   "category": "attire"
+  },
+  {
+   "shortname": "wheat",
+   "name": "Wheat",
+   "itemId": 1178325727,
+   "category": "food"
+  },
+  {
+   "shortname": "clone.wheat",
+   "name": "Wheat Clone",
+   "itemId": 924598634,
+   "category": "food"
+  },
+  {
+   "shortname": "seed.wheat",
+   "name": "Wheat Seed",
+   "itemId": -1790885730,
    "category": "food"
   },
   {
@@ -1928,10 +6896,328 @@
    "category": "food"
   },
   {
+   "shortname": "whiteidtag",
+   "name": "White ID Tag",
+   "itemId": 22947882,
+   "category": "misc"
+  },
+  {
+   "shortname": "firework.volcano",
+   "name": "White Volcano Firework",
+   "itemId": 261913429,
+   "category": "misc"
+  },
+  {
+   "shortname": "wicker.barrel",
+   "name": "Wicker Barrel",
+   "itemId": -526026171,
+   "category": "deployables"
+  },
+  {
+   "shortname": "gunrack_wide.horizontal",
+   "name": "Wide Weapon Rack",
+   "itemId": -96256997,
+   "category": "misc"
+  },
+  {
+   "shortname": "generator.wind.scrap",
+   "name": "Wind Turbine",
+   "itemId": -1819763926,
+   "category": "electrical"
+  },
+  {
+   "shortname": "wiretool",
+   "name": "Wire Tool",
+   "itemId": -144417939,
+   "category": "electrical"
+  },
+  {
+   "shortname": "hat.wolf",
+   "name": "Wolf Headdress",
+   "itemId": -1478212975,
+   "category": "attire"
+  },
+  {
+   "shortname": "skull.wolf",
+   "name": "Wolf Skull",
+   "itemId": 2048317869,
+   "category": "resources"
+  },
+  {
+   "shortname": "wood",
+   "name": "Wood",
+   "itemId": -151838493,
+   "category": "resources"
+  },
+  {
+   "shortname": "woodarmor.gloves",
+   "name": "Wood Armor Gloves",
+   "itemId": -459159118,
+   "category": "attire"
+  },
+  {
+   "shortname": "wood.armor.helmet",
+   "name": "Wood Armor Helmet",
+   "itemId": -2094954543,
+   "category": "attire"
+  },
+  {
+   "shortname": "wood.armor.pants",
+   "name": "Wood Armor Pants",
+   "itemId": 832133926,
+   "category": "attire"
+  },
+  {
+   "shortname": "wood.armor.jacket",
+   "name": "Wood Chestplate",
+   "itemId": 418081930,
+   "category": "attire"
+  },
+  {
+   "shortname": "dart.wood",
+   "name": "Wood Dart",
+   "itemId": -274709858,
+   "category": "ammo"
+  },
+  {
+   "shortname": "door.double.hinged.wood",
+   "name": "Wood Double Door",
+   "itemId": -1336109173,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodframe.large",
+   "name": "Wood Frame Large",
+   "itemId": -635951327,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodframe.medium",
+   "name": "Wood Frame Medium",
+   "itemId": -1541706279,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodframe.small",
+   "name": "Wood Frame Small",
+   "itemId": -1476278729,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodframe.standing",
+   "name": "Wood Frame Standing",
+   "itemId": 1769475390,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodmirror.large",
+   "name": "Wood Mirror Large",
+   "itemId": 1312679249,
+   "category": "resources"
+  },
+  {
+   "shortname": "woodmirror.medium",
+   "name": "Wood Mirror Medium",
+   "itemId": 756125481,
+   "category": "resources"
+  },
+  {
+   "shortname": "woodmirror.small",
+   "name": "Wood Mirror Small",
+   "itemId": -1497205569,
+   "category": "resources"
+  },
+  {
+   "shortname": "woodmirror.standing",
+   "name": "Wood Mirror Standing",
+   "itemId": 723407026,
+   "category": "resources"
+  },
+  {
+   "shortname": "shutter.wood.a",
+   "name": "Wood Shutters",
+   "itemId": -1023374709,
+   "category": "construction"
+  },
+  {
+   "shortname": "box.wooden",
+   "name": "Wood Storage Box",
+   "itemId": -180129657,
+   "category": "deployables"
+  },
+  {
+   "shortname": "component.box.wood.large",
+   "name": "Wood Storage Box",
+   "itemId": 1044081720,
+   "category": "deployables"
+  },
+  {
+   "shortname": "clothing.mod.armorinsert_wood",
+   "name": "Wooden Armor Insert",
+   "itemId": -593892112,
+   "category": "components"
+  },
+  {
+   "shortname": "arrow.wooden",
+   "name": "Wooden Arrow",
+   "itemId": -1234735557,
+   "category": "ammo"
+  },
+  {
+   "shortname": "bar.stool.wood",
+   "name": "Wooden Bar Stool",
+   "itemId": -1444366079,
+   "category": "misc"
+  },
+  {
+   "shortname": "barricade.wood",
+   "name": "Wooden Barricade",
+   "itemId": 866889860,
+   "category": "construction"
+  },
+  {
+   "shortname": "barricade.wood.cover",
+   "name": "Wooden Barricade Cover",
+   "itemId": 1373240771,
+   "category": "construction"
+  },
+  {
+   "shortname": "door.hinged.boat.wood",
+   "name": "Wooden Boat Door",
+   "itemId": -1063073030,
+   "category": "construction"
+  },
+  {
+   "shortname": "ladder.wooden.boat",
+   "name": "Wooden Boat Ladder",
+   "itemId": 255305250,
+   "category": "construction"
+  },
+  {
+   "shortname": "woodcross",
+   "name": "Wooden Cross",
+   "itemId": 699075597,
+   "category": "resources"
+  },
+  {
+   "shortname": "door.hinged.wood",
+   "name": "Wooden Door",
+   "itemId": 1729120840,
+   "category": "construction"
+  },
+  {
+   "shortname": "spikes.floor",
+   "name": "Wooden Floor Spikes",
+   "itemId": -92759291,
+   "category": "traps"
+  },
+  {
+   "shortname": "door.double.hinged.bardoors",
+   "name": "Wooden Frontier Bar Doors",
+   "itemId": -1151332840,
+   "category": "construction"
+  },
+  {
+   "shortname": "horse.armor.wood",
+   "name": "Wooden Horse Armor",
+   "itemId": 1659447559,
+   "category": "misc"
+  },
+  {
+   "shortname": "ladder.wooden.wall",
+   "name": "Wooden Ladder",
+   "itemId": -316250604,
+   "category": "construction"
+  },
+  {
+   "shortname": "wooden.shield",
+   "name": "Wooden Shield",
+   "itemId": 1604837581,
+   "category": "weapons"
+  },
+  {
+   "shortname": "spear.wooden",
+   "name": "Wooden Spear",
+   "itemId": 1540934679,
+   "category": "weapons"
+  },
+  {
+   "shortname": "wall.window.bars.wood",
+   "name": "Wooden Window Bars",
+   "itemId": -1183726687,
+   "category": "construction"
+  },
+  {
+   "shortname": "workcart",
+   "name": "Work Cart",
+   "itemId": -810326667,
+   "category": "misc"
+  },
+  {
+   "shortname": "workbench1",
+   "name": "Workbench Level 1",
+   "itemId": 1524187186,
+   "category": "deployables"
+  },
+  {
+   "shortname": "workbench2",
+   "name": "Workbench Level 2",
+   "itemId": -41896755,
+   "category": "deployables"
+  },
+  {
+   "shortname": "workbench3",
+   "name": "Workbench Level 3",
+   "itemId": -1607980696,
+   "category": "deployables"
+  },
+  {
    "shortname": "worm",
    "name": "Worm",
    "itemId": 1770475779,
    "category": "food"
+  },
+  {
+   "shortname": "wrappedgift",
+   "name": "Wrapped Gift",
+   "itemId": 204970153,
+   "category": "misc"
+  },
+  {
+   "shortname": "wrappingpaper",
+   "name": "Wrapping Paper",
+   "itemId": 1094293920,
+   "category": "misc"
+  },
+  {
+   "shortname": "discord.plushie",
+   "name": "Wumpus Plush",
+   "itemId": -1800102806,
+   "category": "misc"
+  },
+  {
+   "shortname": "sign.pictureframe.xl",
+   "name": "XL Picture Frame",
+   "itemId": -996185386,
+   "category": "construction"
+  },
+  {
+   "shortname": "electric.xorswitch",
+   "name": "XOR Switch",
+   "itemId": 1293102274,
+   "category": "electrical"
+  },
+  {
+   "shortname": "sign.pictureframe.xxl",
+   "name": "XXL Picture Frame",
+   "itemId": 98508942,
+   "category": "construction"
+  },
+  {
+   "shortname": "xylophone",
+   "name": "Xylobone",
+   "itemId": -211235948,
+   "category": "misc"
   },
   {
    "shortname": "yellow.berry",
@@ -1952,736 +7238,16 @@
    "category": "food"
   },
   {
+   "shortname": "yellowidtag",
+   "name": "Yellow ID Tag",
+   "itemId": 81423963,
+   "category": "misc"
+  },
+  {
    "shortname": "fish.yellowperch",
    "name": "Yellow Perch",
    "itemId": 680234026,
    "category": "food"
-  },
-  {
-   "shortname": "antiradpills",
-   "name": "Anti-Radiation Pills",
-   "itemId": -1432674913,
-   "category": "medical"
-  },
-  {
-   "shortname": "bandage",
-   "name": "Bandage",
-   "itemId": -2072273936,
-   "category": "medical"
-  },
-  {
-   "shortname": "largemedkit",
-   "name": "Large Medkit",
-   "itemId": 254522515,
-   "category": "medical"
-  },
-  {
-   "shortname": "syringe.medical",
-   "name": "Medical Syringe",
-   "itemId": 1079279582,
-   "category": "medical"
-  },
-  {
-   "shortname": "fun.guitar",
-   "name": "Acoustic Guitar",
-   "itemId": -2124352573,
-   "category": "misc"
-  },
-  {
-   "shortname": "keycard_blue",
-   "name": "Blue Keycard",
-   "itemId": -484206264,
-   "category": "misc"
-  },
-  {
-   "shortname": "door.key",
-   "name": "Door Key",
-   "itemId": -1112793865,
-   "category": "misc"
-  },
-  {
-   "shortname": "keycard_green",
-   "name": "Green Keycard",
-   "itemId": 37122747,
-   "category": "misc"
-  },
-  {
-   "shortname": "note",
-   "name": "Note",
-   "itemId": 1414245162,
-   "category": "misc"
-  },
-  {
-   "shortname": "keycard_red",
-   "name": "Red Keycard",
-   "itemId": -1880870149,
-   "category": "misc"
-  },
-  {
-   "shortname": "fat.animal",
-   "name": "Animal Fat",
-   "itemId": -1018587433,
-   "category": "resources"
-  },
-  {
-   "shortname": "bone.fragments",
-   "name": "Bone Fragments",
-   "itemId": 1719978075,
-   "category": "resources"
-  },
-  {
-   "shortname": "cctv.camera",
-   "name": "CCTV Camera",
-   "itemId": 634478325,
-   "category": "resources"
-  },
-  {
-   "shortname": "charcoal",
-   "name": "Charcoal",
-   "itemId": -1938052175,
-   "category": "resources"
-  },
-  {
-   "shortname": "cloth",
-   "name": "Cloth",
-   "itemId": -858312878,
-   "category": "resources"
-  },
-  {
-   "shortname": "crude.oil",
-   "name": "Crude Oil",
-   "itemId": -321733511,
-   "category": "resources"
-  },
-  {
-   "shortname": "diesel_barrel",
-   "name": "Diesel Fuel",
-   "itemId": 1568388703,
-   "category": "resources"
-  },
-  {
-   "shortname": "can.beans.empty",
-   "name": "Empty Can Of Beans",
-   "itemId": 1655979682,
-   "category": "resources"
-  },
-  {
-   "shortname": "can.tuna.empty",
-   "name": "Empty Tuna Can",
-   "itemId": -1557377697,
-   "category": "resources"
-  },
-  {
-   "shortname": "explosives",
-   "name": "Explosives",
-   "itemId": -592016202,
-   "category": "resources"
-  },
-  {
-   "shortname": "fertilizer",
-   "name": "Fertilizer",
-   "itemId": -930193596,
-   "category": "resources"
-  },
-  {
-   "shortname": "gunpowder",
-   "name": "Gun Powder",
-   "itemId": -265876753,
-   "category": "resources"
-  },
-  {
-   "shortname": "metal.refined",
-   "name": "High Quality Metal",
-   "itemId": 317398316,
-   "category": "resources"
-  },
-  {
-   "shortname": "hq.metal.ore",
-   "name": "High Quality Metal Ore",
-   "itemId": -1982036270,
-   "category": "resources"
-  },
-  {
-   "shortname": "horsedung",
-   "name": "Horse Dung",
-   "itemId": -1579932985,
-   "category": "resources"
-  },
-  {
-   "shortname": "skull.human",
-   "name": "Human Skull",
-   "itemId": 996293980,
-   "category": "resources"
-  },
-  {
-   "shortname": "leather",
-   "name": "Leather",
-   "itemId": 1381010055,
-   "category": "resources"
-  },
-  {
-   "shortname": "lowgradefuel",
-   "name": "Low Grade Fuel",
-   "itemId": -946369541,
-   "category": "resources"
-  },
-  {
-   "shortname": "metal.fragments",
-   "name": "Metal Fragments",
-   "itemId": 69511070,
-   "category": "resources"
-  },
-  {
-   "shortname": "metal.ore",
-   "name": "Metal Ore",
-   "itemId": -4031221,
-   "category": "resources"
-  },
-  {
-   "shortname": "plantfiber",
-   "name": "Plant Fiber",
-   "itemId": -804769727,
-   "category": "resources"
-  },
-  {
-   "shortname": "scrap",
-   "name": "Scrap",
-   "itemId": -932201673,
-   "category": "resources"
-  },
-  {
-   "shortname": "stones",
-   "name": "Stones",
-   "itemId": -2099697608,
-   "category": "resources"
-  },
-  {
-   "shortname": "sulfur",
-   "name": "Sulfur",
-   "itemId": -1581843485,
-   "category": "resources"
-  },
-  {
-   "shortname": "sulfur.ore",
-   "name": "Sulfur Ore",
-   "itemId": -1157596551,
-   "category": "resources"
-  },
-  {
-   "shortname": "targeting.computer",
-   "name": "Targeting Computer",
-   "itemId": 1523195708,
-   "category": "resources"
-  },
-  {
-   "shortname": "skull.wolf",
-   "name": "Wolf Skull",
-   "itemId": 2048317869,
-   "category": "resources"
-  },
-  {
-   "shortname": "wood",
-   "name": "Wood",
-   "itemId": -151838493,
-   "category": "resources"
-  },
-  {
-   "shortname": "tool.binoculars",
-   "name": "Binoculars",
-   "itemId": -1262185308,
-   "category": "tools"
-  },
-  {
-   "shortname": "cakefiveyear",
-   "name": "Birthday Cake",
-   "itemId": 1973165031,
-   "category": "tools"
-  },
-  {
-   "shortname": "chainsaw",
-   "name": "Chainsaw",
-   "itemId": 1104520648,
-   "category": "tools"
-  },
-  {
-   "shortname": "flare",
-   "name": "Flare",
-   "itemId": 304481038,
-   "category": "tools"
-  },
-  {
-   "shortname": "flashlight.held",
-   "name": "Flashlight",
-   "itemId": -196667575,
-   "category": "tools"
-  },
-  {
-   "shortname": "hammer",
-   "name": "Hammer",
-   "itemId": 200773292,
-   "category": "tools"
-  },
-  {
-   "shortname": "fishingrod.handmade",
-   "name": "Handmade Fishing Rod",
-   "itemId": 1569882109,
-   "category": "tools"
-  },
-  {
-   "shortname": "hatchet",
-   "name": "Hatchet",
-   "itemId": -1252059217,
-   "category": "tools"
-  },
-  {
-   "shortname": "jackhammer",
-   "name": "Jackhammer",
-   "itemId": 1488979457,
-   "category": "tools"
-  },
-  {
-   "shortname": "pickaxe",
-   "name": "Pickaxe",
-   "itemId": -1302129395,
-   "category": "tools"
-  },
-  {
-   "shortname": "rf.detonator",
-   "name": "RF Transmitter",
-   "itemId": 596469572,
-   "category": "tools"
-  },
-  {
-   "shortname": "rock",
-   "name": "Rock",
-   "itemId": 963906841,
-   "category": "tools"
-  },
-  {
-   "shortname": "axe.salvaged",
-   "name": "Salvaged Axe",
-   "itemId": -262590403,
-   "category": "tools"
-  },
-  {
-   "shortname": "hammer.salvaged",
-   "name": "Salvaged Hammer",
-   "itemId": -1506397857,
-   "category": "tools"
-  },
-  {
-   "shortname": "icepick.salvaged",
-   "name": "Salvaged Icepick",
-   "itemId": -1780802565,
-   "category": "tools"
-  },
-  {
-   "shortname": "explosive.satchel",
-   "name": "Satchel Charge",
-   "itemId": -1878475007,
-   "category": "tools"
-  },
-  {
-   "shortname": "spraycan",
-   "name": "Spray Can",
-   "itemId": -596876839,
-   "category": "tools"
-  },
-  {
-   "shortname": "stonehatchet",
-   "name": "Stone Hatchet",
-   "itemId": -1583967946,
-   "category": "tools"
-  },
-  {
-   "shortname": "stone.pickaxe",
-   "name": "Stone Pickaxe",
-   "itemId": 171931394,
-   "category": "tools"
-  },
-  {
-   "shortname": "supply.signal",
-   "name": "Supply Signal",
-   "itemId": 1397052267,
-   "category": "tools"
-  },
-  {
-   "shortname": "explosive.timed",
-   "name": "Timed Explosive Charge",
-   "itemId": 1248356124,
-   "category": "tools"
-  },
-  {
-   "shortname": "torch",
-   "name": "Torch",
-   "itemId": 795236088,
-   "category": "tools"
-  },
-  {
-   "shortname": "bucket.water",
-   "name": "Water Bucket",
-   "itemId": 1424075905,
-   "category": "tools"
-  },
-  {
-   "shortname": "flameturret",
-   "name": "Flame Turret",
-   "itemId": 528668503,
-   "category": "traps"
-  },
-  {
-   "shortname": "trap.landmine",
-   "name": "Homemade Landmine",
-   "itemId": -1663759755,
-   "category": "traps"
-  },
-  {
-   "shortname": "guntrap",
-   "name": "Shotgun Trap",
-   "itemId": 352499047,
-   "category": "traps"
-  },
-  {
-   "shortname": "trap.bear",
-   "name": "Snap Trap",
-   "itemId": -582782051,
-   "category": "traps"
-  },
-  {
-   "shortname": "spikes.floor",
-   "name": "Wooden Floor Spikes",
-   "itemId": -92759291,
-   "category": "traps"
-  },
-  {
-   "shortname": "weapon.mod.small.scope",
-   "name": "8x Zoom Scope",
-   "itemId": 567235583,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.ak",
-   "name": "Assault Rifle",
-   "itemId": 1545779598,
-   "category": "weapons"
-  },
-  {
-   "shortname": "grenade.beancan",
-   "name": "Beancan Grenade",
-   "itemId": 1840822026,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.bolt",
-   "name": "Bolt Action Rifle",
-   "itemId": 1588298435,
-   "category": "weapons"
-  },
-  {
-   "shortname": "bone.club",
-   "name": "Bone Club",
-   "itemId": 1711033574,
-   "category": "weapons"
-  },
-  {
-   "shortname": "knife.bone",
-   "name": "Bone Knife",
-   "itemId": 1814288539,
-   "category": "weapons"
-  },
-  {
-   "shortname": "knife.combat",
-   "name": "Combat Knife",
-   "itemId": 2040726127,
-   "category": "weapons"
-  },
-  {
-   "shortname": "bow.compound",
-   "name": "Compound Bow",
-   "itemId": 884424049,
-   "category": "weapons"
-  },
-  {
-   "shortname": "crossbow",
-   "name": "Crossbow",
-   "itemId": 1965232394,
-   "category": "weapons"
-  },
-  {
-   "shortname": "smg.2",
-   "name": "Custom SMG",
-   "itemId": 1796682209,
-   "category": "weapons"
-  },
-  {
-   "shortname": "shotgun.double",
-   "name": "Double Barrel Shotgun",
-   "itemId": -765183617,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.eoka",
-   "name": "Eoka Pistol",
-   "itemId": -75944661,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.extendedmags",
-   "name": "Extended Magazine",
-   "itemId": 2005491391,
-   "category": "weapons"
-  },
-  {
-   "shortname": "grenade.f1",
-   "name": "F1 Grenade",
-   "itemId": 143803535,
-   "category": "weapons"
-  },
-  {
-   "shortname": "flamethrower",
-   "name": "Flame Thrower",
-   "itemId": -1215753368,
-   "category": "weapons"
-  },
-  {
-   "shortname": "grenade.flashbang",
-   "name": "Flashbang",
-   "itemId": -936921910,
-   "category": "weapons"
-  },
-  {
-   "shortname": "hmlmg",
-   "name": "HMLMG",
-   "itemId": -1214542497,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.holosight",
-   "name": "Holosight",
-   "itemId": 442289265,
-   "category": "weapons"
-  },
-  {
-   "shortname": "bow.hunting",
-   "name": "Hunting Bow",
-   "itemId": 1443579727,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.l96",
-   "name": "L96 Rifle",
-   "itemId": -778367295,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.lr300",
-   "name": "LR-300 Assault Rifle",
-   "itemId": -1812555177,
-   "category": "weapons"
-  },
-  {
-   "shortname": "longsword",
-   "name": "Longsword",
-   "itemId": -1469578201,
-   "category": "weapons"
-  },
-  {
-   "shortname": "lmg.m249",
-   "name": "M249",
-   "itemId": -2069578888,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.m39",
-   "name": "M39 Rifle",
-   "itemId": 28201841,
-   "category": "weapons"
-  },
-  {
-   "shortname": "shotgun.m4",
-   "name": "M4 Shotgun",
-   "itemId": 678698219,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.m92",
-   "name": "M92 Pistol",
-   "itemId": -852563019,
-   "category": "weapons"
-  },
-  {
-   "shortname": "smg.mp5",
-   "name": "MP5A4",
-   "itemId": 1318558775,
-   "category": "weapons"
-  },
-  {
-   "shortname": "mace",
-   "name": "Mace",
-   "itemId": -1966748496,
-   "category": "weapons"
-  },
-  {
-   "shortname": "machete",
-   "name": "Machete",
-   "itemId": -1137865085,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.silencer",
-   "name": "Military Silencer",
-   "itemId": -1850571427,
-   "category": "weapons"
-  },
-  {
-   "shortname": "grenade.molotov",
-   "name": "Molotov Cocktail",
-   "itemId": 1556365900,
-   "category": "weapons"
-  },
-  {
-   "shortname": "multiplegrenadelauncher",
-   "name": "Multiple Grenade Launcher",
-   "itemId": -1123473824,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.muzzleboost",
-   "name": "Muzzle Boost",
-   "itemId": -1405508498,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.muzzlebrake",
-   "name": "Muzzle Brake",
-   "itemId": 1478091698,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.nailgun",
-   "name": "Nailgun",
-   "itemId": 1953903201,
-   "category": "weapons"
-  },
-  {
-   "shortname": "paddle",
-   "name": "Paddle",
-   "itemId": 1491189398,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.prototype17",
-   "name": "Prototype 17",
-   "itemId": 1914691295,
-   "category": "weapons"
-  },
-  {
-   "shortname": "shotgun.pump",
-   "name": "Pump Shotgun",
-   "itemId": 795371088,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.python",
-   "name": "Python Revolver",
-   "itemId": 1373971859,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.revolver",
-   "name": "Revolver",
-   "itemId": 649912614,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rocket.launcher",
-   "name": "Rocket Launcher",
-   "itemId": 442886268,
-   "category": "weapons"
-  },
-  {
-   "shortname": "salvaged.cleaver",
-   "name": "Salvaged Cleaver",
-   "itemId": -1978999529,
-   "category": "weapons"
-  },
-  {
-   "shortname": "salvaged.sword",
-   "name": "Salvaged Sword",
-   "itemId": 1326180354,
-   "category": "weapons"
-  },
-  {
-   "shortname": "pistol.semiauto",
-   "name": "Semi-Automatic Pistol",
-   "itemId": 818877484,
-   "category": "weapons"
-  },
-  {
-   "shortname": "rifle.semiauto",
-   "name": "Semi-Automatic Rifle",
-   "itemId": -904863145,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.simplesight",
-   "name": "Simple Handmade Sight",
-   "itemId": -855748505,
-   "category": "weapons"
-  },
-  {
-   "shortname": "grenade.smoke",
-   "name": "Smoke Grenade",
-   "itemId": 1263920163,
-   "category": "weapons"
-  },
-  {
-   "shortname": "shotgun.spas12",
-   "name": "Spas-12 Shotgun",
-   "itemId": -41440462,
-   "category": "weapons"
-  },
-  {
-   "shortname": "speargun",
-   "name": "Speargun",
-   "itemId": -1517740219,
-   "category": "weapons"
-  },
-  {
-   "shortname": "spear.stone",
-   "name": "Stone Spear",
-   "itemId": 1602646136,
-   "category": "weapons"
-  },
-  {
-   "shortname": "smg.thompson",
-   "name": "Thompson",
-   "itemId": -1758372725,
-   "category": "weapons"
-  },
-  {
-   "shortname": "shotgun.waterpipe",
-   "name": "Waterpipe Shotgun",
-   "itemId": -1367281941,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.lasersight",
-   "name": "Weapon Lasersight",
-   "itemId": -132516482,
-   "category": "weapons"
-  },
-  {
-   "shortname": "weapon.mod.flashlight",
-   "name": "Weapon flashlight",
-   "itemId": 952603248,
-   "category": "weapons"
-  },
-  {
-   "shortname": "spear.wooden",
-   "name": "Wooden Spear",
-   "itemId": 1540934679,
-   "category": "weapons"
   }
  ]
 }

@@ -38,6 +38,15 @@ export function getItem(shortname: string): GameItem | undefined {
   return byShortname.get(shortname);
 }
 
+/**
+ * True when players can wear the item, so it may go in a kit's Wear (gear) slots.
+ * Only clothing, armour, masks, hats, diving gear and backpacks are wearable; horse gear,
+ * armour inserts and the like are filed elsewhere so they can't be put in Wear.
+ */
+export function isWearable(shortname: string): boolean {
+  return getItem(shortname)?.category === "attire";
+}
+
 /** An owner's change to the item list, as stored in the CustomItem table. */
 export interface ItemOverride {
   shortname: string;
