@@ -9,7 +9,7 @@ function flameImage(): Promise<HTMLImageElement> {
     flame = img;
     img.onload = () => ok(img);
     img.onerror = () => ok(img);
-    if (!img.src) img.src = "/flame.png";
+    if (!img.src) img.src = "/logo-icon.png";
   });
 }
 

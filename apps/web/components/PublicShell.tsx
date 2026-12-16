@@ -18,7 +18,7 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
       <header className="sticky top-0 z-30 bg-koba-black/80 backdrop-blur-md">
         <div className={`mx-auto flex h-14 items-center gap-3 px-4 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>
           <Link href="/" aria-label="KOBA home" className="shrink-0">
-            <Image src="/flame.png" alt="" width={32} height={32} />
+            <Image src="/logo-icon.png" alt="" width={32} height={32} />
           </Link>
           <nav className="flex flex-1 items-center gap-1 overflow-x-auto" aria-label="KOBA">
             {NAV.map((n) => {
