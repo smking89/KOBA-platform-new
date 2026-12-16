@@ -1,15 +1,15 @@
 "use client";
 import { useMemo, useState } from "react";
-import { MODULE_SETS, SERVER_MODULES, composeLayout, moduleRoles, normaliseModules, type ModuleId } from "@kobabot/core/modules";
+import { DEFAULT_SET, MODULE_SETS, SERVER_MODULES, composeLayout, moduleRoles, normaliseModules, type ModuleId } from "@kobabot/core/modules";
 import { Icon, type IconName } from "./Icon";
 
 type Action = (fd: FormData) => void | Promise<void>;
 
 /** Pick a set, add or remove modules, recolour roles and preview, then build or save as a template. */
 export function ModuleWizard({ initial, colors: initialColors, official, build, save }: { initial: string[]; colors: Record<string, string>; official: boolean; build: Action; save: Action }) {
-  const startSet = MODULE_SETS.find((s) => s.modules.length && s.modules.join() === normaliseModules(initial).join())?.id ?? (initial.length ? "custom" : "full");
+  const startSet = MODULE_SETS.find((s) => s.modules.length && s.modules.join() === normaliseModules(initial).join())?.id ?? (initial.length ? "custom" : DEFAULT_SET);
   const [set, setSet] = useState(startSet);
-  const [mods, setMods] = useState<ModuleId[]>(normaliseModules(initial.length ? initial : MODULE_SETS.find((s) => s.id === "full")!.modules));
+  const [mods, setMods] = useState<ModuleId[]>(normaliseModules(initial.length ? initial : MODULE_SETS.find((s) => s.id === DEFAULT_SET)!.modules));
   const [colors, setColors] = useState<Record<string, string>>(initialColors);
   const [step, setStep] = useState(1);
   const sets = MODULE_SETS.filter((s) => !s.officialTemplateId || official);
@@ -57,7 +57,7 @@ export function ModuleWizard({ initial, colors: initialColors, official, build, 
                   <button key={s.id} type="button" onClick={() => pickSet(s.id)} aria-pressed={set === s.id} className={`rounded-xl border p-3 text-left ${set === s.id ? "border-white ring-1 ring-white" : "border-line"}`}>
                     <span className="flex items-center gap-2 font-bold">
                       {s.name}
-                      {s.id === "full" ? <span className="text-[10px] font-bold text-koba-gold uppercase">Default</span> : null}
+                      {s.id === DEFAULT_SET ? <span className="text-[10px] font-bold text-koba-gold uppercase">Default</span> : null}
                       {s.officialTemplateId ? <Icon name="lock" size={14} /> : null}
                     </span>
                     <span className="block text-xs text-muted">{s.description}</span>
