@@ -1,5 +1,5 @@
 import { announceDueEvents, announceDueWipes, endNativeEvent, entityPosition, foundEntity, OILRIG_FREQUENCIES, parseBroadcasters, parseEventLine, prisma, purgeOldEvents, recordNativeEvent, refreshMonuments, serversNeedingMonuments, type NativeEventType } from "@kobabot/core";
-import { onConsoleLine, sendCommand } from "./rcon/manager";
+import { onConsoleLine, sendCommand, sendCommandCollect } from "./rcon/manager";
 
 /**
  * Live events on server maps:
@@ -51,7 +51,7 @@ export function startLiveEvents() {
   const monuments = () =>
     void serversNeedingMonuments()
       .then(async (servers) => {
-        for (const s of servers) await refreshMonuments(s.id, (cmd) => sendCommand(s.id, cmd)).catch((err) => console.warn(`monuments ${s.id}:`, err.message ?? err));
+        for (const s of servers) await refreshMonuments(s.id, (cmd) => sendCommandCollect(s.id, cmd)).catch((err) => console.warn(`monuments ${s.id}:`, err.message ?? err));
       })
       .catch((err) => console.error("monuments:", err));
   setTimeout(monuments, 30_000).unref();

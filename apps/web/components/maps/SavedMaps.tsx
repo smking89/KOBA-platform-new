@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { type SavedMap, savedMaps } from "./draw";
+import { type SavedMap, savedMapHref, savedMaps } from "./draw";
 
 /** Maps saved in this browser. */
 export function SavedMaps() {
@@ -19,12 +19,18 @@ export function SavedMaps() {
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
       {list.map((m) => (
         <li key={`${m.seed}-${m.size}-${m.preset}`} className="card space-y-1 p-2">
-          <Link href={`/maps?seed=${m.seed}&size=${m.size}&style=${m.style}${m.preset !== "default" ? `&preset=${m.preset}` : ""}`} className="block">
+          <Link href={savedMapHref(m)} className="block">
             <img src={m.thumb} alt={`Map ${m.name}`} width={160} height={160} className="block aspect-square w-full rounded-lg" />
             <p className="px-1 pt-1 font-bold tabular-nums">{m.seed}</p>
             <p className="px-1 text-xs text-muted">
               {m.size / 1000}k{m.preset !== "default" ? ` · ${m.preset}` : ""} · {new Date(m.savedAt).toLocaleDateString()}
             </p>
+            {m.serverName ? (
+              <p className="px-1 text-xs text-soft">
+                {m.serverName}
+                {m.monuments?.length ? ` · ${m.monuments.length} monuments` : ""}
+              </p>
+            ) : null}
           </Link>
           <button
             type="button"

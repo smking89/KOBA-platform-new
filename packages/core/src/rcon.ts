@@ -31,6 +31,8 @@ export class WebRcon {
   private ws: WebSocket | null = null;
   private nextId = 1000;
   private pending = new Map<number, { resolve: (m: string) => void; reject: (e: Error) => void; timer: NodeJS.Timeout }>();
+  /** Listeners for console lines that aren't a reply to a command (see sendCollect). */
+  private taps = new Set<(msg: string) => void>();
   private opening: Promise<void> | null = null;
 
   constructor(private readonly opts: WebRconOptions) {}
@@ -80,6 +82,7 @@ export class WebRcon {
       this.pending.delete(msg.Identifier);
       p.resolve(msg.Message);
     } else {
+      for (const tap of this.taps) tap(String(msg.Message ?? ""));
       this.opts.onMessage?.(msg);
     }
   }
@@ -97,6 +100,33 @@ export class WebRcon {
       this.pending.set(id, { resolve, reject, timer });
       this.ws!.send(JSON.stringify({ Identifier: id, Message: command, Name: "KOBAbot" }));
     });
+  }
+
+  /**
+   * Sends a command and returns its reply plus any console lines the server pushes while it answers. Some Rust
+   * Console Edition servers print a command's output to the console log (with a "LOG:" prefix) instead of, or as
+   * well as, the reply. The reply comes first. Waits `settleMs` after the reply for those lines; with no reply,
+   * still returns what the console printed, and only throws when nothing came back at all.
+   */
+  async sendCollect(command: string, settleMs = 1_500): Promise<string> {
+    await this.open();
+    const lines: string[] = [];
+    const tap = (m: string) => {
+      if (m.trim()) lines.push(m);
+    };
+    this.taps.add(tap);
+    try {
+      let reply = "";
+      try {
+        reply = await this.send(command);
+        await new Promise((r) => setTimeout(r, settleMs));
+      } catch (err) {
+        if (!lines.length) throw err;
+      }
+      return [reply, ...lines].filter((x) => x.trim()).join("\n");
+    } finally {
+      this.taps.delete(tap);
+    }
   }
 
   private listening = false;

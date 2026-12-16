@@ -8,6 +8,9 @@ import { Icon } from "../Icon";
 import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
 import { Select } from "@/components/Select";
+import type { SyncedServer } from "@/lib/map-servers";
+
+export type { SyncedServer };
 
 const PX = 512;
 const secureRandom = () => {
@@ -27,10 +30,7 @@ function savedTerrain(): GenValues | null {
   }
 }
 
-/** A connected server the map was opened from: its name, a link back, and the monuments that spawned this wipe. */
-export type SyncedServer = { name: string; href: string; monuments: string[]; seed: number | null; size: number | null };
-
-export function MapStudio({ initial, synced }: { initial: { seed?: string; size?: string; style?: string; preset?: string }; synced?: SyncedServer | null }) {
+export function MapStudio({ initial, synced, servers = [] }: { initial: { seed?: string; size?: string; style?: string; preset?: string }; synced?: SyncedServer | null; servers?: SyncedServer[] }) {
   const [seed, setSeed] = useState(initial.seed && isSeed(initial.seed) ? Number(initial.seed) : 0);
   const [seedText, setSeedText] = useState(initial.seed ?? "");
   const [size, setSize] = useState(WORLD_SIZES.includes(Number(initial.size)) ? Number(initial.size) : 3500);
@@ -118,8 +118,19 @@ export function MapStudio({ initial, synced }: { initial: { seed?: string; size?
     const thumb = document.createElement("canvas");
     thumb.width = thumb.height = 160;
     thumb.getContext("2d")!.drawImage(canvas.current!, 0, 0, 160, 160);
-    savedMaps.save({ seed, size, style, preset, name: `${seed} · ${size / 1000}k`, thumb: thumb.toDataURL("image/webp", 0.8), savedAt: Date.now() });
-    setSavedNote("Saved to Your maps.");
+    // Synced from a connected server: keep the server and its monuments with the save, so Your maps opens it synced.
+    const own = synced && synced.seed === seed && synced.size === size;
+    savedMaps.save({
+      seed,
+      size,
+      style,
+      preset,
+      name: `${seed} · ${size / 1000}k`,
+      thumb: thumb.toDataURL("image/webp", 0.8),
+      savedAt: Date.now(),
+      ...(own ? { server: synced.id, serverName: synced.name, monuments: synced.monuments } : {}),
+    });
+    setSavedNote(own && synced.monuments.length ? `Saved to Your maps with ${synced.monuments.length} monuments from ${synced.name}.` : "Saved to Your maps.");
   };
   const terrain = useTerrain ? savedTerrain() : presetGen(preset);
   const commands = terrain ? genCommands(terrain) : [];
@@ -142,15 +153,19 @@ export function MapStudio({ initial, synced }: { initial: { seed?: string; size?
             <div className="space-y-1">
               <p className="font-semibold text-white">Synced from {synced.name}</p>
               <p className="text-xs text-soft">
-                {synced.monuments.length
-                  ? `Showing the ${synced.monuments.length} monuments that spawned on your server this wipe. The island and the monument spots are KOBA's drawing, not the exact in-game map.`
-                  : "KOBA hasn't read your server's monuments yet. Press Read monuments now on your server page."}
+                {!synced.monuments.length
+                  ? "KOBA hasn't read your server's monuments yet. Press Read monuments now on your server page."
+                  : synced.seed === seed && synced.size === size
+                    ? `Showing the ${synced.monuments.length} monuments that spawned on your server this wipe. The island and the monument spots are KOBA's drawing, not the exact in-game map.`
+                    : `Your server's monuments show on its own seed (${synced.seed ?? "?"}, ${synced.size ?? "?"}). Change the seed or size back to see them.`}
               </p>
               <a href={synced.href} className="inline-flex min-h-10 items-center text-xs font-semibold text-white underline">
                 Back to {synced.name}
               </a>
             </div>
           </div>
+        ) : servers.length ? (
+          <ServerPicker servers={servers} />
         ) : (
           <LiveMapCallout />
         )}
@@ -237,6 +252,45 @@ export function MapStudio({ initial, synced }: { initial: { seed?: string; size?
           <p className="text-xs text-muted">Set the seed and size under Map settings in your host&apos;s panel. Terrain commands go in Custom Boot Commands.</p>
         </section>
       </aside>
+    </div>
+  );
+}
+
+/** Signed in with connected servers: open the map on a server's own seed with the monuments read from it. */
+export function ServerPicker({ servers, onPick }: { servers: SyncedServer[]; onPick?: (s: SyncedServer) => void }) {
+  return (
+    <div className="space-y-2 rounded-xl border border-line bg-[#0d1433] p-3 text-sm">
+      <p className="font-semibold text-white">Sync from your server</p>
+      <p className="text-xs text-soft">Uses your server&apos;s seed, world size and the monuments KOBA read from its console.</p>
+      <ul className="space-y-1">
+        {servers.map((s) => {
+          const ready = s.seed !== null && !!s.size;
+          return (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-soft">
+                <span className="font-semibold text-white">{s.name}</span>
+                {ready ? ` · ${s.seed} · ${s.size! / 1000}k` : ""}
+                {s.monuments.length ? ` · ${s.monuments.length} monuments` : " · monuments not read yet"}
+              </span>
+              {ready ? (
+                onPick ? (
+                  <button type="button" onClick={() => onPick(s)} className="btn-ghost min-h-10">
+                    Use this server
+                  </button>
+                ) : (
+                  <a href={`/maps?seed=${s.seed}&size=${s.size}&server=${s.id}`} className="btn-ghost min-h-10">
+                    Use this server
+                  </a>
+                )
+              ) : (
+                <a href={s.href} className="inline-flex min-h-10 items-center text-xs font-semibold text-white underline">
+                  Read monuments now
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
