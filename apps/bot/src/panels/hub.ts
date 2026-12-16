@@ -11,11 +11,12 @@ import {
 } from "discord.js";
 import { FEATURES, UserError, featureBlock, featureInfo, getFeatureSettings, isFeatureId, prisma, setFeatureOn, setFeatureRoles, wipeViews, type SwitchId } from "@kobabot/core";
 import { iconText, type IconName } from "../icons";
-import { PLAYER_DESTINATIONS, opt, playerHubRow, type Destination } from "./hub-menu";
+import { PLAYER_DESTINATIONS, opt, playerHubRows, type Destination } from "./hub-menu";
+import { menuAction } from "./menu-actions";
+import { buildLfgPanel } from "./lfg";
 import { HUB_FEATURE } from "../feature-gate";
 import { PRIVATE, audit, button, cid, dashboardUrl, embed, isStaff, linkButton, memberRoleIds, replyError } from "../ui";
 import { buildPlayerPanel, handlePlayerButton } from "./player";
-import { handleLfgButton } from "./lfg";
 import { handleTicketButton } from "./tickets";
 import { handlePassButton } from "./pass";
 import { handleBountyButton } from "./rewards";
@@ -74,10 +75,10 @@ export async function playerHubView(guildId: string, roleIds: string[], staff: b
   return {
     embeds: [
       embed()
-        .setTitle(`${iconText("player")}Player hub`)
-        .setDescription(["Pick where to go. Only you see the reply.", "", ...open.map((d) => `${iconText(d.icon)}**${d.label}** ${d.description}`)].join("\n")),
+        .setTitle(`${iconText("player")}Player menu`)
+        .setDescription(["Everything you can do here, in two menus. Only you see the replies.", "", "**Money, games and rewards**", ...open.filter((d) => d.group === "a").map((d) => `${iconText(d.icon)}${d.label}`), "", "**Me, community and support**", ...open.filter((d) => d.group === "b").map((d) => `${iconText(d.icon)}${d.label}`)].join("\n")),
     ],
-    components: [playerHubRow(open)],
+    components: playerHubRows(open),
   };
 }
 
@@ -105,7 +106,15 @@ async function goTo(i: StringSelectMenuInteraction, dest: string) {
     case "network":
       return handlePlayerButton(asButton, ["p", dest]);
     case "lfg":
-      return handleLfgButton(asButton, ["lfg", "browse"]);
+      return void (await i.reply({ ...buildLfgPanel(), ...PRIVATE }));
+    case "pay":
+    case "redeem":
+    case "rank":
+    case "rivals":
+    case "unlink":
+    case "refer":
+    case "invites":
+      return menuAction(i, dest);
     case "ticket":
       return handleTicketButton(asButton, ["tk", "open"]);
     case "pass":
@@ -135,7 +144,7 @@ async function linkTo(i: StringSelectMenuInteraction, title: string, text: strin
 
 // ───────────── Owner hub ─────────────
 
-const OWNER_DESTINATIONS: Destination[] = [
+const OWNER_DESTINATIONS: Omit<Destination, "group">[] = [
   { id: "features", label: "Feature switches", icon: "setup", description: "Turn features on or off and lock them to roles." },
   { id: "setup", label: "Setup wizard", icon: "setup", description: "What's done and what's next." },
   { id: "post", label: "Post panels", icon: "post", description: "Post the player, staff and support panels here." },
@@ -148,7 +157,7 @@ export function ownerHubView() {
   return {
     embeds: [
       embed()
-        .setTitle(`${iconText("setup")}Owner hub`)
+        .setTitle(`${iconText("setup")}Owner panel`)
         .setDescription("Everything you manage, in one menu. Only people with Manage Server can use it.\n\nFeature switches and roles work right here in Discord; the rest opens the matching dashboard page."),
     ],
     components: [
@@ -174,7 +183,7 @@ async function ownerGo(i: StringSelectMenuInteraction, dest: string) {
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           button(cid("hub", "post", "player"), "Player panel", "player", ButtonStyle.Danger),
           button(cid("hub", "post", "staff"), "Staff panel", "staff"),
-          button(cid("hub", "post", "owner"), "Owner hub", "setup"),
+          button(cid("hub", "post", "owner"), "Owner panel", "setup"),
           button(cid("hub", "post", "verify"), "Verify (captcha)", "check"),
         ),
       ],

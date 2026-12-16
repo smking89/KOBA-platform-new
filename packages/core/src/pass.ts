@@ -129,7 +129,7 @@ export async function claimPass(guildId: string, discordId: string, isVip: boole
     const tier = passTierFor(p?.xp ?? 0, s.xpPerTier, s.tiers);
     const fromFree = p?.claimedFree ?? 0;
     const fromVip = isVip ? (p?.claimedVip ?? 0) : tier;
-    if (!p || (tier <= fromFree && tier <= fromVip)) throw new UserError("nothing", "No unlocked tiers are waiting. Earn XP from kills, /me daily and games.");
+    if (!p || (tier <= fromFree && tier <= fromVip)) throw new UserError("nothing", "No unlocked tiers are waiting. Earn XP from kills, daily claims and games.");
     // Move the claimed marks first, guarded on the old values, so two clicks can't both pay.
     const moved = await tx.passProgress.updateMany({
       where: { id: p.id, claimedFree: fromFree, ...(isVip ? { claimedVip: fromVip } : {}) },

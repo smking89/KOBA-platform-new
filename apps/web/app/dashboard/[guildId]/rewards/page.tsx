@@ -62,7 +62,7 @@ export default async function Rewards({ params, searchParams }: { params: Promis
 
       <section className="card mt-4 space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Redeem codes</h2>
-        <p className="text-sm text-muted">Players type /me redeem CODE. Staff can also make codes with /server voucher.</p>
+        <p className="text-sm text-muted">Players open /menu → Redeem a code. Staff can also make codes with /server voucher.</p>
         <form action={createVoucherAction.bind(null, guildId)} className="grid gap-4 sm:grid-cols-3">
           <Field label="Code" hint="Empty = random.">
             <input name="code" maxLength={24} className="field uppercase" />
@@ -111,7 +111,7 @@ export default async function Rewards({ params, searchParams }: { params: Promis
       <form action={saveBountyAction.bind(null, guildId)} className="card mt-4 space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Bounties and rivals</h2>
         <p className="text-sm text-muted">
-          Players put currency on a gamertag with /bounty place or the bounty board (/post bounties). The money is held, then paid to whoever kills the target with a linked gamertag, or refunded when it expires. Rivals (/rival) race each other to 3, 5 or 10 kills. Both need the killfeed on.
+          Players put currency on a gamertag from /menu → Bounties or the bounty board (/server post → Bounty board). The money is held, then paid to whoever kills the target with a linked gamertag, or refunded when it expires. Rivals (/menu → Rivals) race each other to 3, 5 or 10 kills. Both need the killfeed on.
         </p>
         <Toggle name="enabled" label="Bounties are on" defaultChecked={bounty.enabled} />
         <div className="grid gap-4 sm:grid-cols-3">

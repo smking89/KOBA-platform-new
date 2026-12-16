@@ -26,12 +26,9 @@ export function buildBio(): string {
   const m = mention;
   const lines: [number, string][] = [
     [0, "KOBAbot · Rust Console shops, games & events"],
-    [1, `🎮 Play: ${m("play")} • ${m("me pass")}`],
-    [1, `🛒 Shop: ${m("shop open")} • ${m("me balance")}`],
-    [3, `🎒 Bag: ${m("me bag")} • Daily: ${m("me daily")}`],
-    [2, `👥 Team: ${m("team")} • ${m("lfg browse")}`],
-    [0, `❓ All commands: ${m("commands")}`],
-    [2, `⚙️ Staff: ${m("staff panel")} • Admin: ${m("server setup")}`],
+    [0, `📋 Everything: ${m("menu")}`],
+    [1, `🛒 ${m("shop")} • 🎮 ${m("play")} • 🔗 ${m("link")}`],
+    [2, `⚙️ Staff: ${m("staff panel")} • Owners: ${m("server panel")}`],
     [0, "🌐 https://koba.games"],
   ];
   // Keep the most important lines first, adding the rest in priority order while they fit.

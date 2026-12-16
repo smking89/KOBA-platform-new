@@ -27,7 +27,7 @@ export async function passView(i: Repliable, notice?: string) {
   const cur = st.currency;
   const reward = (r: { amount: number; roleId: string | null; track: string }) =>
     [r.amount && cur ? `${cur.emoji} ${formatAmount(r.amount)}` : null, r.roleId ? `<@&${r.roleId}>` : null].filter(Boolean).join(" + ") + (r.track === "vip" ? " (VIP)" : "");
-  const earn = [s.xpKill && `${s.xpKill} per kill`, s.xpPveKill && `${s.xpPveKill} per PvE kill`, s.xpDaily && `${s.xpDaily} per /me daily`, s.xpGame && `${s.xpGame} per game`].filter(Boolean).join(" · ");
+  const earn = [s.xpKill && `${s.xpKill} per kill`, s.xpPveKill && `${s.xpPveKill} per PvE kill`, s.xpDaily && `${s.xpDaily} per daily claim`, s.xpGame && `${s.xpGame} per game`].filter(Boolean).join(" · ");
   const lines = [
     notice ? `**${notice}**\n` : "",
     `**Tier ${st.tier} / ${s.tiers}**${vip ? " · VIP" : ""}`,
@@ -73,7 +73,7 @@ export async function badgesView(i: Repliable) {
     if (badges.length) top = badges[badges.length - 1]!.art;
     out.unshift(`Level ${lv.level} · ${link.gamertag}`);
   }
-  const desc = out.length ? out.map((l) => `• ${l}`).join("\n") : "No badges yet. Link your gamertag with `/me link`, then earn them from kills, streaks, levels and the battle pass.";
+  const desc = out.length ? out.map((l) => `• ${l}`).join("\n") : "No badges yet. Link your gamertag with /link, then earn them from kills, streaks, levels and the battle pass.";
   return {
     embeds: [embed().setTitle(`${i.user.username}'s badges`).setDescription(desc).setThumbnail("attachment://badge.png")],
     files: [new AttachmentBuilder(await renderBadge(top), { name: "badge.png" })],

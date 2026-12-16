@@ -12,7 +12,7 @@ export async function playerNetworkView(guildId: string, userId: string, notice?
   const lines = bals.map(
     (b) =>
       `**${b.network.name}** · ${b.currency.emoji} **${formatAmount(b.balance)} ${b.currency.name}**\n` +
-      (b.local ? `1 ${b.currency.name} = ${formatAmount(b.rate)} ${b.local.emoji} ${b.local.name} here. Spend it in any partner server's shops and games, or send it with /pay.` : ""),
+      (b.local ? `1 ${b.currency.name} = ${formatAmount(b.rate)} ${b.local.emoji} ${b.local.name} here. Spend it in any partner server's shops and games, or send it with /menu → Pay a player.` : ""),
   );
   return {
     embeds: [embed().setTitle("Partner network").setDescription([notice ? `**${notice}**\n` : "", ...lines].join("\n\n").trim())],

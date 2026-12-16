@@ -10,18 +10,8 @@ import { errorEmbed, isStaff, memberRoleIds, PRIVATE } from "./ui";
 
 const COMMAND_FEATURE: Record<string, SwitchId> = {
   play: "games",
-  pay: "pay",
-  top: "leaderboards",
-  team: "teams",
-  lfg: "lfg",
-  ticket: "tickets",
-  roles: "roles",
-  refer: "referrals",
-  bounty: "bounties",
-  rival: "rivals",
+  shop: "shop",
 };
-
-const ME_FEATURE: Record<string, SwitchId> = { daily: "daily", pass: "pass", badges: "pass", network: "network", orp: "orp" };
 
 /** customId prefix (kb:<prefix>:...) → feature. */
 const COMPONENT_FEATURE: Record<string, SwitchId> = {
@@ -69,11 +59,12 @@ export const HUB_FEATURE: Record<string, SwitchId> = {
   team: "teams",
   network: "network",
   orp: "orp",
+  pay: "pay",
+  rivals: "rivals",
+  refer: "referrals",
 };
 
 function commandFeature(i: ChatInputCommandInteraction): SwitchId | null {
-  if (i.commandName === "me") return ME_FEATURE[i.options.getSubcommand(false) ?? ""] ?? null;
-  if (i.commandName === "shop") return i.options.getSubcommand(false) === "market" ? "market" : "shop";
   return COMMAND_FEATURE[i.commandName] ?? null;
 }
 
@@ -85,6 +76,8 @@ export function interactionFeature(i: Interaction): SwitchId | null {
   if (parts[0] === "tk") return parts[1] === "open" ? "tickets" : null;
   if (parts[0] === "p") return PLAYER_BUTTON_FEATURE[parts[1] ?? ""] ?? null;
   if (parts[0] === "hub" && parts[1] === "go" && i.isStringSelectMenu()) return HUB_FEATURE[i.values[0] ?? ""] ?? null;
+  // /menu forms: pay, rivals and referrals.
+  if (parts[0] === "mn") return parts[1]?.startsWith("pay") ? "pay" : parts[1]?.startsWith("rv") ? "rivals" : parts[1]?.startsWith("ref") ? "referrals" : null;
   return COMPONENT_FEATURE[parts[0] ?? ""] ?? null;
 }
 

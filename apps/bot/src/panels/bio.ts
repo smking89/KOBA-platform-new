@@ -8,7 +8,7 @@ import { PRIVATE } from "../ui";
  * and as a .txt file. No rendered preview: copying a rendered mention loses its id.
  */
 export async function bioCommand(i: ChatInputCommandInteraction) {
-  if (!commandId("commands")) {
+  if (!commandId("menu")) {
     const fetched = await i.client.application.commands.fetch();
     setCommandIds([...fetched.values()].map((c) => ({ id: c.id, name: c.name })));
   }

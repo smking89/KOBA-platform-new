@@ -58,7 +58,7 @@ export async function referCommand(i: ChatInputCommandInteraction) {
   if (sub === "code") {
     const code = await myReferralCode(guildId, i.user.id);
     const reward = s.currencyId && s.ownerReward ? ` You get ${await money(s.currencyId, s.ownerReward)} each time a new member uses it.` : "";
-    return void (await i.reply({ embeds: [embed().setTitle("Your referral code").setDescription(`**${code.code}**\nNew members type \`/refer redeem ${code.code}\`.${reward}\nUsed ${code.uses} time${code.uses === 1 ? "" : "s"}.`)], ...PRIVATE }));
+    return void (await i.reply({ embeds: [embed().setTitle("Your referral code").setDescription(`**${code.code}**\nNew members open /menu → Referrals → Use a friend's code.${reward}\nUsed ${code.uses} time${code.uses === 1 ? "" : "s"}.`)], ...PRIVATE }));
   }
   if (sub === "redeem") {
     const member = await i.guild!.members.fetch(i.user.id);
@@ -97,7 +97,7 @@ export async function voucherCommand(i: ChatInputCommandInteraction) {
     days: i.options.getInteger("days"),
   });
   await audit(i.guildId!, i.user.id, "voucher.create", v.code);
-  await i.reply({ embeds: [embed().setTitle("Redeem code made").setDescription(`**${v.code}** · ${v.maxUses} use${v.maxUses === 1 ? "" : "s"}${v.expiresAt ? ` · ends <t:${Math.floor(v.expiresAt.getTime() / 1000)}:R>` : ""}\nPlayers type \`/me redeem ${v.code}\`.`)], ...PRIVATE });
+  await i.reply({ embeds: [embed().setTitle("Redeem code made").setDescription(`**${v.code}** · ${v.maxUses} use${v.maxUses === 1 ? "" : "s"}${v.expiresAt ? ` · ends <t:${Math.floor(v.expiresAt.getTime() / 1000)}:R>` : ""}\nPlayers open /menu → Redeem a code.`)], ...PRIVATE });
 }
 
 // ── Bounties ──
@@ -172,7 +172,7 @@ export async function rivalCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   if (i.options.getSubcommand() === "status") {
     const list = await myRivals(guildId, i.user.id);
-    return void (await i.reply({ embeds: [embed().setTitle("Your rivalries").setDescription(list.length ? list.map(rivalLine).join("\n") : "No rivalry right now. Challenge someone with `/rival challenge`.")], ...PRIVATE }));
+    return void (await i.reply({ embeds: [embed().setTitle("Your rivalries").setDescription(list.length ? list.map(rivalLine).join("\n") : "No rivalry right now. Challenge someone from /menu → Rivals.")], ...PRIVATE }));
   }
   const opponent = i.options.getUser("player", true);
   if (opponent.bot) throw new UserError("bot", "Pick a player.");

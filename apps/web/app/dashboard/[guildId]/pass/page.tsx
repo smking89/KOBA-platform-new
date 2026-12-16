@@ -42,7 +42,7 @@ export default async function Pass({ params, searchParams }: { params: Promise<{
 
       <form action={savePassAction.bind(null, guildId)} className="card space-y-3">
         <h2 className="font-display text-lg font-bold title-shadow">Pass rules</h2>
-        <p className="text-sm text-muted">Players open it with /me pass or the Battle pass button on the player panel.</p>
+        <p className="text-sm text-muted">Players open it from /menu or the Battle pass button on the player panel.</p>
         <Toggle name="enabled" label="Battle pass is on" defaultChecked={s.enabled} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Season name">

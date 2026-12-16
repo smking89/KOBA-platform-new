@@ -15,7 +15,7 @@ export default async function Lfg({ params, searchParams }: { params: Promise<{ 
   const [settings, posts, roles, channels] = await Promise.all([getLfgSettings(guildId), openLfgPosts(guildId, 50), getGuildRoles(guildId), getTextChannels(guildId)]);
   return (
     <>
-      <PageHeader title="Looking for group" subtitle="Players post what they're doing and others join with a button. Post the panel with /post lfg, or players use /lfg." />
+      <PageHeader title="Looking for group" subtitle="Players post what they're doing and others join with a button. Post the panel with /server post → Looking for group, or players use /menu." />
       <Notice saved={q.saved} error={q.error} map={{}} />
       <form action={saveLfgAction.bind(null, guildId)} className="card space-y-3">
         <Toggle name="enabled" label="Looking for group is on" defaultChecked={settings.enabled} />

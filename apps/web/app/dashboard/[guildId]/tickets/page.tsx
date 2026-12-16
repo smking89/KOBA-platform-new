@@ -23,7 +23,7 @@ export default async function Tickets({ params, searchParams }: { params: Promis
   const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) + " UTC";
   return (
     <>
-      <PageHeader title="Support tickets" subtitle="Players open a private channel with staff. Post the panel with /post tickets, or players use /ticket open." />
+      <PageHeader title="Support tickets" subtitle="Players open a private channel with staff. Post the panel with /server post → Support tickets, or players use /menu → Support." />
       <Notice saved={q.saved} error={q.error} map={{}} />
       <form action={saveTicketsAction.bind(null, guildId)} className="space-y-4">
         <section className="card space-y-3">
