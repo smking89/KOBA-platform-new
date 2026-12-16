@@ -50,4 +50,22 @@ describe("kit builder", () => {
     ]);
     expect(info.unknown).toEqual(["made.up"]);
   });
+
+  it("only lets wearable items into Wear", () => {
+    const base = { name: "Gear", items: [] as Kit["items"] };
+    expect(checkKit({ ...base, items: [{ shortname: "largebackpack", amount: 1, condition: 1, container: "Wear", slot: 0 }] }, (s) => !!getItem(s))).toBeNull();
+    expect(checkKit({ ...base, items: [{ shortname: "rifle.ak", amount: 1, condition: 1, container: "Wear", slot: 0 }] }, (s) => !!getItem(s))).toMatch(/can't be worn/);
+    // A server that lists a gun under Wear gets it put in Main instead.
+    const info = parseKitInfo("rifle.ak 1 Wear\nhoodie 1 Wear", (s) => !!getItem(s));
+    expect(info.items.map((i) => i.container)).toEqual(["Main", "Wear"]);
+  });
+
+  it("accepts shortnames with one space, quoted", () => {
+    const kit: Kit = { name: "Burn", items: [{ shortname: "military flamethrower", amount: 1, condition: 1, container: "Belt", slot: 0 }] };
+    expect(checkKit(kit, (s) => !!getItem(s))).toBeNull();
+    const cmds = kitCommands(kit);
+    expect(cmds[1]).toBe('kit add "Burn" "military flamethrower" "1" "1" "Belt"');
+    expect(isKitCommand(cmds[1])).toBe(true);
+    expect(isKitCommand('kit add "Burn" military flamethrower "1"')).toBe(false);
+  });
 });
