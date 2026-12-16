@@ -4,6 +4,7 @@ import { applyChange } from "./economy";
 import { UserError } from "./errors";
 import { giveItemCommand, giveKitCommand } from "./delivery";
 import {
+  OLD_EMOTE_IDS,
   chatMatches,
   emoteLabel,
   flatDistance,
@@ -37,8 +38,8 @@ export interface EmoteDeps {
 
 export type EmoteResult =
   | { kind: "none" }
-  | { kind: "home-set" | "home" | "teleport" | "bind" | "ride" | "ride-confirm"; target: string }
-  | { kind: "refused"; reason: "blacklist" | "cooldown" | "monument" | "role" | "money" | "moved" | "position" | "team" };
+  | { kind: "home-set" | "home" | "teleport" | "bind" | "ride" | "ride-confirm" | "primed"; target: string }
+  | { kind: "refused"; reason: "blacklist" | "cooldown" | "monument" | "role" | "money" | "moved" | "position" | "team" | "failed" };
 
 // ─── Monuments ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -87,7 +88,7 @@ export async function startCooldown(serverId: string, key: string, gamertag: str
 }
 
 export async function listCooldowns(serverId: string, now = new Date()): Promise<PlayerCooldown[]> {
-  return prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now }, NOT: { system: { startsWith: "confirm:" } } }, orderBy: { until: "asc" }, take: 500 });
+  return prisma.playerCooldown.findMany({ where: { serverId, until: { gt: now }, NOT: [{ system: { startsWith: "confirm:" } }, { system: { startsWith: "primer:" } }] }, orderBy: { until: "asc" }, take: 500 });
 }
 
 /** Clears one cooldown, every cooldown of a system ("home", "tp:<id>", "bind:<id>"), or everything (no system). */
@@ -114,9 +115,11 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
   const point = points.find((p) => chatMatches(p.chat, chat.channel));
   const bindsHere = binds.filter((b) => chatMatches(b.chat, chat.channel));
   const ridesHere = rides.filter((r) => chatMatches(r.chat, chat.channel));
-  if (!home && !point && !bindsHere.length && !ridesHere.length) return { kind: "none" };
-
   const key = chat.player.toLowerCase();
+  // A primer (e.g. "Out of ammo") opens a combo window for this player only.
+  const primed = await openPrimer(serverId, chat, key, now);
+  if (!home && !point && !bindsHere.length && !ridesHere.length) return primed ? { kind: "primed", target: emoteLabel(chat.emote) } : { kind: "none" };
+
   const say = (k: string, values: Record<string, string> = {}) => notify(server.guildId, `travel.${k}`, { PlayerName: chat.player, ...values }, { serverIds: [serverId] });
   if (settings?.blacklist.includes(key)) return { kind: "refused", reason: "blacklist" };
 
@@ -135,15 +138,50 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
     }
     return runRide(ctx, ride);
   }
+  // A combo bind wins when this player's primer window is open; else only direct binds count.
+  const open = await openPrimers(serverId, key, now);
+  const combos = bindsHere.filter((b) => b.primer && open.has(b.primer));
+  const pool = combos.length ? combos : bindsHere.filter((b) => !b.primer);
+  if (!pool.length) return primed ? { kind: "primed", target: emoteLabel(chat.emote) } : { kind: "none" };
   // VIP version first: the bind with a role the player has, else the one without a role.
   let bind: EmoteBind | undefined;
-  for (const b of bindsHere.filter((x) => x.roleId)) if (await hasRole(b.roleId)) bind = b;
-  bind ??= bindsHere.find((b) => !b.roleId);
+  for (const b of pool.filter((x) => x.roleId)) if (await hasRole(b.roleId)) bind = b;
+  bind ??= pool.find((b) => !b.roleId);
+  if (bind?.primer) await prisma.playerCooldown.deleteMany({ where: { serverId, key, system: `primer:${bind.primer}` } });
   if (!bind) {
     await say("noRole", { Place: bindsHere[0]!.name });
     return { kind: "refused", reason: "role" };
   }
   return runBind(ctx, bind);
+}
+
+/** Starts (or restarts) the combo window when this emote is a primer for any enabled bind. */
+async function openPrimer(serverId: string, chat: QuickChat, key: string, now: Date): Promise<boolean> {
+  const combos = await prisma.emoteBind.findMany({ where: { serverId, enabled: true, primer: chat.emote }, select: { comboSec: true } });
+  if (!combos.length) return false;
+  const sec = Math.max(...combos.map((c) => c.comboSec));
+  const system = `primer:${chat.emote}`;
+  const until = new Date(now.getTime() + sec * 1000);
+  await prisma.playerCooldown.upsert({
+    where: { serverId_key_system: { serverId, key, system } },
+    create: { serverId, key, gamertag: chat.player, system, until },
+    update: { gamertag: chat.player, until },
+  });
+  return true;
+}
+
+async function openPrimers(serverId: string, key: string, now: Date): Promise<Set<string>> {
+  const rows = await prisma.playerCooldown.findMany({ where: { serverId, key, system: { startsWith: "primer:" }, until: { gt: now } }, select: { system: true } });
+  return new Set(rows.map((r) => r.system.slice("primer:".length)));
+}
+
+/** What the console said back to a give. RCE often answers nothing, so that is "unconfirmed", never "accepted". */
+export function deliveryStatus(reply: unknown): { status: "accepted" | "failed" | "unconfirmed"; detail: string | null } {
+  const text = typeof reply === "string" ? reply.trim() : "";
+  if (!text) return { status: "unconfirmed", detail: null };
+  if (/\b(not found|no such|unknown|invalid|error|failed|couldn'?t|cannot)\b/i.test(text)) return { status: "failed", detail: text.slice(0, 200) };
+  if (/\b(gave|given|giving|received|kit)\b/i.test(text)) return { status: "accepted", detail: text.slice(0, 200) };
+  return { status: "unconfirmed", detail: text.slice(0, 200) };
 }
 
 interface Ctx {
@@ -302,7 +340,23 @@ async function runBind(ctx: Ctx, b: EmoteBind): Promise<EmoteResult> {
   if (needsPosition(b) && !pos) return { kind: "refused", reason: "position" };
   if (pos && (await blockedAt(ctx, pos, b.blockIn))) return { kind: "refused", reason: "monument" };
   await startCooldown(ctx.serverId, ctx.key, ctx.chat.player, system, b.cooldownMin, ctx.now);
-  for (const cmd of bindCommands(b, ctx.chat.player, pos)) await ctx.deps.send(cmd);
+  const log = await prisma.bindDelivery.create({ data: { serverId: ctx.serverId, bindId: b.id, gamertag: ctx.chat.player, status: "requested" } });
+  let result: ReturnType<typeof deliveryStatus> = { status: "unconfirmed", detail: null };
+  try {
+    for (const cmd of bindCommands(b, ctx.chat.player, pos)) {
+      const r = deliveryStatus(await ctx.deps.send(cmd));
+      if (r.status === "failed" || result.status === "unconfirmed") result = r;
+      if (r.status === "failed") break;
+    }
+  } catch (e) {
+    result = { status: "failed", detail: String((e as Error)?.message ?? e).slice(0, 200) };
+  }
+  await prisma.bindDelivery.update({ where: { id: log.id }, data: result });
+  if (result.status === "failed") {
+    // Don't make the player wait out a cooldown for a kit they never got.
+    await prisma.playerCooldown.deleteMany({ where: { serverId: ctx.serverId, key: ctx.key, system } });
+    return { kind: "refused", reason: "failed" };
+  }
   await ctx.say("bind", { Bind: b.name });
   return { kind: "bind", target: b.name };
 }
@@ -367,7 +421,7 @@ function emoteAndChat(emote: unknown, chat: unknown) {
 }
 
 /** Two features can't share an emote in overlapping chats; two binds may, when exactly one has a role (VIP version). */
-async function checkEmoteFree(serverId: string, emote: string, chat: string, self: { kind: "home" | "tp" | "bind" | "ride"; id?: string; roleId?: string | null }) {
+async function checkEmoteFree(serverId: string, emote: string, chat: string, self: { kind: "home" | "tp" | "bind" | "ride"; id?: string; roleId?: string | null; primer?: string | null }) {
   const overlaps = (other: string) => other === "any" || chat === "any" || other === chat;
   const [s, points, binds, rides] = await Promise.all([
     prisma.travelSettings.findUnique({ where: { serverId } }),
@@ -391,7 +445,10 @@ async function checkEmoteFree(serverId: string, emote: string, chat: string, sel
   if (self.kind !== "home" && s?.homeEnabled && s.homeEmote === emote && overlaps(s.homeChat)) throw new UserError("emote_taken", `"${name}" is the home emote. Pick another one.`);
   const p = points.find((x) => !(self.kind === "tp" && x.id === self.id) && overlaps(x.chat));
   if (p) throw new UserError("emote_taken", `"${name}" already goes to ${p.name}. Pick another emote or chat.`);
-  const others = binds.filter((x) => !(self.kind === "bind" && x.id === self.id) && overlaps(x.chat));
+  // Combo binds only fire after their primer, so they don't clash with direct binds or other primers.
+  const directOthers = binds.filter((x) => !x.primer && !(self.kind === "bind" && x.id === self.id) && overlaps(x.chat));
+  if (directOthers.length && self.kind !== "bind") throw new UserError("emote_taken", `"${name}" is used by the bind ${directOthers[0]!.name}.`);
+  const others = binds.filter((x) => (x.primer ?? null) === (self.primer ?? null) && !(self.kind === "bind" && x.id === self.id) && overlaps(x.chat));
   if (others.length && self.kind !== "bind") throw new UserError("emote_taken", `"${name}" is used by the bind ${others[0]!.name}.`);
   if (self.kind === "bind") {
     const sameRole = others.find((x) => (x.roleId ?? null) === (self.roleId ?? null));
@@ -466,7 +523,10 @@ export async function saveEmoteBind(serverId: string, input: Record<string, unkn
   if (!name) throw new UserError("bad_name", "Give the bind a name.");
   const { emote, chat } = emoteAndChat(input.emote, input.chat);
   const roleId = roleOrNull(input.roleId);
-  await checkEmoteFree(serverId, emote, chat, { kind: "bind", id, roleId });
+  const primer = typeof input.primer === "string" && input.primer && input.primer !== "none" ? input.primer : null;
+  if (primer && !isEmote(primer)) throw new UserError("bad_primer", "Pick a Quick Chat from the list for the combo.");
+  if (primer === emote) throw new UserError("bad_primer", "The combo needs two different Quick Chats.");
+  await checkEmoteFree(serverId, emote, chat, { kind: "bind", id, roleId, primer });
   const action = ACTIONS.find((a) => a === input.action);
   if (!action) throw new UserError("bad_action", "Pick what the bind does.");
   const items = bindItems(input.items).slice(0, 30).map((i) => ({ shortname: i.shortname, quantity: Math.min(100_000, i.quantity) }));
@@ -499,6 +559,8 @@ export async function saveEmoteBind(serverId: string, input: Record<string, unkn
     cooldownMin: int(input.cooldownMin, 0, 47520, 60),
     blockIn: labels(input.blockIn),
     message: text(input.message, 200) || null,
+    primer,
+    comboSec: int(input.comboSec, 3, 60, 15),
   };
   if (id) {
     const found = await prisma.emoteBind.findFirst({ where: { id, serverId } });
@@ -539,4 +601,22 @@ export async function saveRide(serverId: string, input: Record<string, unknown>,
   }
   if ((await prisma.rideVehicle.count({ where: { serverId } })) >= MAX_RIDES) throw new UserError("too_many", `Up to ${MAX_RIDES} rides per server.`);
   return prisma.rideVehicle.create({ data: { serverId, ...data } });
+}
+
+/**
+ * Moves saved settings off the quick-chat ids KOBA guessed before koba's kit strings file (OLD_EMOTE_IDS) onto
+ * the real ones. Safe to run on every start. Returns how many rows changed.
+ */
+export async function migrateEmoteIds(): Promise<number> {
+  let n = 0;
+  for (const [from, to] of Object.entries(OLD_EMOTE_IDS)) {
+    n += (await prisma.travelSettings.updateMany({ where: { homeEmote: from }, data: { homeEmote: to } })).count;
+    n += (await prisma.teleportPoint.updateMany({ where: { emote: from }, data: { emote: to } })).count;
+    n += (await prisma.emoteBind.updateMany({ where: { emote: from }, data: { emote: to } })).count;
+    n += (await prisma.emoteBind.updateMany({ where: { primer: from }, data: { primer: to } })).count;
+    n += (await prisma.rideVehicle.updateMany({ where: { emote: from }, data: { emote: to } })).count;
+    n += (await prisma.gameEvent.updateMany({ where: { joinEmote: from }, data: { joinEmote: to } })).count;
+    n += (await prisma.skipNight.updateMany({ where: { emote: from }, data: { emote: to } })).count;
+  }
+  return n;
 }

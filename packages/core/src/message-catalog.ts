@@ -63,6 +63,7 @@ export const MESSAGE_FEATURES = [
   { id: "levels", label: "Levels and battle pass", icon: "rank" },
   { id: "bounties", label: "Bounties", icon: "target" },
   { id: "travel", label: "Teleports and binds", icon: "map" },
+  { id: "automation", label: "Automation", icon: "clock" },
 ] as const;
 export type FeatureId = (typeof MESSAGE_FEATURES)[number]["id"];
 
@@ -251,6 +252,20 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
   ev("match.mysteryBox", "events", "Mystery Box", "KOBA spins the box and a player gets a random kit.", [PLAYER, SERVER, P("Kit", "Raid kit"), P("Kits", "Starter, PvP, Raid kit")],
     "Mystery Box: <#F5B700>{PlayerName}</#F5B700> got the <#22C55E>{Kit}</#22C55E> kit!",
     embed("Mystery Box", "**{PlayerName}** got the **{Kit}** kit on **{ServerName}**", PURPLE, [field("In the box", "{Kits}", false)]), { ingameOn: true, discordOn: true }),
+
+  // Automation
+  ev("automation.skipVote", "automation", "Skip Night: vote counted", "A player voted to skip the night.", [PLAYER, P("Votes", "3"), P("Needed", "5"), P("Emote", "Yes")],
+    "{PlayerName} wants to skip the night ({Votes}/{Needed}). Send \"{Emote}\" to vote.",
+    embed("Skip Night", "**{PlayerName}** voted ({Votes}/{Needed})", BLUE), { ingameOn: true }),
+  ev("automation.skipped", "automation", "Skip Night: passed", "Enough players voted and the night was skipped.", [SERVER, P("Votes", "5")],
+    "<#F5B700>Good morning!</#F5B700> {Votes} players voted to skip the night.",
+    embed("Night skipped", "{Votes} players voted to skip the night on **{ServerName}**", GOLD), { ingameOn: true }),
+  ev("automation.skipCooldown", "automation", "Skip Night: too soon", "Someone voted while Skip Night is on cooldown.", [PLAYER, P("TimeLeft", "12m")],
+    "{PlayerName}, the night was skipped recently. Try again in {TimeLeft}.",
+    embed("Skip Night", "On cooldown for {TimeLeft}", "#6B7280"), { ingameOn: true }),
+  ev("automation.drop", "automation", "Random drop", "An automation gave a kit to random online players.", [PLAYER, SERVER, P("Kit", "Starter")],
+    "Random drop: <#F5B700>{PlayerName}</#F5B700> got the <#22C55E>{Kit}</#22C55E> kit!",
+    embed("Random drop", "**{PlayerName}** got the **{Kit}** kit on **{ServerName}**", GREEN), { ingameOn: true, discordOn: true }),
 
   // Wipes
   ev("wipe.detected", "wipes", "New wipe", "KOBA sees the server's save change, reads the seed, size and the monuments that spawned, then posts the map.",

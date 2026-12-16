@@ -22,7 +22,7 @@ run("rides and portals", async () => {
     sleep: async () => undefined,
     now: () => clock,
   };
-  const HELI = "d11_quick_chat_i_need_phrase_format lowgradefuel";
+  const HELI = "d11_quick_chat_i_need_phrase_format low_grade_fuel";
   const emote = (e: string, player = "Bob") => t.handleEmote(S, { channel: "LOCAL", player, emote: e }, deps);
   const online = (...names: string[]) =>
     prisma.playerPresence.createMany({ data: names.map((n) => ({ serverId: S, key: n.toLowerCase(), gamertag: n, online: true, firstSeen: clock, lastSeen: clock })) });

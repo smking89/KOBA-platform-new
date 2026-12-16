@@ -9,6 +9,8 @@
  * still need a check against a live Rust Console Edition server before launch.
  */
 
+import { CONSOLE_ITEMS, getItem } from "./items";
+
 // ---------- reading console lines ----------
 
 export interface KillLine {
@@ -24,6 +26,12 @@ export interface KillLine {
   /** What each side is. Only "player" sides get stats, XP, money and bounties. */
   killerKind?: KillerKind;
   victimKind?: KillerKind;
+  /** The weapon exactly as the console wrote it ("rifle.ak", "ak47u.entity"), kept for analytics. */
+  weaponRaw?: string | null;
+  /** True when the weapon was found in the item catalogue; false = shown tidied but not recognised. */
+  weaponKnown?: boolean;
+  /** The console line it came from. */
+  raw?: string;
 }
 
 export type KillerKind = "player" | "npc" | "entity" | "natural";
@@ -39,7 +47,8 @@ export function parsePosition(line: string): { x: number; z: number } | null {
 
 export const NPC_PATTERN = /\b(scientist|scarecrow|murderer|tunnel dweller|bear|polar bear|wolf|boar|stag|chicken|shark|crocodile|tiger|panther|snake|helicopter|patrol|bradley|tank|npc|bot)\b/i;
 
-const ID_SUFFIX = /^(.+?)\s*\[\d{6,20}\]$/;
+/** "Bob [76561198…]", "Bob[1234]", "Bob [2535…xuid]": the id in brackets after a name. */
+const ID_SUFFIX = /^(.+?)\s*\[[^\][]{1,40}\]$/;
 
 /**
  * RCE's console names whatever isn't a player by its game id: scientists as a bare number
@@ -98,28 +107,84 @@ export function cleanName(raw: string): string {
   return (ID_SUFFIX.exec(s)?.[1] ?? s).trim();
 }
 
-/** "rifle.ak" or "AssaultRifle" → "Assault Rifle". */
+/** World-model and prefab names RCE may print instead of the item shortname. */
+const WEAPON_ALIASES: Record<string, string> = {
+  ak47u: "rifle.ak", ak: "rifle.ak", assaultrifle: "rifle.ak", lr300: "rifle.lr300", m39: "rifle.m39", l96: "rifle.l96",
+  bolt_rifle: "rifle.bolt", boltrifle: "rifle.bolt", semi_auto_rifle: "rifle.semiauto", semiautorifle: "rifle.semiauto", sar: "rifle.semiauto",
+  thompson: "smg.thompson", mp5: "smg.mp5", mp5a4: "smg.mp5", smg: "smg.2", customsmg: "smg.2", m249: "lmg.m249",
+  python: "pistol.python", revolver: "pistol.revolver", m92: "pistol.m92", semi_auto_pistol: "pistol.semiauto", semiautopistol: "pistol.semiauto",
+  nailgun: "pistol.nailgun", eoka: "pistol.eoka", spas12: "shotgun.spas12", double_barrel: "shotgun.double", doublebarrel: "shotgun.double",
+  waterpipe: "shotgun.waterpipe", pump_shotgun: "shotgun.pump", pumpshotgun: "shotgun.pump", bow_hunting: "bow.hunting", huntingbow: "bow.hunting",
+  compound_bow: "bow.compound", compoundbow: "bow.compound", crossbow: "crossbow", rocket_launcher: "rocket.launcher", rocketlauncher: "rocket.launcher",
+  f1: "grenade.f1", "grenade.f1": "grenade.f1", beancan: "grenade.beancan", "grenade.beancan": "grenade.beancan", c4: "explosive.timed",
+  "explosive.timed": "explosive.timed", satchel: "explosive.satchel", "explosive.satchel": "explosive.satchel",
+  rocket_basic: "ammo.rocket.basic", rocket_hv: "ammo.rocket.hv", rocket_fire: "ammo.rocket.fire",
+  knife_bone: "knife.bone", bone_knife: "knife.bone", combat_knife: "knife.combat", machete: "machete", salvaged_sword: "salvaged.sword",
+  stone_spear: "spear.stone", spear_stone: "spear.stone", wooden_spear: "spear.wooden", spear_wooden: "spear.wooden", rock: "rock", torch: "torch",
+  hatchet: "hatchet", stonehatchet: "stonehatchet", pickaxe: "pickaxe", stone_pickaxe: "stone.pickaxe", mace: "mace", longsword: "longsword",
+  flamethrower: "flamethrower", military_flamethrower: "military flamethrower", multiple_grenade_launcher: "multiplegrenadelauncher", mgl: "multiplegrenadelauncher",
+};
+
+const byName = new Map<string, string>();
+for (const i of CONSOLE_ITEMS) {
+  byName.set(i.name.toLowerCase(), i.shortname);
+  byName.set(i.name.toLowerCase().replace(/[^a-z0-9]/g, ""), i.shortname);
+}
+
+/**
+ * A weapon id from the console → its name from the RCE item catalogue: "rifle.ak" → Assault Rifle,
+ * "ak47u.entity" → Assault Rifle, "AssaultRifle" → Assault Rifle. Unknown ones are tidied, and marked unknown.
+ */
+export function resolveWeapon(raw: string | undefined | null): { name: string; known: boolean } | null {
+  const v = (raw ?? "").trim().replace(/^["']|["']$/g, "");
+  if (!v) return null;
+  const base = v
+    .toLowerCase()
+    .replace(/\s*\((?:entity|[a-z0-9_. -]+)\)$/, "")
+    .replace(/(\.entity|\.deployed|\.weapon|_deployed|\.prefab)+$/g, "")
+    .trim();
+  const short = getItem(base) ? base : (WEAPON_ALIASES[base] ?? WEAPON_ALIASES[base.replace(/[^a-z0-9_.]/g, "")] ?? byName.get(base) ?? byName.get(base.replace(/[^a-z0-9]/g, "")));
+  const item = short ? getItem(short) : undefined;
+  if (item) return { name: item.name, known: true };
+  return { name: prettyWeapon(v) ?? v, known: false };
+}
+
+/** "some_thing.entity" or "SomeThing" → "Some Thing": a readable guess for weapons not in the catalogue. */
 export function prettyWeapon(raw: string | undefined): string | null {
-  const v = (raw ?? "").trim();
+  const v = (raw ?? "").trim().replace(/\s*\(entity\)$/i, "").replace(/(\.entity|\.deployed|_deployed)$/i, "");
   if (!v) return null;
   return v
-    .replace(/^.*\./, "")
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replaceAll("_", " ")
+    .replace(/[._]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
     .trim();
 }
 
 const KILL_PATTERNS = [
+  // "[Kill] Bob [123] killed Alice [456] with rifle.ak from 85m" (bracket ids are stripped by cleanName)
+  { re: /^\[kill\]\s*(?<killer>.+?)\s+killed\s+(?<victim>.+?)(?:\s+with\s+(?<weapon>.+?))?(?:\s+from\s+(?<dist>\d+(?:\.\d+)?)\s*m)?(?:\s+at\s+\(?-?\d.*)?$/i },
   // victim first: "Alice was killed by Bob using AssaultRifle at (1, 2, 3)"
   { re: /^(?<victim>.+?)\s+was killed by\s+(?<killer>.+?)(?:\s+using\s+(?<weapon>[^()[\]]+?))?(?:\s+from\s+(?<dist>\d+(?:\.\d+)?)\s*m)?(?:\s+at\s+\(?-?\d.*)?$/i },
   // killer first: "Bob killed Alice with AssaultRifle"
   { re: /^(?<killer>.+?)\s+killed\s+(?<victim>.+?)(?:\s+with\s+(?<weapon>[^()[\]]+?))?(?:\s+from\s+(?<dist>\d+(?:\.\d+)?)\s*m)?(?:\s+at\s+\(?-?\d.*)?$/i },
 ];
 
-/** One console line → a kill, or null if the line isn't a kill. */
+/** "[Death] Bob [123] died (Fall)" → a death with no killer: the cause is the killer, as a natural death. */
+const DEATH = /^\[death\]\s*(?<victim>.+?)\s+died\s*(?:\((?<cause>[^)]*)\))?\s*$/i;
+
+/** One console line → a kill, or null if the line isn't a kill. Downed lines are never kills. */
 export function parseKillLine(raw: string): KillLine | null {
   const line = raw.replaceAll("\u0000", "").trim();
   if (!line || line.length > 300) return null;
+  if (/^\[downed\]/i.test(line) || /\bwas downed by\b/i.test(line)) return null;
+  const death = DEATH.exec(line)?.groups;
+  if (death) {
+    const v = sideName(death.victim ?? "");
+    if (!v.name || v.name.length > 64) return null;
+    const cause = sideName(death.cause?.trim() || "Unknown");
+    const kind: KillerKind = cause.kind === "player" ? "natural" : cause.kind;
+    return { killer: cause.name, victim: v.name, weapon: null, distance: null, pve: true, pos: parsePosition(line), killerKind: kind, victimKind: v.kind, weaponRaw: null, weaponKnown: false, raw: line };
+  }
   for (const { re } of KILL_PATTERNS) {
     const g = re.exec(line)?.groups;
     if (!g) continue;
@@ -127,10 +192,14 @@ export function parseKillLine(raw: string): KillLine | null {
     const v = sideName(g.victim ?? "");
     if (!k.name || !v.name || k.name.length > 64 || v.name.length > 64) return null;
     const dist = g.dist ? Math.round(Number(g.dist)) : null;
+    const w = resolveWeapon(g.weapon);
     return {
       killer: k.name,
       victim: v.name,
-      weapon: prettyWeapon(g.weapon),
+      weapon: w?.name ?? null,
+      weaponRaw: g.weapon?.trim() || null,
+      weaponKnown: w?.known ?? false,
+      raw: line,
       distance: Number.isFinite(dist) ? dist : null,
       pve: k.kind !== "player" || v.kind !== "player",
       pos: parsePosition(line),

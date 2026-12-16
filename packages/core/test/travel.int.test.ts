@@ -77,6 +77,50 @@ run("travel", async () => {
     expect(sent).toEqual(['kit givetoplayer "vip" "Vip"', 'kit givetoplayer "starter" "Bob"']);
   });
 
+  it("Quick Chat combo: primer then a second emote gives the combo kit, else the direct kit", async () => {
+    const AMMO = "d11_quick_chat_combat_slot_6";
+    const WATER = "d11_quick_chat_i_need_phrase_format water";
+    let now = new Date("2026-12-16T20:00:00Z");
+    const d = { ...deps, now: () => now };
+    const fire = (e: string, player = "Bob") => t.handleEmote(S, { channel: "LOCAL", player, emote: e }, d);
+    await t.saveEmoteBind(S, { name: "Free kit", emote: WATER, chat: "any", action: "kit", kitName: "FREEKIT2", cooldownMin: 0 });
+    await t.saveEmoteBind(S, { name: "Elite kit", emote: WATER, chat: "any", action: "kit", kitName: "ELITEKIT6", cooldownMin: 0, primer: AMMO });
+    await expect(t.saveEmoteBind(S, { name: "Same", emote: WATER, chat: "any", action: "kit", kitName: "x", primer: WATER })).rejects.toThrow(/two different/);
+    // No primer: direct kit.
+    expect(await fire(WATER)).toEqual({ kind: "bind", target: "Free kit" });
+    // Primer opens a window for Bob only.
+    expect(await fire(AMMO)).toEqual({ kind: "primed", target: "Out of ammo" });
+    expect(await fire(WATER, "Amy")).toEqual({ kind: "bind", target: "Free kit" });
+    now = new Date(now.getTime() + 10_000);
+    expect(await fire(WATER)).toEqual({ kind: "bind", target: "Elite kit" });
+    // The window is used up: next one is direct again.
+    expect(await fire(WATER)).toEqual({ kind: "bind", target: "Free kit" });
+    // Too late: window closed after 15 s.
+    await fire(AMMO);
+    now = new Date(now.getTime() + 16_000);
+    expect(await fire(WATER)).toEqual({ kind: "bind", target: "Free kit" });
+    expect(sent).toEqual([
+      'kit givetoplayer "FREEKIT2" "Bob"',
+      'kit givetoplayer "FREEKIT2" "Amy"',
+      'kit givetoplayer "ELITEKIT6" "Bob"',
+      'kit givetoplayer "FREEKIT2" "Bob"',
+      'kit givetoplayer "FREEKIT2" "Bob"',
+    ]);
+    const states = await prisma.bindDelivery.findMany({ where: { serverId: S } });
+    expect(states.map((x) => x.status)).toEqual(Array(5).fill("unconfirmed"));
+    expect((await t.listCooldowns(S, now)).some((c) => c.system.startsWith("primer:"))).toBe(false);
+  });
+
+  it("a failed give is logged and doesn't start the cooldown", async () => {
+    const d = { ...deps, send: async () => "Kit 'nope' not found" };
+    await t.saveEmoteBind(S, { name: "Broken", emote: WOOD, chat: "any", action: "kit", kitName: "nope", cooldownMin: 60 });
+    expect(await t.handleEmote(S, { channel: "LOCAL", player: "Bob", emote: WOOD }, d)).toEqual({ kind: "refused", reason: "failed" });
+    expect((await prisma.bindDelivery.findFirst({ where: { serverId: S } }))?.status).toBe("failed");
+    expect(await t.listCooldowns(S)).toEqual([]);
+    expect(t.deliveryStatus("Gave kit starter to Bob").status).toBe("accepted");
+    expect(t.deliveryStatus(undefined).status).toBe("unconfirmed");
+  });
+
   it("ignores blacklisted players and unknown emotes", async () => {
     await t.saveTravelSettings(S, { homeEnabled: true, homeEmote: COME_IN, homeChat: "any", blacklist: ["BOB"] });
     expect(await emote(COME_IN)).toEqual({ kind: "refused", reason: "blacklist" });
