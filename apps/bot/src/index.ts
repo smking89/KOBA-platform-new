@@ -30,6 +30,8 @@ import { handlePassButton } from "./panels/pass";
 import { handleNetworkButton, handleNetworkModal } from "./panels/network";
 import { handlePartnerButton, handlePartnerModal, startBusinessLoop } from "./panels/business";
 import { setCommandIds } from "./command-ids";
+import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
+import { blockedByFeature } from "./feature-gate";
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
@@ -111,6 +113,7 @@ async function clearGuildCommands(appId: string, guildId: string, guildName: str
 client.on(Events.InteractionCreate, async (i) => {
   if (!i.inGuild() || !i.guild) return;
   await ensureGuild(i.guild);
+  if (await blockedByFeature(i).catch((err) => (console.error("feature gate:", err), false))) return;
 
   if (i.isChatInputCommand()) return handleCommand(i);
   if (i.isAutocomplete()) return handleAutocomplete(i);
@@ -139,7 +142,9 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "bp") return handlePassButton(i, parts);
     if (parts[0] === "pt") return handlePartnerButton(i, parts);
     if (parts[0] === "nw") return handleNetworkButton(i, parts);
+    if (parts[0] === "hub") return handleHubButton(i, parts);
   }
+  if (i.isRoleSelectMenu() && parts[0] === "hub") return handleHubRoleSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
   if (i.isStringSelectMenu()) {
@@ -151,6 +156,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "g") return handleGamesSelect(i, parts);
     if (parts[0] === "a") return handleArcadeSelect(i, parts);
     if (parts[0] === "tk") return handleTicketSelect(i);
+    if (parts[0] === "hub") return handleHubSelect(i, parts);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);

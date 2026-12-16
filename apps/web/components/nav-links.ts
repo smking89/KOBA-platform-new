@@ -33,6 +33,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/backup", label: "Backup", icon: "backup", hint: "Download or restore everything" },
   { href: "/staff", label: "Staff", icon: "users", hint: "Roles, volunteer or paid, shifts, clock-in and assignments" },
   { href: "/strikes", label: "Strikes", icon: "warning", hint: "3-strike rule, proof and appeals" },
+  { href: "/features", label: "Feature switches", icon: "settings", hint: "Turn features on or off, or lock them to roles" },
   { href: "/settings", label: "Settings", icon: "settings", hint: "Staff roles, link role, log channel" },
 ];
 
