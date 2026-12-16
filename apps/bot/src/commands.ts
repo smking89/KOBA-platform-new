@@ -24,6 +24,7 @@ import { licenseCommand, partnerCommand } from "./panels/business";
 import { networkCommand } from "./panels/network";
 import { bountyCommand, buildBountyBoard, redeemCommand, referCommand, rivalCommand, voucherCommand } from "./panels/rewards";
 import { giveawayCommand, pollCommand, postRoleMenu, rolesCommand } from "./panels/community";
+import { CONFIG_PAGES, ownerHubView, playerHubCommand } from "./panels/hub";
 import { PRIVATE, audit, dashboardUrl, embed, formatAmount, isStaff, linkButton, memberRoleIds, replyError } from "./ui";
 
 /**
@@ -40,32 +41,6 @@ const ADMIN = PermissionFlagsBits.ManageGuild;
 /** Commands staff use. Everything else with a default permission is admin only. */
 const STAFF_COMMANDS = new Set(["staff"]);
 
-/** Dashboard pages /admin config can open. */
-const CONFIG_PAGES: Record<string, { label: string; path: string }> = {
-  shops: { label: "Shops and products", path: "/shops" },
-  currencies: { label: "Currencies and economy", path: "/currencies" },
-  kits: { label: "Items and kits", path: "/items" },
-  killfeed: { label: "Killfeed", path: "/killfeed" },
-  messages: { label: "Messages", path: "/messages" },
-  announcements: { label: "Announcements", path: "/broadcasts" },
-  lfg: { label: "Looking for group", path: "/lfg" },
-  tickets: { label: "Support tickets", path: "/tickets" },
-  giveaways: { label: "Giveaways", path: "/giveaways" },
-  polls: { label: "Polls", path: "/polls" },
-  roles: { label: "Self-assign roles", path: "/roles" },
-  rewards: { label: "Referrals, codes and bounties", path: "/rewards" },
-  staff: { label: "Staff", path: "/staff" },
-  strikes: { label: "Strikes", path: "/strikes" },
-  rankings: { label: "Rankings", path: "/rankings" },
-  zones: { label: "ZORP and ORP", path: "/zones" },
-  servers: { label: "Rust servers", path: "/servers" },
-  games: { label: "Games", path: "/games" },
-  templates: { label: "Server templates", path: "/templates" },
-  backup: { label: "Backup and restore", path: "/backup" },
-  sales: { label: "Shop sales", path: "/purchases" },
-  settings: { label: "Settings", path: "/settings" },
-};
-
 const currencyOpt = (o: import("discord.js").SlashCommandStringOption) => o.setName("currency").setDescription("Which currency").setRequired(true).setAutocomplete(true);
 const shopOpt = (o: import("discord.js").SlashCommandStringOption) => o.setName("shop").setDescription("Which shop").setRequired(true).setAutocomplete(true);
 
@@ -76,7 +51,7 @@ export const commandData = [
   new SlashCommandBuilder()
     .setName("me")
     .setDescription("You: wallet, bag, gamertag, rank and more")
-    .addSubcommand((s) => s.setName("menu").setDescription("Open the player menu just for you"))
+    .addSubcommand((s) => s.setName("menu").setDescription("Player hub: every place you can go, in one menu"))
     .addSubcommand((s) => s.setName("balance").setDescription("See all your currencies"))
     .addSubcommand((s) => s.setName("daily").setDescription("Claim your daily reward"))
     .addSubcommand((s) => s.setName("bag").setDescription("See and claim what you bought or won"))
@@ -202,6 +177,7 @@ export const commandData = [
     .setDescription("Server owner and admin tools")
     .setDefaultMemberPermissions(ADMIN)
     .addSubcommand((s) => s.setName("setup").setDescription("Open the setup wizard just for you"))
+    .addSubcommand((s) => s.setName("hub").setDescription("Owner hub: feature switches, feature roles and every settings page"))
     .addSubcommand((s) => s.setName("dashboard").setDescription("Link to this server's KOBAbot dashboard"))
     .addSubcommand((s) =>
       s
@@ -284,7 +260,8 @@ export const commandData = [
     .addSubcommand((s) => s.setName("bounties").setDescription("The bounty board"))
     .addSubcommand((s) => s.setName("roles").setDescription("A self-assign role menu").addStringOption((o) => o.setName("menu").setDescription("Which menu").setRequired(true).setAutocomplete(true)))
     .addSubcommand((s) => s.setName("staff").setDescription("The staff panel (give, refund, kick, ban)"))
-    .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard")),
+    .addSubcommand((s) => s.setName("setup").setDescription("The setup wizard"))
+    .addSubcommand((s) => s.setName("hub").setDescription("The owner hub (only Manage Server can use it)")),
   new SlashCommandBuilder()
     .setName("nuke")
     .setDescription("Server owner only: wipe every channel and role, or rebuild from the backup")
@@ -344,7 +321,7 @@ async function meCommand(i: ChatInputCommandInteraction) {
   const guildId = i.guildId!;
   switch (i.options.getSubcommand()) {
     case "menu":
-      return void (await i.reply({ ...buildPlayerPanel(i.guild!.name), ...PRIVATE }));
+      return void (await playerHubCommand(i));
     case "balance":
       return void (await i.reply({ ...(await balanceView(guildId, i.user.id)), ...PRIVATE }));
     case "daily":
@@ -436,6 +413,8 @@ async function adminCommand(i: ChatInputCommandInteraction) {
   switch (sub) {
     case "setup":
       return void (await i.reply({ ...(await buildSetupPanel(guildId)), ...PRIVATE }));
+    case "hub":
+      return void (await i.reply({ ...ownerHubView(), ...PRIVATE }));
     case "dashboard":
       return void (await i.reply(linkReply("Dashboard", "Manage KOBAbot for this server.", dashboardUrl(guildId), "Open the dashboard")));
     case "config":
@@ -485,6 +464,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (sub === "lfg") await i.channel.send(buildLfgPanel());
   else if (sub === "tickets") await i.channel.send(buildTicketPanel());
   else if (sub === "setup") await i.channel.send(await buildSetupPanel(guildId));
+  else if (sub === "hub") await i.channel.send(ownerHubView());
   else if (sub === "roles") await postRoleMenu(i);
   else if (sub === "bounties") await i.channel.send(await buildBountyBoard(guildId));
   else {

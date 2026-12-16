@@ -28,6 +28,9 @@ model Guild {
   /// active | trialing | past_due | canceled | none
   planStatus   String   @default("none")
   planLifetime Boolean  @default(false)
+  /// Feature switches (core/src/features.ts): ids turned off, and { featureId: roleIds } locks.
+  featuresOff  String[] @default([])
+  featureRoles Json?
   /// Pro/Max: the owner's own map watermark (scanned PNG) and how it's drawn.
   mapMark        Bytes?
   mapMarkSha     String?
