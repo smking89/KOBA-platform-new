@@ -29,9 +29,11 @@ import {
   saveMessage,
   FEATURES,
   saveFeatureSettings,
+  saveOnboarding,
+  CARD_PRESETS,
   type SwitchId,
 } from "@kobabot/core";
-import { getGuildRoles, getGuildStructure, getTextChannels } from "@/lib/discord";
+import { getCategories, getGuildRoles, getGuildStructure, getTextChannels, getVoiceChannels } from "@/lib/discord";
 import { requireGuild } from "@/lib/session";
 
 
@@ -98,6 +100,56 @@ export async function saveFeatures(guildId: string, fd: FormData) {
   await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "features.update", details: { off, roles: featureRoles } } });
   revalidatePath(`/dashboard/${guildId}/features`);
   back(`/dashboard/${guildId}/features`, { saved: "1" });
+}
+
+// ---------- onboarding ----------
+
+export async function saveOnboardingForm(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const [roles, text, voice, cats] = await Promise.all([getGuildRoles(guildId), getTextChannels(guildId), getVoiceChannels(guildId), getCategories(guildId)]);
+  const role = (k: string) => {
+    const v = String(fd.get(k) ?? "");
+    return roles.some((r) => r.id === v && r.id !== guildId && !r.managed) ? v : null;
+  };
+  const inList = (list: { id: string }[], k: string) => {
+    const v = String(fd.get(k) ?? "");
+    return list.some((c) => c.id === v) ? v : null;
+  };
+  const str = (k: string) => String(fd.get(k) ?? "").trim();
+  const num = (k: string) => Number(fd.get(k) ?? 0) || 0;
+  const on = (k: string) => fd.get(k) === "on";
+  const timeRoles = [0, 1, 2, 3, 4]
+    .map((n) => ({ roleId: role(`tr_role_${n}`), minutes: Math.round(num(`tr_days_${n}`) * 1440) }))
+    .filter((t): t is { roleId: string; minutes: number } => !!t.roleId && t.minutes > 0);
+  const preset = str("cardPreset");
+  await saveOnboarding(guildId, {
+    welcomeOn: on("welcomeOn"),
+    welcomeChannelId: inList(text, "welcomeChannelId"),
+    welcomeMessage: str("welcomeMessage") || "Welcome {user} to **{server}**!",
+    welcomeCard: on("welcomeCard"),
+    cardPreset: CARD_PRESETS[preset] ? preset : "ember",
+    cardGreeting: str("cardGreeting") || "Welcome to {server}",
+    cardShowInviter: on("cardShowInviter"),
+    welcomeDm: on("welcomeDm"),
+    dmMessage: str("dmMessage") || "Welcome to {server}!",
+    leaveOn: on("leaveOn"),
+    leaveChannelId: inList(text, "leaveChannelId"),
+    leaveMessage: str("leaveMessage") || "**{username}** left {server}.",
+    autoRoleIds: fd.getAll("autoRoleIds").map(String).filter((id) => roles.some((r) => r.id === id && r.id !== guildId && !r.managed)).slice(0, 10),
+    autoRoleDelaySec: num("autoRoleDelaySec"),
+    verifyOn: on("verifyOn"),
+    verifiedRoleId: role("verifiedRoleId"),
+    verifyTimeoutMin: num("verifyTimeoutMin"),
+    verifyKick: on("verifyKick"),
+    timeRoles,
+    tempHubId: inList(voice, "tempHubId"),
+    tempCategoryId: inList(cats, "tempCategoryId"),
+    tempName: str("tempName") || "{username}'s room",
+    tempLimit: num("tempLimit"),
+  });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "onboarding.update" } });
+  revalidatePath(`/dashboard/${guildId}/onboarding`);
+  back(`/dashboard/${guildId}/onboarding`, { saved: "1" });
 }
 
 // ---------- templates ----------

@@ -65,6 +65,7 @@ model Guild {
   gameSessions GameSession[]
   groupGames   GroupGame[]
   staffSettings    StaffSettings?
+  onboarding       OnboardingSettings?
   staffMembers     StaffMember[]
   staffRules       StaffRule[]
   staffAssignments StaffAssignment[]
@@ -2613,6 +2614,73 @@ model EventPlayer {
   run EventRun @relation(fields: [runId], references: [id], onDelete: Cascade)
 
   @@unique([runId, key])
+}
+
+/// Welcome, leave, auto roles, captcha verify, time roles, temp voice and invite tracking (ASTRObot parity, step 2).
+model OnboardingSettings {
+  guildId          String   @id
+  guild            Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  welcomeOn        Boolean  @default(false)
+  welcomeChannelId String?
+  /// Tokens: {user} {username} {server} {memberCount} {inviter} {inviteCount}
+  welcomeMessage   String   @default("Welcome {user} to **{server}**! You're member #{memberCount}.")
+  /// Attach the 1100x500 welcome card picture.
+  welcomeCard      Boolean  @default(true)
+  cardPreset       String   @default("ember")
+  cardGreeting     String   @default("Welcome to {server}")
+  cardShowInviter  Boolean  @default(true)
+  welcomeDm        Boolean  @default(false)
+  dmMessage        String   @default("Welcome to {server}! Link your gamertag with /me link to start earning.")
+  leaveOn          Boolean  @default(false)
+  leaveChannelId   String?
+  leaveMessage     String   @default("**{username}** left {server}. We're now {memberCount}.")
+  autoRoleIds      String[] @default([])
+  autoRoleDelaySec Int      @default(0)
+  verifyOn         Boolean  @default(false)
+  verifiedRoleId   String?
+  /// Kick members who haven't verified after this many minutes (0 = never). Three wrong codes also kick when verifyKick is on.
+  verifyTimeoutMin Int      @default(0)
+  verifyKick       Boolean  @default(false)
+  /// [{ roleId, minutes }]: give the role once a member has been here this long.
+  timeRoles        Json     @default("[]")
+  tempHubId        String?
+  tempCategoryId   String?
+  tempName         String   @default("{username}'s room")
+  tempLimit        Int      @default(0)
+  updatedAt        DateTime @updatedAt
+}
+
+/// Who invited whom. inviterId is null when the invite couldn't be told apart (vanity URL, cache not ready).
+model InviteJoin {
+  id        String    @id @default(cuid())
+  guildId   String
+  memberId  String
+  inviterId String?
+  code      String?
+  joinedAt  DateTime  @default(now())
+  leftAt    DateTime?
+
+  @@index([guildId, inviterId])
+  @@index([guildId, memberId])
+}
+
+/// A captcha a member is solving. Three wrong answers fail it.
+model VerifyChallenge {
+  guildId   String
+  memberId  String
+  code      String
+  tries     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([guildId, memberId])
+}
+
+/// Voice channels made by the join-to-create hub. Deleted when empty.
+model TempVoice {
+  channelId String   @id
+  guildId   String
+  ownerId   String
+  createdAt DateTime @default(now())
 }
 
 /// A list of steps KOBA runs on a server: console commands, waits, in-game messages, kits for everyone or a
