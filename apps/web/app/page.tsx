@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Big } from "@/components/Big";
 import { Footer } from "@/components/Footer";
 import { Icon, type IconName } from "@/components/Icon";
+import { SITE_LINKS } from "@/components/site-links";
 import { getSession } from "@/lib/session";
 
 const POINTS = ["Many shops and many currencies", "Casino games, all virtual currency", "Run it all from Discord or your phone"];
@@ -27,10 +28,27 @@ export default async function Home() {
         <Link href="/" aria-label="KOBAbot home">
           <Image src="/wordmark.png" alt="KOBA" width={140} height={45} priority className="h-10 w-auto lg:h-12" />
         </Link>
-        <Link href={go} className="font-display text-[15px] font-bold text-white hover:text-koba-gold">
-          {session ? "Dashboard" : "Log in"}
-        </Link>
+        <nav aria-label="KOBA" className="flex items-center gap-1">
+          {SITE_LINKS.map((n) => (
+            <Link key={n.href} href={n.href} className="hidden min-h-10 items-center gap-1.5 px-2.5 font-display text-[15px] font-bold text-koba-gold hover:text-white md:flex">
+              <Icon name={n.icon} size={20} className="text-white" />
+              {n.label}
+            </Link>
+          ))}
+          <Link href={go} className="flex min-h-10 items-center px-2.5 font-display text-[15px] font-bold text-white hover:text-koba-gold">
+            {session ? "Dashboard" : "Log in"}
+          </Link>
+        </nav>
       </header>
+      {/* On phones the sections sit in a scrolling row under the logo. */}
+      <nav aria-label="KOBA sections" className="mx-auto -mt-2 flex w-[min(100%-44px,1280px)] gap-1 overflow-x-auto pb-2 md:hidden">
+        {SITE_LINKS.map((n) => (
+          <Link key={n.href} href={n.href} className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 font-display text-sm font-bold text-koba-gold">
+            <Icon name={n.icon} size={18} className="text-white" />
+            {n.label}
+          </Link>
+        ))}
+      </nav>
 
       <section className="mx-auto grid w-[min(100%-44px,1280px)] flex-1 items-center gap-10 pb-8 lg:min-h-[calc(100vh-96px)] lg:grid-cols-[1fr_auto_1fr] lg:gap-14">
         <div>

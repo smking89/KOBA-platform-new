@@ -38,6 +38,16 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
             </Link>
           ))}
         </nav>
+        <nav className="mt-3 space-y-1" aria-label="KOBA">
+          <Link href="/dashboard" className="flex items-center gap-3 rounded-full px-3 py-2 font-display text-[14px] font-bold text-soft hover:text-white">
+            <Icon name="servers" size={20} />
+            Switch server
+          </Link>
+          <Link href="/" className="flex items-center gap-3 rounded-full px-3 py-2 font-display text-[14px] font-bold text-soft hover:text-white">
+            <Icon name="home" size={20} />
+            KOBA home
+          </Link>
+        </nav>
         <p className="stat-label mt-5 mb-2 px-2 text-koba-gold">Free tools</p>
         <nav className="space-y-1 pb-4">
           {TOOLS.map((t) => (

@@ -159,7 +159,7 @@ export function MessageEditor({
                   className="field mt-1.5"
                 >
                   <option value="none">None</option>
-                  <option value="player">KOBA flame</option>
+                  <option value="player">KOBA logo</option>
                   <option value="server-map">Server map</option>
                   <option value="url">Picture link</option>
                 </Select>

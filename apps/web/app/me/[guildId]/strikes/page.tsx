@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { myStrikes, prisma, strikeLabel } from "@kobabot/core";
 import { requireSession } from "@/lib/session";
@@ -21,7 +22,9 @@ export default async function MyStrikes({ params, searchParams }: { params: Prom
     <div className="min-h-dvh px-4 pt-5 pb-16">
       <div className="mx-auto max-w-2xl space-y-3">
         <header className="mb-2 flex items-center gap-3">
-          <Image src="/logo-icon.png" alt="" width={36} height={36} />
+          <Link href="/" aria-label="KOBA home" className="shrink-0">
+            <Image src="/logo-icon.png" alt="" width={36} height={36} />
+          </Link>
           <div>
             <h1 className="font-display text-2xl font-bold title-shadow">My strikes</h1>
             <p className="text-sm text-soft">{guild?.name ?? "Unknown server"}</p>
