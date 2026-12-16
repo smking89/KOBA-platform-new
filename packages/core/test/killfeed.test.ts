@@ -10,6 +10,8 @@ describe("kill lines", () => {
       distance: null,
       pve: false,
       pos: { x: 120.4, z: -890.2 },
+      killerKind: "player",
+      victimKind: "player",
     });
   });
   it("reads killer-first lines and NPCs", () => {
@@ -45,5 +47,20 @@ describe("templates", () => {
   });
   it("keeps player names from formatting or pinging", () => {
     expect(safeText("@everyone **x**")).toBe("@​everyone \\*\\*x\\*\\*");
+  });
+});
+
+describe("RCE raw names", () => {
+  it("shows scientists, traps, animals and falls by name, not by game id", () => {
+    expect(parseKillLine("Kova_US was killed by 1449205855")).toMatchObject({ killer: "Scientist", victim: "Kova_US", pve: true, killerKind: "npc", victimKind: "player" });
+    expect(parseKillLine("Kova_US was killed by autoturret_deployed (entity)")).toMatchObject({ killer: "Auto Turret", killerKind: "entity", pve: true });
+    expect(parseKillLine("Kova_US was killed by bear (bear)")).toMatchObject({ killer: "Bear", killerKind: "npc" });
+    expect(parseKillLine("Kova_US was killed by Fall!")).toMatchObject({ killer: "Fall", killerKind: "natural" });
+    expect(parseKillLine("Kova_US was killed by patrolhelicopter (entity)")).toMatchObject({ killer: "Patrol Helicopter", killerKind: "npc" });
+    expect(parseKillLine("Kova_US was killed by some.new_thing.deployed (entity)")).toMatchObject({ killer: "Some New Thing", killerKind: "entity" });
+    expect(parseKillLine("1449205855 was killed by Kova_US")).toMatchObject({ victim: "Scientist", killer: "Kova_US", pve: true });
+  });
+  it("keeps gamertags that only look like NPC words", () => {
+    expect(parseKillLine("WolfGang was killed by xBotx")).toMatchObject({ killer: "xBotx", victim: "WolfGang", pve: false, killerKind: "player" });
   });
 });

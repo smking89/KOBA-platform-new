@@ -84,7 +84,7 @@ export function parseWindows(raw: unknown): RaidWindow[] {
 }
 
 /** Day of week and minutes since midnight in a time zone. */
-function localTime(now: Date, timeZone: string): { day: number; minute: number } {
+export function localTime(now: Date, timeZone: string): { day: number; minute: number } {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));

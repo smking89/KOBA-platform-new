@@ -119,6 +119,8 @@ model GameServer {
   nodeBuilds NodeBuild[]
   spawnGroups SpawnGroup[]
   portals    Portal[]
+  gameEvents GameEvent[]
+  eventRuns  EventRun[]
   rides      RideVehicle[]
 
   @@index([guildId])
@@ -2504,4 +2506,80 @@ model RideVehicle {
   server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
   @@index([serverId, emote])
+}
+
+/// A KOBA mini-game or world event an owner set up: Capture the Zone, Team Deathmatch, King of the Ring,
+/// Gun Game, Aim Train, Scrims, Wipe Day Race, Mystery Box, Crazy Cargo, Docked Cargo.
+model GameEvent {
+  id         String    @id @default(cuid())
+  serverId   String
+  name       String
+  type       String
+  enabled    Boolean   @default(true)
+  /// Type settings: arena spot and size, team spawns, target score, gun game kits, race goals, box kits, cargo count.
+  settings   Json      @default("{}")
+  /// [{ place: 1, currencyId, amount, kitName }]. Team wins give place 1 to everyone on the team.
+  prizes     Json      @default("[]")
+  /// Players online needed to start, and players who must join for it to run.
+  minPlayers Int       @default(2)
+  /// Quick-chat emote to join; null = everyone online is in.
+  joinEmote  String?
+  joinSec    Int       @default(60)
+  durationMin Int      @default(15)
+  /// Kit given when the event starts (gun game uses its own level kits).
+  kitName    String?
+  /// Auto start: days 0-6 (Sun=0) and "HH:MM" times in timeZone.
+  days       Int[]     @default([])
+  times      String[]  @default([])
+  timeZone   String    @default("UTC")
+  lastRunAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  runs   EventRun[]
+
+  @@index([serverId])
+}
+
+/// One time an event ran.
+model EventRun {
+  id        String    @id @default(cuid())
+  eventId   String
+  serverId  String
+  /// joining | running | ended | cancelled
+  status    String    @default("joining")
+  startedAt DateTime  @default(now())
+  joinUntil DateTime
+  endsAt    DateTime?
+  endedAt   DateTime?
+  /// Team scores, rounds, race goals.
+  state     Json      @default("{}")
+  /// Winners and what they got, or why it was cancelled.
+  result    Json?
+
+  event   GameEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  server  GameServer    @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  players EventPlayer[]
+
+  @@index([serverId, status])
+  @@index([eventId, startedAt])
+}
+
+model EventPlayer {
+  id       String   @id @default(cuid())
+  runId    String
+  /// Lower-case gamertag.
+  key      String
+  gamertag String
+  /// 0 or 1 in team events.
+  team     Int      @default(0)
+  score    Int      @default(0)
+  /// Gun Game level (index of the kit they hold).
+  level    Int      @default(0)
+  out      Boolean  @default(false)
+  joinedAt DateTime @default(now())
+
+  run EventRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, key])
 }

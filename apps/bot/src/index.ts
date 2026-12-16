@@ -12,6 +12,7 @@ import { startLiveEvents } from "./live-events";
 import { startServerSensor } from "./server-sensor";
 import { startTravel } from "./travel";
 import { startBuilders } from "./builders";
+import { startEvents } from "./events";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleShiftButton, handleShiftModal } from "./panels/shift";
 import { startStaffLoop } from "./staff-loop";
@@ -50,6 +51,7 @@ client.once(Events.ClientReady, async (c) => {
   startKillfeed(c);
   startTravel(c);
   startBuilders();
+  startEvents();
   startLiveEvents();
   startServerSensor();
   startStaffLoop(c);

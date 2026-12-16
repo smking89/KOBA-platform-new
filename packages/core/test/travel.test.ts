@@ -59,3 +59,15 @@ describe("portalSide", async () => {
     expect(portalSide(p, { x: 0, y: 9, z: 0 })).toBe(null);
   });
 });
+
+describe("event schedule", async () => {
+  const { dueSlot } = await import("../src/events");
+  const base = { days: [] as number[], times: ["18:00"], timeZone: "UTC", lastRunAt: null as Date | null };
+  it("fires within 5 minutes of a slot, once", () => {
+    expect(dueSlot(base, new Date("2026-12-12T18:02:00Z"))).toBe(true);
+    expect(dueSlot(base, new Date("2026-12-12T18:06:00Z"))).toBe(false);
+    expect(dueSlot({ ...base, lastRunAt: new Date("2026-12-12T18:01:00Z") }, new Date("2026-12-12T18:02:00Z"))).toBe(false);
+    expect(dueSlot({ ...base, days: [0] }, new Date("2026-12-12T18:02:00Z"))).toBe(false); // a Saturday
+    expect(dueSlot({ ...base, timeZone: "America/New_York", times: ["13:00"] }, new Date("2026-12-12T18:01:00Z"))).toBe(true);
+  });
+});
