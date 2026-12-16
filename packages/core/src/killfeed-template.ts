@@ -21,7 +21,12 @@ export interface KillLine {
   pve: boolean;
   /** Where it happened, in world meters (x east, z north), when the line says. */
   pos?: { x: number; z: number } | null;
+  /** What each side is. Only "player" sides get stats, XP, money and bounties. */
+  killerKind?: KillerKind;
+  victimKind?: KillerKind;
 }
+
+export type KillerKind = "player" | "npc" | "entity" | "natural";
 
 /** "at (120.4, 3.0, -890.2)" → x 120.4, z -890.2 (y is height). */
 export function parsePosition(line: string): { x: number; z: number } | null {
@@ -35,6 +40,57 @@ export function parsePosition(line: string): { x: number; z: number } | null {
 export const NPC_PATTERN = /\b(scientist|scarecrow|murderer|tunnel dweller|bear|polar bear|wolf|boar|stag|chicken|shark|crocodile|tiger|panther|snake|helicopter|patrol|bradley|tank|npc|bot)\b/i;
 
 const ID_SUFFIX = /^(.+?)\s*\[\d{6,20}\]$/;
+
+/**
+ * RCE's console names whatever isn't a player by its game id: scientists as a bare number
+ * ("Bob was killed by 1449205855"), traps, turrets, walls and vehicles by their prefab
+ * ("autoturret_deployed (entity)"), and natural deaths by a word ("fall!", "thirst").
+ * This table turns the ones we know into readable names; others are tidied by sideName().
+ */
+const SIDES: Record<string, [string, KillerKind]> = {
+  thirst: ["Thirst", "natural"], hunger: ["Hunger", "natural"], cold: ["Cold", "natural"], heat: ["Heat", "natural"],
+  bleeding: ["Bleeding", "natural"], fall: ["Fall", "natural"], "fall!": ["Fall", "natural"], drowned: ["Drowned", "natural"],
+  radiation: ["Radiation", "natural"], poison: ["Poison", "natural"], suicide: ["Suicide", "natural"], "pee pee 9000": ["Pee Pee 9000", "natural"],
+  bear: ["Bear", "npc"], polarbear: ["Polar Bear", "npc"], boar: ["Boar", "npc"], wolf: ["Wolf", "npc"], stag: ["Stag", "npc"], chicken: ["Chicken", "npc"],
+  shark: ["Shark", "npc"], simpleshark: ["Shark", "npc"], crocodile: ["Crocodile", "npc"], tiger: ["Tiger", "npc"], panther: ["Panther", "npc"], snake: ["Snake", "npc"],
+  scarecrow: ["Scarecrow", "npc"], murderer: ["Murderer", "npc"], bradleyapc: ["Bradley APC", "npc"], patrolhelicopter: ["Patrol Helicopter", "npc"],
+  "ch47scientists.entity": ["Chinook Scientist", "npc"],
+  "guntrap.deployed": ["Shotgun Trap", "entity"], autoturret_deployed: ["Auto Turret", "entity"], "flameturret.deployed": ["Flame Turret", "entity"],
+  flameturret_fireball: ["Flame Turret", "entity"], "teslacoil.deployed": ["Tesla Coil", "entity"], landmine: ["Landmine", "entity"], beartrap: ["Bear Trap", "entity"],
+  "spikes.floor": ["Floor Spikes", "entity"], "lock.code": ["Code Lock", "entity"], campfire: ["Campfire", "entity"],
+  "barricade.wood": ["Wooden Barricade", "entity"], "barricade.woodwire": ["Wooden Barricade", "entity"], "barricade.metal": ["Metal Barricade", "entity"],
+  "wall.external.high": ["High External Wooden Wall", "entity"], "wall.external.high.wood": ["High External Wooden Wall", "entity"],
+  "wall.external.high.stone": ["High External Stone Wall", "entity"], "wall.external.high.ice": ["High External Ice Wall", "entity"],
+  "wall.external.high.adobe": ["High External Adobe Wall", "entity"], icewall: ["Ice Wall", "entity"], graveyardfence: ["Graveyard Fence", "entity"],
+  "gates.external.high.wood": ["High External Wooden Gate", "entity"], "gates.external.high.stone": ["High External Stone Gate", "entity"],
+  "gates.external.high.adobe": ["High External Adobe Gate", "entity"],
+  "sentry.bandit.static": ["Bandit Sentry", "entity"], "sentry.scientist.static": ["Scientist Sentry", "entity"],
+  sam_site_turret_deployed: ["SAM Site", "entity"], sam_static: ["SAM Site", "entity"],
+  oilfireballsmall: ["Oil Fire", "entity"], napalm: ["Napalm", "entity"], fireball: ["Fireball", "entity"], fireball_small: ["Fireball", "entity"],
+  cargoshipdynamic1: ["Cargo Ship", "entity"], cargoshipdynamic2: ["Cargo Ship", "entity"], rowboat: ["Rowboat", "entity"], rhib: ["RHIB", "entity"],
+  hotairballoon: ["Hot Air Balloon", "entity"], "minicopter.entity": ["Minicopter", "entity"], "attackhelicopter.entity": ["Attack Helicopter", "entity"],
+  scraptransporthelicopter: ["Scrap Transport Helicopter", "entity"], "submarinesolo.entity": ["Submarine", "entity"], "submarineduo.entity": ["Submarine", "entity"],
+  rocket_crane_lift_trigger: ["Crane Lift", "entity"],
+};
+
+const titleCase = (v: string) => v.replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** A console name → the name to show and what it is. "1449205855" → Scientist; "autoturret_deployed (entity)" → Auto Turret. */
+export function sideName(raw: string): { name: string; kind: KillerKind } {
+  const name = cleanName(raw);
+  const lower = name.toLowerCase();
+  // "bear (bear)", "autoturret_deployed (entity)" → the part before the brackets.
+  const bare = lower.replace(/\s*\((?:entity|[a-z0-9_. -]+)\)$/, "").trim();
+  const hit = SIDES[lower] ?? SIDES[bare];
+  if (hit) return { name: hit[0], kind: hit[1] };
+  if (/^\d{3,}$/.test(name)) return { name: "Scientist", kind: "npc" };
+  if (/\(entity\)$/i.test(name)) {
+    const pretty = titleCase(bare.replace(/(\.entity|\.deployed|_deployed|\.static)$/g, "").replace(/[._-]+/g, " ").trim());
+    return { name: pretty || "Something", kind: NPC_PATTERN.test(pretty) ? "npc" : "entity" };
+  }
+  // Exact NPC names only: a gamertag like "WolfGang" or "xBotx" is still a player.
+  return { name, kind: /^(scientist|scarecrow|murderer|tunnel dweller|bear|polar bear|wolf|boar|stag|chicken|shark|bradley|patrol helicopter)$/i.test(name) ? "npc" : "player" };
+}
 
 /** "Bob[7656...]" → "Bob". Trims quotes and squeezes spaces. */
 export function cleanName(raw: string): string {
@@ -67,11 +123,20 @@ export function parseKillLine(raw: string): KillLine | null {
   for (const { re } of KILL_PATTERNS) {
     const g = re.exec(line)?.groups;
     if (!g) continue;
-    const killer = cleanName(g.killer ?? "");
-    const victim = cleanName(g.victim ?? "");
-    if (!killer || !victim || killer.length > 64 || victim.length > 64) return null;
+    const k = sideName(g.killer ?? "");
+    const v = sideName(g.victim ?? "");
+    if (!k.name || !v.name || k.name.length > 64 || v.name.length > 64) return null;
     const dist = g.dist ? Math.round(Number(g.dist)) : null;
-    return { killer, victim, weapon: prettyWeapon(g.weapon), distance: Number.isFinite(dist) ? dist : null, pve: NPC_PATTERN.test(killer) || NPC_PATTERN.test(victim), pos: parsePosition(line) };
+    return {
+      killer: k.name,
+      victim: v.name,
+      weapon: prettyWeapon(g.weapon),
+      distance: Number.isFinite(dist) ? dist : null,
+      pve: k.kind !== "player" || v.kind !== "player",
+      pos: parsePosition(line),
+      killerKind: k.kind,
+      victimKind: v.kind,
+    };
   }
   return null;
 }

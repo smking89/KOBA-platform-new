@@ -1,6 +1,6 @@
 import { ChannelType, type Client } from "discord.js";
 import { bountyChannel, onPlayerKill } from "./panels/rewards";
-import { eventsOnKill, passKillXp } from "@kobabot/core";
+import { eventsOnKill, passKillXp, removeNonPlayerStats } from "@kobabot/core";
 import { consoleDeps } from "./travel";
 import { EmbedBuilder } from "discord.js";
 import { claimOutbox, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
@@ -13,6 +13,10 @@ import { embed } from "./ui";
  */
 export function startKillfeed(client: Client) {
   const listening = new Set<string>();
+  // Older builds saved scientists (a number) and traps ("… (entity)") as players: clear those once.
+  void removeNonPlayerStats()
+    .then((n) => n && console.log(`[killfeed] removed ${n} non-player stats rows`))
+    .catch((err) => console.error("killfeed clean-up:", err));
 
   onConsoleLine((serverId, msg) => {
     const line = msg.Message ?? "";
@@ -32,7 +36,7 @@ export function startKillfeed(client: Client) {
       void eventsOnKill(serverId, kill, consoleDeps(serverId)).catch((err) => console.error("events kill:", err));
       const say = r.inGame ? inGameSay(r.inGame) : null;
       if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));
-      if (kill.killer.trim().toLowerCase() !== kill.victim.trim().toLowerCase()) await passKillXp(server.guildId, kill.killer, kill.pve).catch((err) => console.error("battle pass xp:", err));
+      if (kill.killerKind !== "npc" && kill.killerKind !== "entity" && kill.killerKind !== "natural" && kill.killer.trim().toLowerCase() !== kill.victim.trim().toLowerCase()) await passKillXp(server.guildId, kill.killer, kill.pve).catch((err) => console.error("battle pass xp:", err));
       if (!kill.pve) {
         // Bounties and rivals: announced in the bounty channel, or the killfeed channel.
         const lines = await onPlayerKill(server.guildId, kill.killer, kill.victim).catch((err) => (console.error("bounties/rivals:", err), [] as string[]));
