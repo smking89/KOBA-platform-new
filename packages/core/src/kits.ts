@@ -5,6 +5,8 @@
  *   kit delete "Kit" · kit list · kit info "Kit" · kit givetoplayer "Kit" "Gamertag"
  */
 
+import { getItem, isWearable } from "./items";
+
 export type KitContainer = "Wear" | "Main" | "Belt";
 
 /** 7 gear, 24 inventory and 6 belt slots, like the console inventory. */
@@ -34,7 +36,8 @@ export interface Kit {
 }
 
 const NAME_BAD = /["\\;\u0000-\u001f\u007f]/;
-export const SHORTNAME = /^[a-z0-9][a-z0-9._-]{0,47}$/;
+/** Rust shortnames are lowercase with dots; a few have one space (military flamethrower). */
+export const SHORTNAME = /^[a-z0-9](?:[a-z0-9._-]| (?=[a-z0-9])){0,47}$/;
 
 export function checkKitName(name: string): string | null {
   const n = name.trim();
@@ -44,7 +47,11 @@ export function checkKitName(name: string): string | null {
 }
 
 /** Problems with a kit before its commands are made, or null. */
-export function checkKit(kit: Kit, known?: (shortname: string) => boolean): string | null {
+export function checkKit(
+  kit: Kit,
+  known?: (shortname: string) => boolean,
+  wearable: (shortname: string) => boolean = isWearable,
+): string | null {
   const bad = checkKitName(kit.name);
   if (bad) return bad;
   if (!kit.items.length) return "Add at least one item.";
@@ -52,6 +59,7 @@ export function checkKit(kit: Kit, known?: (shortname: string) => boolean): stri
   for (const it of kit.items) {
     if (!SHORTNAME.test(it.shortname)) return `"${it.shortname}" isn't an item.`;
     if (known && !known(it.shortname)) return `"${it.shortname}" isn't on the Rust Console item list.`;
+    if (it.container === "Wear" && !wearable(it.shortname)) return `${itemName(it.shortname)} can't be worn, so it can't go in a Wear slot.`;
     if (!Number.isInteger(it.amount) || it.amount < 1 || it.amount > 99_999) return "Amounts are whole numbers from 1 to 99,999.";
     if (!(it.condition >= 0 && it.condition <= 1)) return "Condition is from 0 to 1.";
     const max = KIT_SLOTS.find((s) => s.container === it.container)?.count ?? 0;
@@ -63,6 +71,7 @@ export function checkKit(kit: Kit, known?: (shortname: string) => boolean): stri
   return null;
 }
 
+const itemName = (shortname: string) => getItem(shortname)?.name ?? shortname;
 const q = (s: string) => `"${s.replace(/["\\\r\n;]/g, "")}"`;
 const cond = (c: number) => String(Math.round(Math.min(1, Math.max(0, c)) * 1000) / 1000);
 
@@ -169,7 +178,8 @@ export function parseKitInfo(output: string, isItem: (shortname: string) => bool
       continue;
     }
     const container = (/\b(wear|belt|main)\b/i.exec(line)?.[1]?.toLowerCase() ?? "main") as "wear" | "belt" | "main";
-    const c: KitContainer = container === "wear" ? "Wear" : container === "belt" ? "Belt" : "Main";
+    // Something that can't be worn never lands in Wear, whatever the server listed.
+    const c: KitContainer = container === "wear" && isWearable(shortname) ? "Wear" : container === "belt" ? "Belt" : "Main";
     const rest = line.slice(line.toLowerCase().indexOf(shortname) + shortname.length);
     const amount = Number(/(?:x|amount[:=]?\s*|qty[:=]?\s*|\s)(\d{1,5})\b/i.exec(rest)?.[1] ?? "1");
     const condition = Number(/(?:condition|cond)[:=]?\s*(0(?:\.\d+)?|1(?:\.0+)?)/i.exec(rest)?.[1] ?? /\b(0\.\d+|1\.0+)\b/.exec(rest)?.[1] ?? "1");
@@ -182,7 +192,7 @@ export function parseKitInfo(output: string, isItem: (shortname: string) => bool
 
 /** Same rules the old KOBAbot used: only kit commands pass the no-login RCON link. */
 const NAME = String.raw`"[^"\\;\u0000-\u001f\u007f]{1,48}"`;
-const SN = String.raw`"?[a-z0-9][a-z0-9._-]{0,47}"?`;
+const SN = String.raw`(?:"?[a-z0-9][a-z0-9._-]{0,47}"?|"[a-z0-9][a-z0-9._ -]{0,46}[a-z0-9]")`;
 const NUM = String.raw`"?\d{1,5}"?`;
 const COND = String.raw`"?(?:0(?:\.\d{1,3})?|1(?:\.0{1,3})?)"?`;
 const CONT = String.raw`"?(?:Main|Belt|Wear)"?`;
