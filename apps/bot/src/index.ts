@@ -33,6 +33,7 @@ import { handlePartnerButton, handlePartnerModal, startBusinessLoop } from "./pa
 import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
+import { handleMenuButton, handleMenuModal, handleMenuSelect, handleMenuUserSelect } from "./panels/menu-actions";
 import { handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
 
 const token = process.env.DISCORD_TOKEN;
@@ -179,7 +180,9 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "nw") return handleNetworkButton(i, parts);
     if (parts[0] === "hub") return handleHubButton(i, parts);
     if (parts[0] === "vf") return handleVerifyButton(i, parts);
+    if (parts[0] === "mn") return handleMenuButton(i, parts);
   }
+  if (i.isUserSelectMenu() && parts[0] === "mn") return handleMenuUserSelect(i, parts);
   if (i.isRoleSelectMenu() && parts[0] === "hub") return handleHubRoleSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);
@@ -193,6 +196,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "a") return handleArcadeSelect(i, parts);
     if (parts[0] === "tk") return handleTicketSelect(i);
     if (parts[0] === "hub") return handleHubSelect(i, parts);
+    if (parts[0] === "mn") return handleMenuSelect(i, parts);
   }
   if (i.isModalSubmit()) {
     if (parts[0] === "link") return handleLinkSubmit(i);
@@ -207,6 +211,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "pt") return handlePartnerModal(i);
     if (parts[0] === "nw") return handleNetworkModal(i, parts);
     if (parts[0] === "vf") return handleVerifyModal(i);
+    if (parts[0] === "mn") return handleMenuModal(i, parts);
   }
 });
 

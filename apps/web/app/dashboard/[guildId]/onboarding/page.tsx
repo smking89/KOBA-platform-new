@@ -57,7 +57,7 @@ export default async function Onboarding({ params, searchParams }: { params: Pro
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted">Red: joined. Grey: left. Players see their invites with /me invites.</p>
+        <p className="text-xs text-muted">Red: joined. Grey: left. Players see their invites in /menu → Invites.</p>
       </section>
 
       <form action={saveOnboardingForm.bind(null, guildId)} className="space-y-4">
@@ -120,7 +120,7 @@ export default async function Onboarding({ params, searchParams }: { params: Pro
 
         <section className="card space-y-3">
           <h2 className="font-bold">Captcha verify</h2>
-          <p className="text-sm text-muted">Post the Verify panel with /post verify (or the owner hub). Members read a code from a picture and type it to get the verified role. Three tries.</p>
+          <p className="text-sm text-muted">Post the Verify panel with /server post → Captcha verify. Members read a code from a picture and type it to get the verified role. Three tries.</p>
           <Toggle name="verifyOn" label="Verification on" defaultChecked={s.verifyOn} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Verified role">{roleSelect("verifiedRoleId", s.verifiedRoleId)}</Field>

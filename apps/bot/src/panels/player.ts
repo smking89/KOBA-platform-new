@@ -15,48 +15,42 @@ import {
 import { UserError, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
-import { playerHubRow } from "./hub-menu";
+import { playerHubRows } from "./hub-menu";
 import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
 
 /** The public player panel: one message with buttons for everything a player does. */
 export function buildPlayerPanel(guildName: string) {
-  const line = (name: IconName, title: string, text: string) => `${iconText(name)}**${title}** ${text}`;
   return {
     embeds: [
       embed()
         .setTitle(`KOBAbot · ${guildName}`)
         .setDescription(
           [
-            "Use the buttons below. Only you see the reply.",
+            "Everything you do here starts on this panel. Only you see the replies.",
             "",
-            line("shop", "Shop", "browse and buy"),
-            line("balance", "Balance", "all your currencies"),
-            line("daily", "Daily", "free daily reward"),
-            line("bag", "Bag", "claim what you bought"),
-            line("link", "Link", "connect your gamertag"),
-            line("top", "Top", "leaderboards"),
-            line("games", "Games", "coin flip, duels and more"),
-            line("server", "ORP", "protect your base while you're offline"),
-            line("warning", "My strikes", "see strikes and appeal them"),
-            line("lfg", "LFG", "find people to play with"),
-            line("ticket", "Support", "open a private ticket with staff"),
-            line("player", "Roles", "pick pings, platform and more"),
-            line("top", "Battle pass", "your tier, rewards and badges"),
-            line("balance", "Network", "coins shared with partner servers"),
+            `${iconText("shop")}The buttons are the things you use most.`,
+            `${iconText("games")}The two menus hold everything else: games, rewards, pay, rivals, LFG, clan, referrals, support and more.`,
+            "",
+            "Prefer typing? **/menu** opens this just for you. **/shop**, **/play** and **/link** are shortcuts.",
           ].join("\n"),
         ),
     ],
     components: [
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(cid("p", "shop"), "Shop", "shop", ButtonStyle.Danger),
-        button(cid("p", "bal"), "Balance", "balance"),
+        button(cid("p", "bal"), "Wallet", "balance"),
         button(cid("p", "daily"), "Daily", "daily"),
         button(cid("p", "bag"), "Bag", "bag"),
         button(cid("p", "link"), "Link", "link"),
       ),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("p", "top"), "Top players", "top"), button(cid("p", "games"), "Games", "games"), button(cid("p", "orp"), "Base protection", "server"), button(cid("p", "strikes"), "My strikes", "warning"), button(cid("lfg", "browse"), "LFG", "lfg")),
-      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("tk", "open"), "Support", "ticket"), button(cid("p", "roles"), "Roles", "player"), button(cid("bp", "open"), "Battle pass", "top"), button(cid("p", "network"), "Network", "balance")),
-      playerHubRow(),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(cid("p", "games"), "Games", "games"),
+        button(cid("p", "top"), "Top players", "top"),
+        button(cid("bp", "open"), "Battle pass", "top"),
+        button(cid("lfg", "browse"), "LFG", "lfg"),
+        button(cid("tk", "open"), "Support", "ticket"),
+      ),
+      ...playerHubRows(),
     ],
   };
 }
@@ -144,7 +138,7 @@ export async function bagView(guildId: string, userId: string) {
   return { embeds: [e], components };
 }
 
-function linkModal() {
+export function linkModal() {
   return new ModalBuilder()
     .setCustomId(cid("link"))
     .setTitle("Link your gamertag")

@@ -54,7 +54,7 @@ export async function redeemReferral(guildId: string, newUserId: string, rawCode
   if (!code) throw new UserError("code", "That code doesn't exist.");
   if (code.ownerId === newUserId) throw new UserError("own", "You can't use your own code.");
   if (joinedAt && now.getTime() - joinedAt.getTime() > s.maxAgeDays * 86_400_000) throw new UserError("old", `Referral codes are for members who joined in the last ${s.maxAgeDays} days.`);
-  if (s.requireLink && !(await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: newUserId } } }))) throw new UserError("link", "Link your gamertag first with `/me link`.");
+  if (s.requireLink && !(await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: newUserId } } }))) throw new UserError("link", "Link your gamertag first with /link.");
   const currency = await activeCurrency(guildId, s.currencyId);
   return prisma.$transaction(async (tx) => {
     const use = await tx.referralUse.create({ data: { guildId, codeId: code.id, ownerId: code.ownerId, newUserId } }).catch((err) => {
