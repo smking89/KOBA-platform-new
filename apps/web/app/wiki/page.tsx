@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import { RIVALS_ICON } from "@/components/brand";
 import { Icon } from "@/components/Icon";
 import { WikiSearch } from "@/components/wiki/WikiSearch";
 import { WikiShell } from "@/components/wiki/WikiShell";
@@ -16,7 +18,7 @@ export default function WikiHome() {
         {WIKI.map((s) => (
           <section key={s.id} id={s.id} className="scroll-mt-20">
             <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-bold">
-              <Icon name={s.icon} size={22} className="text-white" /> {s.title}
+              {s.id === "rivals" ? <Image src={RIVALS_ICON} alt="" width={22} height={22} /> : <Icon name={s.icon} size={22} className="text-white" />} {s.title}
             </h2>
             <ul className="grid gap-2 sm:grid-cols-2">
               {s.articles.map((a) => (
