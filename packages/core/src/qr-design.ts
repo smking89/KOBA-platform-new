@@ -8,7 +8,7 @@ import QRCode from "qrcode";
  * so the target can change later without printing a new code. Plain codes hold their content directly.
  */
 
-export type QrKind = "url" | "discord" | "promo" | "coupon" | "text" | "wifi" | "email" | "sms";
+export type QrKind = "url" | "discord" | "promo" | "coupon" | "text";
 
 export type QrField = { id: string; label: string; placeholder?: string; max: number; multiline?: boolean; required?: boolean; secret?: boolean };
 
@@ -37,37 +37,6 @@ export const QR_KINDS: { id: QrKind; title: string; text: string; tracked: boole
     ],
   },
   { id: "text", title: "Text", text: "A short message, no internet needed", tracked: false, fields: [{ id: "text", label: "Text", max: 500, multiline: true, required: true }] },
-  {
-    id: "wifi",
-    title: "Wi-Fi",
-    text: "Join a Wi-Fi network",
-    tracked: false,
-    fields: [
-      { id: "ssid", label: "Network name", max: 64, required: true },
-      { id: "password", label: "Password (empty for an open network)", max: 64, secret: true },
-    ],
-  },
-  {
-    id: "email",
-    title: "Email",
-    text: "Start an email with the words filled in",
-    tracked: false,
-    fields: [
-      { id: "to", label: "Email address", placeholder: "support@example.com", max: 120, required: true },
-      { id: "subject", label: "Subject", max: 120 },
-      { id: "body", label: "Message", max: 400, multiline: true },
-    ],
-  },
-  {
-    id: "sms",
-    title: "Text message (SMS)",
-    text: "Start a text message",
-    tracked: false,
-    fields: [
-      { id: "phone", label: "Phone number", placeholder: "+15551234567", max: 20, required: true },
-      { id: "body", label: "Message", max: 300, multiline: true },
-    ],
-  },
 ];
 
 export const qrKind = (id: string) => QR_KINDS.find((k) => k.id === id);
@@ -124,31 +93,11 @@ export function qrTarget(kind: QrKind, content: Record<string, string>): string 
   return null;
 }
 
-const wifiEscape = (s: string) => s.replace(/([\\;,:"])/g, "\\$1");
-
 /** What a plain (untracked) code holds. */
 export function qrStaticPayload(kind: QrKind, content: Record<string, string>): string {
   switch (kind) {
     case "text":
       return content.text ?? "";
-    case "wifi":
-      return content.password
-        ? `WIFI:T:WPA;S:${wifiEscape(content.ssid ?? "")};P:${wifiEscape(content.password)};;`
-        : `WIFI:T:nopass;S:${wifiEscape(content.ssid ?? "")};;`;
-    case "email": {
-      const to = content.to ?? "";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new QrInputError("to", "That doesn't look like an email address.");
-      const q = new URLSearchParams();
-      if (content.subject) q.set("subject", content.subject);
-      if (content.body) q.set("body", content.body);
-      const qs = q.toString().replace(/\+/g, "%20");
-      return `mailto:${to}${qs ? `?${qs}` : ""}`;
-    }
-    case "sms": {
-      const phone = (content.phone ?? "").replace(/[^\d+]/g, "");
-      if (phone.replace(/\D/g, "").length < 5) throw new QrInputError("phone", "That doesn't look like a phone number.");
-      return `SMSTO:${phone}:${content.body ?? ""}`;
-    }
     case "url":
     case "promo":
       return normaliseUrl(content.url ?? "");

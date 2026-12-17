@@ -189,6 +189,12 @@ export function QrStudio({ mode, shortBase, editing, saveAction }: { mode: "free
 
         {step === 3 ? (
           <section className="space-y-3">
+            <p className="card flex items-start gap-2 text-sm">
+              <Icon name="games" size={18} className="mt-0.5 shrink-0 text-koba-gold" />
+              <span>
+                <b>This design is for the picture you download or print.</b> In game, Rust chat can only show plain squares in one colour, so KOBA always sends the code that way: dots, rounded shapes, colours, logo and frame don't go in game.
+              </span>
+            </p>
             <div className="card space-y-3">
               <h2 className="font-display text-lg font-bold title-shadow">Colours</h2>
               <div className="flex flex-wrap gap-2">
@@ -312,6 +318,15 @@ export function QrStudio({ mode, shortBase, editing, saveAction }: { mode: "free
                   <button type="button" className="btn-ghost w-full" onClick={() => downloadQrSvg(svg, fileName)}>
                     Download SVG (for print)
                   </button>
+                  {mode === "free" && kind === "url" ? (
+                    <div className="space-y-2 border-t border-line pt-3">
+                      <p className="text-sm font-semibold">Show it in game</p>
+                      <p className="text-xs text-muted">Rust chat is text only, so in game the code is plain white squares. Your colours, logo and frame stay on the PNG.</p>
+                      <a href={`/tools/qr/game?${new URLSearchParams({ url: payload, design: JSON.stringify({ ...design, logo: design.logo === "image" ? "none" : design.logo }) })}`} className="btn-primary w-full">
+                        <Icon name="broadcast" size={18} /> Send to my game server
+                      </a>
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>
