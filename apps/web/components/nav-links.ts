@@ -29,6 +29,8 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/vip", label: "VIP store", icon: "star", hint: "Sell VIP roles, paid with Stripe" },
   { href: "/rewards", label: "Referrals, codes and bounties", icon: "tag", hint: "Invite rewards, redeem codes, bounty rules" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now, timed announcements and QR codes" },
+  { href: "/analytics", label: "Analytics", icon: "pulse", hint: "Players, retention, busy hours, kills and sales" },
+  { href: "/deliveries", label: "Delivery log", icon: "check", hint: "Every item and kit given in game, with the console's answer" },
   { href: "/stats-channels", label: "Stats channels", icon: "pulse", hint: "Channel names with live player counts" },
   { href: "/faq", label: "FAQ auto-replies", icon: "chat", hint: "Keyword answers in chat" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },

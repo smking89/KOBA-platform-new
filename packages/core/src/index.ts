@@ -36,6 +36,8 @@ export * from "./kill-race";
 export * from "./vip-store";
 export * from "./qr";
 export * from "./channel-tools";
+export * from "./delivery-log";
+export * from "./analytics";
 export * from "./map-render";
 export * from "./streaming";
 export * from "./kit-image";

@@ -2980,3 +2980,39 @@ model FaqEntry {
 
   @@index([guildId])
 }
+
+// ─── Analytics and delivery log (ASTRObot parity) ───────────────────────────────────────────────────────
+
+/// One stay on a game server, from a join line to a leave line. Kept 90 days; feeds analytics.
+model PlayerSession {
+  id        String    @id @default(cuid())
+  guildId   String
+  serverId  String
+  /// lower-case gamertag
+  key       String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@index([guildId, startedAt])
+  @@index([serverId, key, endedAt])
+}
+
+/// Every in-game give KOBAbot sends (items and kits, from the shop, binds, events, automations...).
+/// Written before the console command, so a crash leaves "sending" rather than nothing.
+model DeliveryLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  serverId  String
+  gamertag  String
+  /// item | kit
+  kind      String
+  command   String
+  /// sending | confirmed | failed | unconfirmed | error | dismissed
+  status    String   @default("sending")
+  reply     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([guildId, createdAt])
+  @@index([guildId, status])
+}
