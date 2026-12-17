@@ -11,6 +11,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Background } from "@/components/Background";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { MusicProvider } from "@/lib/music";
 import { C } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -45,8 +46,10 @@ export default function Layout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="light" />
-        <Root />
+        <MusicProvider>
+          <StatusBar style="light" />
+          <Root />
+        </MusicProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
