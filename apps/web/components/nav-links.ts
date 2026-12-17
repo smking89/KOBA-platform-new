@@ -26,6 +26,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/pass", label: "Battle pass", icon: "rank", hint: "Seasons, XP and tier rewards" },
   { href: "/partners", label: "Partnerships", icon: "users", hint: "Team up with other servers" },
   { href: "/networks", label: "Partner networks", icon: "money", hint: "One currency shared with partner servers" },
+  { href: "/vip", label: "VIP store", icon: "star", hint: "Sell VIP roles on your own payment page" },
   { href: "/rewards", label: "Referrals, codes and bounties", icon: "tag", hint: "Invite rewards, redeem codes, bounty rules" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now and timed announcements" },
   { href: "/templates", label: "Templates", icon: "templates", hint: "Roles, channels and permissions in one tap" },

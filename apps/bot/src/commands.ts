@@ -1,3 +1,4 @@
+import { buildVipPanel } from "./panels/vip";
 import {
   ActionRowBuilder,
   ApplicationIntegrationType,
@@ -187,6 +188,7 @@ export const commandData = [
               { name: "Looking for group", value: "lfg" },
               { name: "Support tickets", value: "tickets" },
               { name: "Bounty board", value: "bounties" },
+              { name: "VIP store", value: "vip" },
               { name: "Self-assign role menu", value: "roles" },
               { name: "Captcha verify", value: "verify" },
               { name: "Where do you play? (Xbox, PlayStation, Steam roles)", value: "platform" },
@@ -361,6 +363,7 @@ async function postCommand(i: ChatInputCommandInteraction) {
   else if (panel === "owner") await i.channel.send(ownerHubView());
   else if (panel === "verify") await i.channel.send(buildVerifyPanel(i.guild!.name));
   else if (panel === "platform") await i.channel.send(buildPlatformPanel());
+  else if (panel === "vip") await i.channel.send(await buildVipPanel(guildId));
   else if (panel === "bounties") await i.channel.send(await buildBountyBoard(guildId));
   else if (panel === "roles") {
     if (!i.options.getString("menu")) throw new UserError("menu", "Pick which role menu in the menu option.");
