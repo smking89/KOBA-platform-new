@@ -89,3 +89,42 @@ describe("QR design", () => {
     expect(renderQrSvg("hi", { ...DEFAULT_QR_DESIGN, logo: "koba" }, { logoHref: "data:image/png;base64,AA==" })).toContain("<image");
   });
 });
+
+describe("in-game QR styles", async () => {
+  const { qrGameMessage, qrGameRows, qrMatrix, qrGameSayCommand } = await import("../src/qr");
+  const url = "https://beta.koba.games/q/abc234";
+
+  it("block style is the tested ASTRObot message", async () => {
+    const { qrMessage } = await import("../src/qr");
+    expect(qrGameMessage(url, "A | B", "blocks")).toBe(qrMessage(url, "A | B"));
+  });
+
+  it("highlight style is ASCII only, one text row per module row, light runs marked", () => {
+    const m = qrMatrix(url);
+    const rows = qrGameRows(url, "mark");
+    expect(rows).toHaveLength(m.length);
+    const msg = qrGameMessage(url, "FREE VIP+ | CODE FREE", "mark");
+    expect(/^[\x20-\x7e\n]*$/.test(msg)).toBe(true);
+    // Rebuild the module grid from the marks and compare.
+    rows.forEach((row, y) => {
+      const cells: boolean[] = [];
+      for (const part of row.split(/(<mark=#FFFFFF> +<\/mark>)/).filter(Boolean)) {
+        const light = part.startsWith("<mark");
+        const n = light ? part.replace(/<[^>]+>/g, "").length : part.length;
+        for (let i = 0; i < n; i++) cells.push(!light);
+      }
+      expect(cells).toEqual(m[y]);
+    });
+    expect(msg).toContain("FREE VIP+");
+    expect(qrGameSayCommand(url, "", "mark").startsWith("global.say <line-height=60%>")).toBe(true);
+  });
+
+  it("test short links are reserved and never handed out", async () => {
+    const { qrTestStyle, newQrSlug } = await import("../src/qr-design");
+    expect(qrTestStyle("qtesta")).toBe("blocks");
+    expect(qrTestStyle("qtestb")).toBe("mark");
+    let i = 0;
+    const seq = "qtestaabcdef".split("").map((c) => "abcdefghjkmnpqrstuvwxyz23456789".indexOf(c));
+    expect(newQrSlug(() => seq[i++ % seq.length]!)).not.toMatch(/^qtest/);
+  });
+});

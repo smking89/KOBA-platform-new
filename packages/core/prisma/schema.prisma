@@ -758,6 +758,8 @@ model InGameSetting {
   killfeedInGame   Boolean  @default(false)
   /// Same placeholders as the Discord killfeed.
   killfeedTemplate String   @default("{KillerPlayerName} killed {VictimPlayerName}")
+  /// How in-game QR codes are drawn (core/src/qr.ts QR_GAME_STYLES): "blocks" or "mark". Picked after the QR test.
+  qrStyle          String   @default("blocks")
   updatedAt        DateTime @updatedAt
 
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)

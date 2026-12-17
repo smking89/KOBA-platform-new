@@ -22,7 +22,8 @@
     "./badges": "./src/badges.ts",
     "./map-mark": "./src/map-mark.ts",
     "./developer-catalog": "./src/developer-catalog.ts",
-    "./qr-design": "./src/qr-design.ts"
+    "./qr-design": "./src/qr-design.ts",
+    "./qr": "./src/qr.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

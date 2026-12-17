@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { recordQrScan } from "@kobabot/core";
+import { qrTestStyle, recordQrScan } from "@kobabot/core";
 
 /**
  * KOBA QR short link. Every tracked QR code points here, so its owner can change the target without a new code.
@@ -8,6 +8,8 @@ import { recordQrScan } from "@kobabot/core";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const base = process.env.WEB_URL ?? req.nextUrl.origin;
+  const test = qrTestStyle(slug.toLowerCase());
+  if (test) return NextResponse.redirect(new URL(`/tools/qr/test?style=${test}`, base), 302);
   const hit = await recordQrScan(slug.toLowerCase());
   const res = !hit
     ? NextResponse.redirect(new URL("/coupon/missing", base), 302)
