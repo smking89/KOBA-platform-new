@@ -1,4 +1,4 @@
-import { decryptSecret, prisma, pruneConsoleLines, recordConsoleLine } from "@kobabot/core";
+import { decryptSecret, prisma, pruneConsoleLines, recordConsoleLine, sendLogged, settleStaleDeliveries, pruneDeliveryAndSessions } from "@kobabot/core";
 import { WebRcon, type RconMessage } from "@kobabot/core";
 
 /** Console lines each server pushes (kills, chat), passed to whoever listens (the killfeed). */
@@ -20,6 +20,9 @@ onConsoleLine((serverId, msg) => {
   if (printing) for (const line of String(msg.Message ?? "").split("\n")) if (line.trim()) console.log(`[console ${names.get(serverId) ?? serverId}] ${line}`);
 });
 setInterval(() => void pruneConsoleLines().catch(() => undefined), 3600_000).unref();
+// Delivery log: gives stuck in "sending" become unconfirmed; log rows and sessions older than 90 days go.
+setInterval(() => void settleStaleDeliveries().catch(() => undefined), 5 * 60_000).unref();
+setInterval(() => void pruneDeliveryAndSessions().catch(() => undefined), 6 * 3600_000).unref();
 
 /** One RCON connection per game server, opened on first use. */
 const clients = new Map<string, { client: WebRcon; updatedAt: number }>();
@@ -45,8 +48,9 @@ export async function getRcon(serverId: string): Promise<WebRcon> {
   return client;
 }
 
+/** Sends one console command. Item and kit gives are written to the delivery log around the send. */
 export async function sendCommand(serverId: string, command: string): Promise<string> {
-  return (await getRcon(serverId)).send(command);
+  return sendLogged(serverId, command, async (cmd) => (await getRcon(serverId)).send(cmd));
 }
 
 /** A command whose output may also arrive as console log lines (see WebRcon.sendCollect). */

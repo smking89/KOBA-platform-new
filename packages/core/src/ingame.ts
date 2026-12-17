@@ -76,6 +76,13 @@ export async function dueAnnouncements(now = new Date()) {
   return out;
 }
 
+/** Opens a session on join (closing any left open), closes it on leave. Feeds analytics. */
+async function trackSession(guildId: string, serverId: string, key: string, online: boolean, now: Date) {
+  // A join with a session still open means the leave line was missed: end it at the new join.
+  await prisma.playerSession.updateMany({ where: { serverId, key, endedAt: null }, data: { endedAt: now } });
+  if (online) await prisma.playerSession.create({ data: { guildId, serverId, key, startedAt: now } });
+}
+
 /**
  * Someone joined or left: updates who is online (ORP uses this) and sends the join, first-join or leave messages.
  * Returns true when this is the first time the player was seen on that server.
@@ -90,6 +97,7 @@ export async function recordPresence(serverId: string, gamertag: string, online:
     create: { serverId, key, gamertag, online, firstSeen: now, lastSeen: now },
     update: { gamertag, online, lastSeen: now },
   });
+  await trackSession(server.guildId, serverId, key, online, now).catch((err) => console.warn("session:", err));
   const values = { PlayerName: gamertag, ServerName: server.name };
   const first = online && !before;
   await notify(server.guildId, online ? (first ? "player.firstJoin" : "player.join") : "player.leave", values, { serverIds: [serverId] });
