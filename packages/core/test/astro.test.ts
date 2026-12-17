@@ -69,3 +69,22 @@ describe("KOBA Astro", () => {
     expect(a.points).toBe(0);
   });
 });
+
+describe("moving Rivals progress in", () => {
+  it("adds up once and keeps the stronger streak", async () => {
+    const { mergeAstro } = await import("../src/astro");
+    const a = emptyAstro();
+    a.points = 100;
+    a.owned = ["frame-gold"];
+    const rivals = { points: 50, lifetime: 80, spins: 1, owned: ["ring-fire", "nope"], equipped: { ring: "ring-fire" }, streak: { current: 9, longest: 9, lastDay: "2026-12-01", lastAt: T0, milestones: { 3: 1, 7: 2 } } };
+    expect(mergeAstro(a, "rivals", rivals, T0)).toBe(true);
+    expect(a.points).toBe(150);
+    expect(a.spins).toBe(1);
+    expect(a.owned.sort()).toEqual(["frame-gold", "ring-fire"]);
+    expect(a.equipped.ring).toBe("ring-fire");
+    expect(a.streak?.current).toBe(9);
+    expect(mergeAstro(a, "rivals", rivals, T0)).toBe(false);
+    expect(a.points).toBe(150);
+    expect(cleanAstro(a).merged).toEqual(["rivals"]);
+  });
+});

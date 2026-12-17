@@ -461,6 +461,22 @@ export async function ensureKobaApp() {
   });
 }
 
+/**
+ * KOBA Rivals (koba.games) links a player's KOBA account once, so Rivals reads and writes the same Astro as the
+ * KOBA app. Its server finishes the sign-in, so the return address is a koba.games page (RIVALS_LINK_REDIRECT overrides).
+ */
+export const RIVALS_APP_ID = "koba-rivals";
+export const rivalsRedirect = (env: Record<string, string | undefined> = process.env) => env.RIVALS_LINK_REDIRECT ?? "https://koba.games/api/koba-link/callback";
+
+export async function ensureRivalsApp() {
+  const uris = [rivalsRedirect()];
+  return prisma.devApp.upsert({
+    where: { id: RIVALS_APP_ID },
+    create: { id: RIVALS_APP_ID, ownerId: "koba", name: "KOBA Rivals", description: "KOBA Rivals, KOBA's own player-finder app.", website: "https://koba.games", redirectUris: uris },
+    update: { redirectUris: uris },
+  });
+}
+
 export function redirectAllowed(app: { id: string; redirectUris: string[] }, uri: string, env: Record<string, string | undefined> = process.env) {
   if (app.redirectUris.includes(uri)) return true;
   if (app.id !== KOBA_APP_ID || env.KOBA_APP_EXPO_GO === "off") return false;
@@ -470,7 +486,7 @@ export function redirectAllowed(app: { id: string; redirectUris: string[] }, uri
 /** Checks an authorize request before the user sees the consent screen. */
 export async function checkAuthorize(q: URLSearchParams) {
   const clientId = q.get("client_id") ?? "";
-  const app = clientId === KOBA_APP_ID ? await ensureKobaApp() : await prisma.devApp.findUnique({ where: { id: clientId } });
+  const app = clientId === KOBA_APP_ID ? await ensureKobaApp() : clientId === RIVALS_APP_ID ? await ensureRivalsApp() : await prisma.devApp.findUnique({ where: { id: clientId } });
   if (!app || app.status !== "active") throw new UserError("client", "This app doesn't exist or is suspended.");
   const redirectUri = q.get("redirect_uri") ?? "";
   if (!redirectAllowed(app, redirectUri)) throw new UserError("redirect", "This redirect URL isn't on the app's list.");

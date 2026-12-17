@@ -147,9 +147,11 @@ export type AstroState = {
   equipped: Partial<Record<LookKind, string>>;
   history: { at: number; label: string }[];
   streak: Streak | null;
+  /** Other stores already moved in (for example "rivals"), so a move never counts twice. */
+  merged: string[];
 };
 
-export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null });
+export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null, merged: [] });
 
 /** Tidies stored state: unknown looks dropped, equipped only what's owned and of the right kind. */
 export function cleanAstro(raw: Partial<AstroState>): AstroState {
@@ -169,7 +171,47 @@ export function cleanAstro(raw: Partial<AstroState>): AstroState {
     equipped,
     history: Array.isArray(raw.history) ? raw.history.slice(0, 10) : [],
     streak: raw.streak && typeof raw.streak === "object" ? raw.streak : null,
+    merged: Array.isArray(raw.merged) ? raw.merged.filter((x) => typeof x === "string").slice(0, 10) : [],
   };
+}
+
+/**
+ * Moves another app's own Astro progress (KOBA Rivals before it used the central account) into this account, once
+ * per source: points, spins, boosts and shields add up, owned looks join, worn looks fill empty slots, and the
+ * stronger streak stays. Returns false when that source was already moved.
+ */
+export function mergeAstro(a: AstroState, source: string, other: Partial<AstroState>, now: number) {
+  const key = source.slice(0, 20);
+  if (a.merged.includes(key)) return false;
+  const o = cleanAstro(other);
+  a.points += o.points;
+  a.lifetime += o.lifetime;
+  a.spins += o.spins;
+  a.boosts += o.boosts;
+  a.shields += o.shields;
+  a.boostUntil = Math.max(a.boostUntil ?? 0, o.boostUntil ?? 0) || null;
+  a.owned = [...new Set([...a.owned, ...o.owned])];
+  for (const k of LOOK_KINDS) if (!a.equipped[k] && o.equipped[k]) a.equipped[k] = o.equipped[k];
+  if (o.streak && (!a.streak || (o.streak.lastAt ?? 0) > (a.streak.lastAt ?? 0) || o.streak.current > a.streak.current)) {
+    a.streak = { ...o.streak, longest: Math.max(o.streak.longest, a.streak?.longest ?? 0), milestones: { ...(a.streak?.milestones ?? {}), ...o.streak.milestones } };
+  }
+  a.merged.push(key);
+  remember(a, `Moved your ${source === "rivals" ? "KOBA Rivals" : source} progress here`, now);
+  return true;
+}
+
+/** Card looks for many accounts at once (for decks and lists in other apps). */
+export async function astroCards(accountIds: string[]) {
+  const ids = [...new Set(accountIds.filter((x) => typeof x === "string" && x.length <= 64))].slice(0, 200);
+  if (!ids.length) return {};
+  const rows = await prisma.astroProfile.findMany({ where: { accountId: { in: ids } } });
+  const now = Date.now();
+  const out: Record<string, { card: ReturnType<typeof cardLook>; boosted: boolean; streak: number }> = {};
+  for (const r of rows) {
+    const a = fromRow(r);
+    out[r.accountId] = { card: cardLook(a), boosted: (a.boostUntil ?? 0) > now, streak: streakView(a.streak, now, undefined, a.shields).current };
+  }
+  return out;
 }
 
 const addPoints = (a: AstroState, n: number) => {
