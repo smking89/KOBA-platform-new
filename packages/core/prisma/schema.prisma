@@ -2872,3 +2872,59 @@ model KillRaceEntry {
 
   @@id([raceId, discordId])
 }
+
+/// VIP store (ASTRObot parity): the owner sells Discord roles for real money on their OWN payment page
+/// (Cash App, PayPal, Tip4Serv...). KOBA never takes or holds the payment: staff confirm it and deliver.
+model VipStoreSettings {
+  guildId   String   @id
+  enabled   Boolean  @default(false)
+  /// The owner's own payment page, https only. {amount} is replaced with the price.
+  payUrl    String?
+  /// Shown in the receipt: what to write in the payment note, refund rules...
+  payNote   String   @default("Pay with the button, then post a screenshot here. Staff will deliver your role.")
+  /// Shown before prices, e.g. "$" or "£".
+  currencySign String @default("$")
+  updatedAt DateTime @updatedAt
+}
+
+model VipItem {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  description String   @default("")
+  /// Price in cents (or pence).
+  priceCents  Int
+  roleId      String
+  /// How long the role lasts. 0 = forever.
+  days        Int      @default(30)
+  /// Left to sell. Null = no limit.
+  stock       Int?
+  enabled     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([guildId])
+}
+
+model VipPurchase {
+  id          String    @id @default(cuid())
+  guildId     String
+  itemId      String
+  itemName    String
+  priceCents  Int
+  roleId      String
+  days        Int
+  buyerId     String
+  /// The private receipt channel.
+  channelId   String?
+  /// pending | delivered | cancelled | refunded | expired
+  status      String    @default("pending")
+  deliveredBy String?
+  deliveredAt DateTime?
+  expiresAt   DateTime?
+  remindedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([guildId, status])
+  @@index([status, expiresAt])
+}
