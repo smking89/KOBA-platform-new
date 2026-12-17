@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Image, Pressable, Text, View } from "react-native";
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { SignInCard } from "@/components/SignIn";
@@ -28,6 +29,7 @@ export default function Home() {
         </>
       ) : (
         <>
+          {me.data?.account_type === "business" ? <P muted center>Business account</P> : null}
           {/* Your card wears the Astro looks from your KOBA account (the same ones Rivals and the site show). */}
           <Pressable onPress={() => router.navigate("/astro")} accessibilityRole="button" accessibilityLabel="Open KOBA Astro">
             <PlayerCard me={me.data} look={astro.data?.card} streak={astro.data?.streak.current} />
@@ -43,6 +45,9 @@ export default function Home() {
             />
             <Tile title="Servers" line="Live server cards" onPress={() => router.navigate("/servers")} />
           </View>
+          {me.data?.account_type === "business" ? (
+            <Tile title="Dashboard" line="Your KOBAbot dashboard" onPress={() => void WebBrowser.openBrowserAsync("https://beta.koba.games/dashboard")} />
+          ) : null}
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Tile title="Chats" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
             <Tile title="Ranks" line="Top players" onPress={() => router.navigate("/rankings")} />

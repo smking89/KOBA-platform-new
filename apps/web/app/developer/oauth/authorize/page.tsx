@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { KOBA_APP_ID, UserError, checkAuthorize, issueCode } from "@kobabot/core";
+import { KOBA_APP_ID, UserError, checkAuthorize, ensureAccount, issueCode } from "@kobabot/core";
 import { OAUTH_SCOPES } from "@kobabot/core/developer-catalog";
 import { BRAND_ICON } from "@/components/brand";
 import { Icon } from "@/components/Icon";
@@ -29,6 +29,10 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
   const q = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
   const session = await getSession();
   if (!session) redirect(devLogin(`/oauth/authorize?${q.toString().replace(/\+/g, "%20")}`));
+  // First sign-in (also from the KOBA app): pick Player or Business before going back to the app.
+  const welcomeUrl = `${process.env.WEB_URL ?? ""}/welcome?${new URLSearchParams({ next: `/developer/oauth/authorize?${q.toString().replace(/\+/g, "%20")}` })}`;
+  const account = await ensureAccount(session.userId, { id: session.userId, name: session.username, avatar: session.avatar }).catch(() => null);
+  if (account && !account.accountType) redirect(welcomeUrl);
   let check: Awaited<ReturnType<typeof checkAuthorize>>;
   try {
     check = await checkAuthorize(q);

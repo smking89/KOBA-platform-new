@@ -2,6 +2,8 @@ export type Me = {
   id: string;
   username: string;
   avatar: string | null;
+  /** Picked on first sign-in on the KOBA site. */
+  account_type?: "player" | "business" | null;
   gamertag?: string | null;
   gamertag_verified?: boolean;
   rank?: { score: number; tier: string; level: number; xp: number; prestige: number } | null;

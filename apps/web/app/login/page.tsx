@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
-import { emailConfigured, xboxConfigured, xboxErrorText } from "@kobabot/core";
+import { accountOf, emailConfigured, xboxConfigured, xboxErrorText } from "@kobabot/core";
 import { EmailCodeForm } from "@/components/EmailCodeForm";
 import { Icon } from "@/components/Icon";
 import { PublicShell } from "@/components/PublicShell";
+import { afterSignInUrl } from "@/lib/after-sign-in";
 import { safeNext } from "@/lib/safe-next";
 import { getSession } from "@/lib/session";
 
@@ -15,7 +16,8 @@ export const metadata = { title: "Sign in" };
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const q = await searchParams;
   const next = safeNext(q.next ?? null);
-  if (await getSession()) redirect(next ?? "/me/profile");
+  const s = await getSession();
+  if (s) redirect(afterSignInUrl((await accountOf(s.userId)) ?? { accountType: null }, next));
   const qs = next ? `&${new URLSearchParams({ next })}` : "";
   const error = q.error === "xbox_off" ? "Xbox sign-in isn't switched on yet." : q.error ? xboxErrorText(q.error) : null;
   return (

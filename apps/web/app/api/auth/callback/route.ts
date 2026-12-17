@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { safeNext } from "@/lib/safe-next";
 import { NextResponse, type NextRequest } from "next/server";
 import { UserError, linkDiscord, signInWithDiscord } from "@kobabot/core";
+import { afterSignInUrl } from "@/lib/after-sign-in";
 import { createSession, getSession } from "@/lib/session";
 
 const API = "https://discord.com/api/v10";
@@ -69,5 +70,5 @@ export async function GET(req: NextRequest) {
   await createSession({ userId: account.id, username: account.name, avatar: account.avatar ?? discordUser.avatar, discordId: user.id, via: "discord", guildIds });
   const next = safeNext(jar.get("kobabot_next")?.value ?? null);
   jar.delete("kobabot_next");
-  return NextResponse.redirect(new URL(next ?? "/dashboard", base));
+  return NextResponse.redirect(new URL(afterSignInUrl(account, next), base));
 }

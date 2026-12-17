@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { UserError, discordIdOfAccount, saveXboxLink, signInWithXbox, xboxProfileFromCode } from "@kobabot/core";
+import { afterSignInUrl } from "@/lib/after-sign-in";
 import { safeNext } from "@/lib/safe-next";
 import { createSession, getSession } from "@/lib/session";
 
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
       // Keeps the gamertag current (and saves it for a new account).
       await saveXboxLink(account.id, profile);
       await createSession({ userId: account.id, username: account.name, avatar: account.avatar, discordId: await discordIdOfAccount(account.id), via: "xbox", guildIds: [] });
-      return NextResponse.redirect(`${base}${next ?? "/me/profile"}`);
+      return NextResponse.redirect(`${base}${afterSignInUrl(account, next)}`);
     }
     await saveXboxLink(session!.userId, profile);
     return back({ xbox: "linked" });

@@ -155,7 +155,7 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
   },
   {
     id: "me", group: "Account", method: "GET", path: "/v1/me", scope: "oauth",
-    summary: "The signed-in user, with a \"Login with KOBA\" access token.",
+    summary: "The signed-in user, with a \"Login with KOBA\" access token. account_type is player or business (picked on first sign-in).",
     params: [],
   },
   {
