@@ -44,12 +44,26 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
   const { app, scopes } = check;
 
   // KOBA's own phone app needs no "Allow" step: signing in with Discord is the answer. Straight back to the app.
+  // Not a server redirect: phone browsers can refuse to open an app (koba://, exp://) from a redirect nobody
+  // tapped, which left players on a blank page. The page tries by itself and also shows a button to tap.
   if (app.id === KOBA_APP_ID) {
     const code = await issueCode({ appId: app.id, user: { id: session.userId, username: session.username, avatar: session.avatar }, scopes, redirectUri: check.redirectUri, challenge: check.challenge });
     const back = new URL(check.redirectUri);
     back.searchParams.set("code", code);
     if (check.state) back.searchParams.set("state", check.state);
-    redirect(back.toString());
+    const href = back.toString();
+    return (
+      <SignInScreen>
+        <div className="card space-y-4 text-center">
+          <p className="font-display text-2xl font-bold">You&apos;re signed in</p>
+          <p className="text-sm text-soft">
+            Signed in as <b className="text-white">{session.username}</b>. Tap below to go back to the KOBA app.
+          </p>
+          <a href={href} className="btn-primary block w-full">Back to the KOBA app</a>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: `location.replace(${JSON.stringify(href).replace(/</g, "\\u003c")})` }} />
+      </SignInScreen>
+    );
   }
 
   return (
