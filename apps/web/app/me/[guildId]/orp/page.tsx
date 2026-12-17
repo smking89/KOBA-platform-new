@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { gridRef, playerOrps, prisma } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { requireDiscordSession } from "@/lib/session";
 import { BasePicker } from "@/components/BasePicker";
 import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icon";
@@ -13,10 +13,10 @@ export const metadata = { title: "Base protection" };
 export default async function PlayerOrp({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<{ server?: string; saved?: string; error?: string }> }) {
   const { guildId } = await params;
   const q = await searchParams;
-  const session = await requireSession(`/me/${guildId}/orp`);
+  const session = await requireDiscordSession(`/me/${guildId}/orp`);
   const [guild, link] = await Promise.all([
     prisma.guild.findUnique({ where: { id: guildId }, select: { name: true } }),
-    prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: session.userId } } }),
+    prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: session.discordId } } }),
   ]);
   const servers = guild ? await prisma.gameServer.findMany({ where: { guildId, enabled: true, orp: { enabled: true } }, include: { orp: true }, orderBy: { name: "asc" } }) : [];
   const s = servers.find((x) => x.id === q.server) ?? servers[0];

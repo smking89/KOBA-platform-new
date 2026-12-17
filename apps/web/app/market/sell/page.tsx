@@ -114,7 +114,7 @@ export default async function Sell({ searchParams }: { searchParams: Promise<{ k
               </div>
               <p className="text-xs text-muted">
                 Just made the Discord server or got Manage Server?{" "}
-                <a href={`/api/auth/login?${new URLSearchParams({ next: "/market/sell" })}`} className="underline">
+                <a href={`/login?${new URLSearchParams({ next: "/market/sell" })}`} className="underline">
                   Sign in again
                 </a>{" "}
                 so KOBA sees it.

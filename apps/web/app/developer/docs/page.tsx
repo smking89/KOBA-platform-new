@@ -12,7 +12,7 @@ export default function Docs() {
       <div className="space-y-4">
         <Section title="1. Make an app and a key">
           <p>
-            Sign in with Discord on <Link className="text-koba-gold underline" href={devUrl("/apps")}>Your apps</Link>, make an app, then make a key with the scopes you need. The full key
+            Sign in to KOBA on <Link className="text-koba-gold underline" href={devUrl("/apps")}>Your apps</Link>, make an app, then make a key with the scopes you need. The full key
             is shown once: copy it into your server&apos;s environment, never into a web page or a public repo. KOBA stores only a hash of it.
           </p>
           <ul className="grid gap-1.5 sm:grid-cols-2">

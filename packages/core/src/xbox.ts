@@ -8,6 +8,7 @@
  */
 import { prisma } from "./db";
 import { UserError } from "./errors";
+import { accountIdOfDiscord, discordIdOfAccount } from "./accounts";
 import { saveIdentity } from "./identity";
 
 const MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
@@ -119,13 +120,14 @@ export async function saveXboxLink(userId: string, profile: XboxProfile, now = n
   const taken = await prisma.xboxAccount.findUnique({ where: { xuid: profile.xuid } });
   if (taken && taken.userId !== userId) throw fail("xbox_taken");
   const gamertag = profile.gamertag.slice(0, 32);
+  const discordId = await discordIdOfAccount(userId);
   await prisma.$transaction([
     prisma.xboxAccount.upsert({
       where: { userId },
       create: { userId, xuid: profile.xuid, gamertag, linkedAt: now, checkedAt: now },
       update: { xuid: profile.xuid, gamertag, checkedAt: now },
     }),
-    prisma.playerLink.deleteMany({ where: { gamertag: { equals: gamertag, mode: "insensitive" }, NOT: { discordId: userId } } }),
+    prisma.playerLink.deleteMany({ where: { gamertag: { equals: gamertag, mode: "insensitive" }, ...(discordId ? { NOT: { discordId } } : {}) } }),
   ]);
   // The central identity every KOBA platform reads (identity.ts). Microsoft sign-in beats an in-game claim.
   await saveIdentity(userId, "xbox", gamertag, "microsoft", now);
@@ -153,7 +155,8 @@ export async function xboxOwnerOf(gamertag: string): Promise<string | null> {
  */
 export async function checkGamertagClaim(guildId: string, discordId: string, typed: string): Promise<{ gamertag: string; verified: boolean }> {
   const want = typed.trim().toLowerCase();
-  const mine = await prisma.gameIdentity.findMany({ where: { userId: discordId }, orderBy: { verifiedAt: "desc" }, select: { name: true, nameKey: true } });
+  const accountId = await accountIdOfDiscord(discordId);
+  const mine = await prisma.gameIdentity.findMany({ where: { userId: accountId }, orderBy: { verifiedAt: "desc" }, select: { name: true, nameKey: true } });
   if (mine.length) {
     const hit = mine.find((m) => m.nameKey === want);
     if (!hit) {
@@ -164,6 +167,6 @@ export async function checkGamertagClaim(guildId: string, discordId: string, typ
     return { gamertag: hit.name, verified: true };
   }
   const owner = (await prisma.gameIdentity.findFirst({ where: { nameKey: want }, select: { userId: true } }))?.userId ?? (await xboxOwnerOf(typed));
-  if (owner && owner !== discordId) throw new UserError("taken", "That gamertag is verified on another KOBA account. Ask staff if it's yours.");
+  if (owner && owner !== accountId) throw new UserError("taken", "That gamertag is verified on another KOBA account. Ask staff if it's yours.");
   return { gamertag: typed.trim(), verified: false };
 }

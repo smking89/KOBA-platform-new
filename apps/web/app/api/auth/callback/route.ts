@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { safeNext } from "@/lib/safe-next";
 import { NextResponse, type NextRequest } from "next/server";
-import { createSession } from "@/lib/session";
+import { UserError, linkDiscord, signInWithDiscord } from "@kobabot/core";
+import { createSession, getSession } from "@/lib/session";
 
 const API = "https://discord.com/api/v10";
 const MANAGE_GUILD = 0x20n;
@@ -42,13 +43,31 @@ export async function GET(req: NextRequest) {
     .filter((g) => g.owner || (BigInt(g.permissions) & (MANAGE_GUILD | ADMINISTRATOR)) !== 0n)
     .map((g) => g.id);
 
-  await createSession({
-    userId: user.id,
-    username: user.global_name ?? user.username,
+  const discordUser = {
+    id: user.id,
+    name: user.global_name ?? user.username,
     avatar: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : null,
-    guildIds,
-  });
+  };
+  const base = process.env.WEB_URL ?? req.url;
+
+  // "Link Discord" from the account page: add it to the account that's signed in (Xbox or email).
+  const linking = jar.get("kobabot_discord_link")?.value === "1";
+  jar.delete("kobabot_discord_link");
+  const current = linking ? await getSession() : null;
+  if (current) {
+    try {
+      const a = await linkDiscord(current.userId, discordUser);
+      await createSession({ ...current, discordId: a.discordId, guildIds });
+      return NextResponse.redirect(new URL("/me/profile?discord=linked#sign-in", base));
+    } catch (e) {
+      if (e instanceof UserError) return NextResponse.redirect(new URL(`/me/profile?${new URLSearchParams({ discord_error: e.message })}#sign-in`, base));
+      throw e;
+    }
+  }
+
+  const account = await signInWithDiscord(discordUser);
+  await createSession({ userId: account.id, username: account.name, avatar: account.avatar ?? discordUser.avatar, discordId: user.id, via: "discord", guildIds });
   const next = safeNext(jar.get("kobabot_next")?.value ?? null);
   jar.delete("kobabot_next");
-  return NextResponse.redirect(new URL(next ?? "/dashboard", process.env.WEB_URL ?? req.url));
+  return NextResponse.redirect(new URL(next ?? "/dashboard", base));
 }

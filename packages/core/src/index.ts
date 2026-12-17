@@ -92,3 +92,4 @@ export * from "./events";
 export * from "./onboarding";
 
 export * from "./automations";
+export * from "./accounts";

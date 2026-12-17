@@ -2,12 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { UserError, appealStrike, clockIn, clockOut, completeAssignment, prisma, respondToInvite } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { requireDiscordSession } from "@/lib/session";
 
 async function go(guildId: string, page: "staff" | "strikes", fn: (userId: string) => Promise<unknown>, saved: string): Promise<never> {
-  const session = await requireSession(`/me/${guildId}/${page}`);
+  const session = await requireDiscordSession(`/me/${guildId}/${page}`);
   try {
-    await fn(session.userId);
+    await fn(session.discordId);
   } catch (e) {
     if (e instanceof UserError) redirect(`/me/${guildId}/${page}?error=${encodeURIComponent(e.message)}`);
     throw e;

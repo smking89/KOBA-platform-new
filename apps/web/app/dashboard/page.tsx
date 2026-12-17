@@ -23,6 +23,14 @@ export default async function PickGuild() {
           </a>
         }
       />
+      {session.via && session.via !== "discord" ? (
+        <div className="card mb-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">Discord tells KOBA which servers you manage, so server dashboards need a Discord sign-in. Your KOBA account stays the same.</p>
+          <a href={`/api/auth/login?${new URLSearchParams({ provider: "discord", next: "/dashboard" })}`} className="btn-primary min-h-11 px-4">
+            Continue with Discord
+          </a>
+        </div>
+      ) : null}
       {guilds.length === 0 ? (
         <Empty>No servers yet. Add KOBAbot to a Discord server you manage, then refresh.</Empty>
       ) : (

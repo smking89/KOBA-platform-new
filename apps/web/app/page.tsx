@@ -21,8 +21,8 @@ const FEATURES: { t: string; d: string; icon: IconName }[] = [
 /** koba.games landing, laid out like the KOBA Rivals page: big words left, the app in a phone, points right. */
 export default async function Home() {
   const session = await getSession();
-  const go = session ? "/dashboard" : "/api/auth/login";
-  const goLabel = session ? "Open dashboard" : "Log in with Discord";
+  const go = session ? "/dashboard" : "/login";
+  const goLabel = session ? "Open dashboard" : "Sign in";
   return (
     <main className="flex min-h-dvh flex-col overflow-x-hidden">
       <header className="mx-auto flex w-[min(100%-44px,1280px)] items-center justify-between py-4 lg:py-6">

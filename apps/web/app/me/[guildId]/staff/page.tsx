@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { assignmentsFor, getStaffSettings, prisma, staffEarnings, staffPresence, staffRoleLabel, staffRulesFor } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { requireDiscordSession } from "@/lib/session";
 import { Icon } from "@/components/Icon";
 import { answerInviteAction, clockInAction, clockOutAction, completeAssignmentAction } from "./actions";
 
@@ -22,10 +22,10 @@ function hours(minutes: number) {
 export default async function MyStaff({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { guildId } = await params;
   const q = await searchParams;
-  const session = await requireSession(`/me/${guildId}/staff`);
+  const session = await requireDiscordSession(`/me/${guildId}/staff`);
   const [guild, member] = await Promise.all([
     prisma.guild.findUnique({ where: { id: guildId }, select: { name: true } }),
-    prisma.staffMember.findUnique({ where: { guildId_discordId: { guildId, discordId: session.userId } } }),
+    prisma.staffMember.findUnique({ where: { guildId_discordId: { guildId, discordId: session.discordId } } }),
   ]);
   const settings = await getStaffSettings(guildId);
   const rules = member ? await staffRulesFor(guildId, member.role) : [];

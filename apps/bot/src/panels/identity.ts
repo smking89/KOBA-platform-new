@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, type ButtonInteraction, type ChatInputCommandInteraction } from "discord.js";
-import { type IdentityChallengeView, UserError, cancelIdentityChallenge, currentIdentityChallenge, identitiesOf, platformLabel, prisma, startIdentityChallenge } from "@kobabot/core";
+import { type IdentityChallengeView, UserError, accountIdOfDiscord, cancelIdentityChallenge, currentIdentityChallenge, identitiesOf, platformLabel, prisma, startIdentityChallenge } from "@kobabot/core";
 import { linkInGuild } from "../identity";
 import { PRIVATE, button, cid, embed, linkButton, replyError } from "../ui";
 
@@ -10,7 +10,7 @@ import { PRIVATE, button, cid, embed, linkButton, replyError } from "../ui";
 
 /** The Link button and /link: a player who is already verified on KOBA is linked here without typing anything. */
 export async function linkFromIdentity(i: ButtonInteraction | ChatInputCommandInteraction): Promise<boolean> {
-  const ids = await identitiesOf(i.user.id);
+  const ids = await identitiesOf(await accountIdOfDiscord(i.user.id));
   if (!ids.length || !i.guild) return false;
   await i.deferReply(PRIVATE);
   await linkInGuild(i.guild, i.user.id);
@@ -61,8 +61,9 @@ export async function handleIdentityButton(i: ButtonInteraction, parts: string[]
   try {
     if (action === "check" || action === "cancel") {
       await i.deferUpdate();
-      if (action === "cancel") await cancelIdentityChallenge(i.user.id);
-      const c = await currentIdentityChallenge(i.user.id);
+      const account = await accountIdOfDiscord(i.user.id);
+      if (action === "cancel") await cancelIdentityChallenge(account);
+      const c = await currentIdentityChallenge(account);
       if (!c) return void (await i.editReply({ embeds: [embed().setDescription("No challenge yet.")], components: [] }));
       if (c.status === "verified" && i.guild) await linkInGuild(i.guild, i.user.id);
       return void (await i.editReply(challengeView(c)));
@@ -74,7 +75,7 @@ export async function handleIdentityButton(i: ButtonInteraction, parts: string[]
     if (!link) throw new UserError("no_link", "Link your gamertag first with the Link button.");
     const server = await prisma.gameServer.findFirst({ where: { guildId, enabled: true, lastSyncAt: { gte: new Date(Date.now() - 30 * 60_000) } }, orderBy: { lastSyncAt: "desc" }, select: { id: true } });
     if (!server) throw new UserError("no_server", "None of this server's game servers is online with KOBA right now. Try again later, or verify on the KOBA site.");
-    const c = await startIdentityChallenge(i.user.id, { platform: action, name: link.gamertag, serverId: server.id, source: "discord" });
+    const c = await startIdentityChallenge(await accountIdOfDiscord(i.user.id), { platform: action, name: link.gamertag, serverId: server.id, source: "discord" });
     await i.editReply(challengeView(c));
   } catch (err) {
     await replyError(i, err);

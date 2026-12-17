@@ -216,7 +216,7 @@ function BoostSheet({ title, word, boostKey, status, onClose, onBoosted }: { tit
               <RocketIcon size={18} /> {busy ? "Boosting…" : full ? "Stack full" : status && !status.canBoost ? "Can't boost" : `Boost for ${n(status?.cost ?? 0)}`}
             </button>
           ) : (
-            <a ref={confirm as never} href={`/api/auth/login?next=${encodeURIComponent(location.pathname)}`} className="btn-go">
+            <a ref={confirm as never} href={`/login?next=${encodeURIComponent(location.pathname)}`} className="btn-go">
               Sign in to boost
             </a>
           )}

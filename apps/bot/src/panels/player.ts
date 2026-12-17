@@ -12,7 +12,7 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, identitiesOf, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
+import { UserError, accountIdOfDiscord, identitiesOf, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
 import { UNVERIFIED_NOTE, linkFromIdentity, verifyRow } from "./identity";
@@ -270,7 +270,7 @@ export async function handleLinkSubmit(i: ModalSubmitInteraction) {
 
 /** "Linked", with Verify buttons: a typed gamertag isn't proven until the player does KOBA's in-game challenge. */
 export async function linkedReply(saved: string, userId: string) {
-  if ((await identitiesOf(userId)).length) return { embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**. It's verified on your KOBA account.`)], components: [] };
+  if ((await identitiesOf(await accountIdOfDiscord(userId))).length) return { embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**. It's verified on your KOBA account.`)], components: [] };
   return { embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.\n\n${UNVERIFIED_NOTE}`)], components: [verifyRow()] };
 }
 

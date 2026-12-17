@@ -26,7 +26,7 @@ export function SignInCard({ why }: { why: string }) {
         />
       </View>
       {err ? <P center>{err}</P> : null}
-      <Note>You sign in on koba.games with Discord. The app never sees your Discord password.</Note>
+      <Note>You sign in on the KOBA site with Xbox, Discord or an email code. The app never sees your password.</Note>
     </Card>
   );
 }

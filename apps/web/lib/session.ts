@@ -7,11 +7,30 @@ import { getBotGuildIds } from "./discord";
 import { cookieDomain } from "./cookie-domain";
 
 export interface Session {
+  /** KOBA account id (accounts.ts). The Discord user id for accounts made with Discord. */
   userId: string;
   username: string;
   avatar: string | null;
-  /** Discord guilds where this user is owner or has Manage Server. */
+  /** The linked Discord user, or null for an account signed in without Discord. Missing on older cookies. */
+  discordId?: string | null;
+  /** How this session signed in. */
+  via?: "discord" | "xbox" | "email";
+  /** Discord guilds where this user is owner or has Manage Server (only known after a Discord sign-in). */
   guildIds: string[];
+}
+
+/** The Discord user behind a session, for Discord-server pages. Older cookies only came from Discord sign-in. */
+export function sessionDiscordId(s: Session): string | null {
+  if (s.discordId !== undefined) return s.discordId;
+  return /^\d{15,22}$/.test(s.userId) ? s.userId : null;
+}
+
+/** Pages about one Discord server need the player's Discord: send accounts without it to add it. */
+export async function requireDiscordSession(next: string): Promise<Session & { discordId: string }> {
+  const s = await requireSession(next);
+  const discordId = sessionDiscordId(s);
+  if (!discordId) redirect(`/me/profile?${new URLSearchParams({ need: "discord" })}#sign-in`);
+  return { ...s, discordId };
 }
 
 const COOKIE = "kobabot_session";
@@ -59,7 +78,7 @@ export async function clearSession() {
 
 export async function requireSession(next?: string): Promise<Session> {
   const s = await getSession();
-  if (!s) redirect(next ? `/api/auth/login?${new URLSearchParams({ next })}` : "/api/auth/login");
+  if (!s) redirect(next ? `/login?${new URLSearchParams({ next })}` : "/login");
   return s;
 }
 
@@ -71,7 +90,9 @@ export async function requireGuild(guildId: string) {
   if (!guild) redirect("/dashboard");
   const botIn = await getBotGuildIds();
   if (botIn && !botIn.has(guildId)) redirect("/dashboard");
-  return { session, guild };
+  // Inside a Discord server's dashboard the user acts as their Discord user (audit log, staff, links are Discord ids),
+  // even when their KOBA account was first made with Xbox or email.
+  return { session: { ...session, userId: sessionDiscordId(session) ?? session.userId }, guild };
 }
 
 /**
