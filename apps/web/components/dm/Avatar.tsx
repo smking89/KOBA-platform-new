@@ -8,7 +8,7 @@ export function DmAvatar({ src, name, size = 44 }: { src: string | null; name: s
         <img src={src} alt={`${name} avatar`} width={size} height={size} className="block h-full w-full object-cover" />
       ) : (
         <span className="grid h-full w-full place-items-center">
-          <Image src="/logo-icon.png" alt="" width={Math.round(size / 2)} height={Math.round(size / 2)} />
+          <Image src="/brand/k-icon.png" alt="" width={Math.round(size / 2)} height={Math.round(size / 2)} />
         </span>
       )}
     </span>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Big } from "@/components/Big";
 import { Footer } from "@/components/Footer";
 import { Icon, type IconName } from "@/components/Icon";
+import { PhonePreview } from "@/components/PhonePreview";
 import { SITE_LINKS } from "@/components/site-links";
 import { getSession } from "@/lib/session";
 
@@ -26,7 +27,7 @@ export default async function Home() {
     <main className="flex min-h-dvh flex-col overflow-x-hidden">
       <header className="mx-auto flex w-[min(100%-44px,1280px)] items-center justify-between py-4 lg:py-6">
         <Link href="/" aria-label="KOBAbot home">
-          <Image src="/wordmark.png" alt="KOBA" width={140} height={45} priority className="h-10 w-auto lg:h-12" />
+          <Image src="/brand/koba-wordmark.png" alt="KOBA" width={140} height={45} priority className="h-10 w-auto lg:h-12" />
         </Link>
         <nav aria-label="KOBA" className="flex items-center gap-1">
           {SITE_LINKS.map((n) => (
@@ -81,8 +82,8 @@ export default async function Home() {
 
         {/* The dashboard in a phone, like the Rivals page shows its app. */}
         <div className="hidden lg:block">
-          <div className="relative h-[760px] w-[360px] rounded-[48px] border-[6px] border-[#1a2552] bg-koba-black p-3 shadow-[0_30px_80px_rgb(0_0_0/0.6),inset_0_0_0_2px_rgb(120_150_255/0.18)]">
-            <Image src="/landing/phone.webp" alt="The KOBAbot dashboard on a phone" width={390} height={844} priority className="h-full w-full rounded-[36px] object-cover object-top" />
+          <div role="img" aria-label="The KOBAbot dashboard on a phone" className="relative h-[760px] w-[360px] rounded-[48px] border-[6px] border-[#1a2552] bg-koba-black p-3 shadow-[0_30px_80px_rgb(0_0_0/0.6),inset_0_0_0_2px_rgb(120_150_255/0.18)]">
+            <PhonePreview />
           </div>
         </div>
 

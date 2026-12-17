@@ -23,7 +23,7 @@ export default async function MyStrikes({ params, searchParams }: { params: Prom
       <div className="mx-auto max-w-2xl space-y-3">
         <header className="mb-2 flex items-center gap-3">
           <Link href="/" aria-label="KOBA home" className="shrink-0">
-            <Image src="/logo-icon.png" alt="" width={36} height={36} />
+            <Image src="/brand/k-icon.png" alt="" width={36} height={36} />
           </Link>
           <div>
             <h1 className="font-display text-2xl font-bold title-shadow">My strikes</h1>

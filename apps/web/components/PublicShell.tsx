@@ -30,7 +30,7 @@ export function PublicShell({ children, active, wide }: { children: ReactNode; a
         <div className={`mx-auto flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-4 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>
           <BackButton className="-mr-1" />
           <Link href="/" aria-label="KOBA home" className="shrink-0">
-            <Image src="/logo-icon.png" alt="" width={32} height={32} />
+            <Image src="/brand/k-icon.png" alt="" width={32} height={32} />
           </Link>
           <nav className="hidden flex-1 items-center gap-1 overflow-x-auto md:flex" aria-label="KOBA">
             {NAV.map((n) => {
