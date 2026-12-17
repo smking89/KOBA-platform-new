@@ -14,6 +14,12 @@ import { API_BASE, CLIENT_ID, SCOPES } from "./config";
 WebBrowser.maybeCompleteAuthSession();
 
 const KEY = "koba.session";
+const PENDING = "koba.signin";
+
+/** States already swapped for a token, so the sheet and the link never use one code twice. */
+const done = new Set<string>();
+
+type Pending = { verifier: string; state: string; back: string; at: number };
 
 export type Session = { token: string; expiresAt: number };
 
@@ -21,6 +27,8 @@ type AuthState = {
   ready: boolean;
   session: Session | null;
   signIn: () => Promise<string | null>;
+  /** Finishes a sign-in from the link back (code + state). Returns an error message, or null. */
+  complete: (params: Record<string, unknown>) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -57,22 +65,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await SecureStore.deleteItemAsync(KEY).catch(() => {});
   }, []);
 
-  /** Returns an error message, or null when signed in. */
-  const signIn = useCallback(async () => {
-    const verifier = randomString(48);
-    const challenge = b64url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
-    const state = randomString(12);
-    const back = redirectUri();
-    const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: back, response_type: "code", scope: SCOPES, state, code_challenge: challenge, code_challenge_method: "S256" });
-    const res = await WebBrowser.openAuthSessionAsync(`${API_BASE}/oauth/authorize?${q.toString()}`, back);
-    if (res.type !== "success") return res.type === "cancel" || res.type === "dismiss" ? null : "Sign-in didn't finish. Try again.";
-    const { queryParams } = Linking.parse(res.url);
-    if (queryParams?.error) return queryParams.error === "access_denied" ? "You cancelled the sign-in." : "KOBA said no to that sign-in.";
-    if (queryParams?.state !== state || typeof queryParams?.code !== "string") return "That sign-in link didn't match. Try again.";
+  /**
+   * Swaps the one-time code for a token. Called by signIn when the browser sheet hands the code back, and by the
+   * auth screen (app/auth.tsx) when the code arrives as a link instead: on phones Discord often opens its own app
+   * to sign in, and Discord then sends the player back through Safari or Chrome rather than the sign-in sheet,
+   * so the sheet never sees the return and only the link reaches the app.
+   */
+  const complete = useCallback(async (params: Record<string, unknown>): Promise<string | null> => {
+    const raw = await SecureStore.getItemAsync(PENDING).catch(() => null);
+    const pending = raw ? (JSON.parse(raw) as Pending) : null;
+    if (typeof params.state === "string" && done.has(params.state)) return null; // already finished by the other path
+    if (params.error) {
+      await SecureStore.deleteItemAsync(PENDING).catch(() => {});
+      return params.error === "access_denied" ? "You cancelled the sign-in." : "KOBA said no to that sign-in.";
+    }
+    if (!pending || pending.at < Date.now() - 15 * 60_000) return "That sign-in took too long. Tap Sign in again.";
+    if (params.state !== pending.state || typeof params.code !== "string") return "That sign-in link didn't match. Tap Sign in again.";
+    done.add(pending.state);
+    await SecureStore.deleteItemAsync(PENDING).catch(() => {});
     const r = await fetch(`${API_BASE}/oauth/token`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ grant_type: "authorization_code", code: queryParams.code, client_id: CLIENT_ID, redirect_uri: back, code_verifier: verifier }).toString(),
+      body: new URLSearchParams({ grant_type: "authorization_code", code: params.code, client_id: CLIENT_ID, redirect_uri: pending.back, code_verifier: pending.verifier }).toString(),
     }).catch(() => null);
     if (!r?.ok) return "Couldn't finish signing in. Check your internet and try again.";
     const t = (await r.json()) as { access_token: string; expires_in: number };
@@ -82,7 +96,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, []);
 
-  const value = useMemo(() => ({ ready, session, signIn, signOut }), [ready, session, signIn, signOut]);
+  /** Returns an error message, or null when signed in (or when the sign-in finishes through the link instead). */
+  const signIn = useCallback(async () => {
+    const verifier = randomString(48);
+    const challenge = b64url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
+    const state = randomString(12);
+    const back = redirectUri();
+    // Kept in secure storage, not memory: the link back can arrive after Expo Go reloads the app.
+    await SecureStore.setItemAsync(PENDING, JSON.stringify({ verifier, state, back, at: Date.now() } satisfies Pending));
+    const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: back, response_type: "code", scope: SCOPES, state, code_challenge: challenge, code_challenge_method: "S256" });
+    const res = await WebBrowser.openAuthSessionAsync(`${API_BASE}/oauth/authorize?${q.toString()}`, back);
+    if (res.type === "success") return complete(Linking.parse(res.url).queryParams ?? {});
+    // Closed or cancelled. If the link already finished the sign-in, that's fine too.
+    return res.type === "cancel" || res.type === "dismiss" || done.has(state) ? null : "Sign-in didn't finish. Try again.";
+  }, [complete]);
+
+  const value = useMemo(() => ({ ready, session, signIn, complete, signOut }), [ready, session, signIn, complete, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
