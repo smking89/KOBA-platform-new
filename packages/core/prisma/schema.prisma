@@ -60,6 +60,7 @@ model Guild {
   killEvents     KillEvent[]
   inGame         InGameSetting?
   announcements  Announcement[]
+  qrCodes        QrCode[]
   messages       MessageSetting[]
   outbox         MessageOutbox[]
   gameSessions GameSession[]
@@ -781,6 +782,45 @@ model Announcement {
   guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
 
   @@index([enabled, lastSentAt])
+}
+
+/// KOBA QR Studio (core/src/qr-design.ts). Tracked codes point at /q/<slug>, which forwards to the target
+/// (or shows the coupon) and counts scans, so the target can change without a new code.
+model QrCode {
+  id          String    @id @default(cuid())
+  guildId     String
+  slug        String    @unique
+  name        String
+  /// url | discord | promo | coupon
+  kind        String
+  /// The type's fields (link, invite, promo words, coupon code...).
+  content     Json
+  /// QrDesign: colours, pattern, corners, frame, logo.
+  design      Json
+  /// Logo picture for design.logo "image", as a small PNG/JPEG/WebP data URL.
+  logoImage   String?
+  enabled     Boolean   @default(true)
+  scans       Int       @default(0)
+  lastScanAt  DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  guild Guild       @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  days  QrScanDay[]
+
+  @@index([guildId, createdAt])
+}
+
+/// Scans per code per UTC day, for the little chart. Nothing about the scanner is kept.
+model QrScanDay {
+  qrId  String
+  day   DateTime @db.Date
+  count Int      @default(0)
+
+  qr QrCode @relation(fields: [qrId], references: [id], onDelete: Cascade)
+
+  @@id([qrId, day])
 }
 
 /// One message setting per event (see core/src/message-catalog.ts). Missing row = KOBA default.

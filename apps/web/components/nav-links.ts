@@ -28,6 +28,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/networks", label: "Partner networks", icon: "money", hint: "One currency shared with partner servers" },
   { href: "/vip", label: "VIP store", icon: "star", hint: "Sell VIP roles, paid with Stripe" },
   { href: "/rewards", label: "Referrals, codes and bounties", icon: "tag", hint: "Invite rewards, redeem codes, bounty rules" },
+  { href: "/qr", label: "QR codes", icon: "qr", hint: "Tracked QR codes with scan counts, for posters, Discord and in game" },
   { href: "/broadcasts", label: "Broadcasts", icon: "broadcast", hint: "Send now, timed announcements and QR codes" },
   { href: "/analytics", label: "Analytics", icon: "pulse", hint: "Players, retention, busy hours, kills and sales" },
   { href: "/deliveries", label: "Delivery log", icon: "check", hint: "Every item and kit given in game, with the console's answer" },
@@ -47,6 +48,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
 /** KOBA's free tools. They are public pages, linked from the dashboard too. */
 export const TOOLS: { href: string; icon: IconName; title: string; text: string }[] = [
   { href: "/kits", icon: "kit", title: "Kit builder", text: "Build kits by picture with skins, copy the commands or send them to your server." },
+  { href: "/tools/qr", icon: "qr", title: "QR code maker", text: "Your colours, patterns, frames and logo. Links, text, Wi-Fi, email or SMS, as PNG or SVG." },
   { href: "/tools/gradient-text", icon: "style", title: "Text styler", text: "Gradients, colours and sizes for in-game messages, with a live preview." },
   { href: "/maps", icon: "map", title: "KOBA Maps", text: "Preview seeds, sizes and terrain settings on a map with a grid. Download or share it." },
   { href: "/maps/builder", icon: "edit", title: "Map builder", text: "Describe a map in a few words, like big snowy island with rivers, and get the boot commands." },
