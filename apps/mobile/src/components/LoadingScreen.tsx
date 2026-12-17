@@ -1,4 +1,4 @@
-import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { LinearGradient } from "expo-linear-gradient";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -9,12 +9,17 @@ import { Background } from "@/components/Background";
 import { C, F } from "@/lib/theme";
 
 const WORDMARK = require("../../assets/wordmark.png");
-const THEME = require("../../assets/sounds/koba-loading-theme.m4a");
+const THEME = require("../../assets/sounds/koba-loading-theme.mp3");
 const WORDMARK_RATIO = 257 / 800;
 const MUTE_KEY = "koba.loading.muted";
 
 /** Shortest time the screen stays up, so the logo animation always plays out. */
 const MIN_MS = 2600;
+/** Once the music starts, let it play this long before leaving, so it's actually heard. */
+const MUSIC_MS = 3200;
+/** If the music hasn't started by now (slow connection to the dev server), stop waiting for it. */
+const MUSIC_WAIT_MS = 6000;
+const VOLUME = 0.7;
 /** If the app still is not ready by now, finish anyway: the bar must never sit stuck. */
 const MAX_MS = 9000;
 
@@ -116,47 +121,44 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
   const started = useRef(Date.now());
   const finishing = useRef(false);
 
-  const player = useAudioPlayer(THEME);
+  const player = useAudioPlayer(THEME, { downloadFirst: true });
+  const status = useAudioPlayerStatus(player);
+  const mutedRef = useRef<boolean | null>(null);
+  const musicAt = useRef<number | null>(null);
 
-  // Music: start quietly and fade in, unless the player muted it last time.
+  // Read the saved mute choice, and set the audio mode once.
   useEffect(() => {
-    let alive = true;
-    let fadeIn: ReturnType<typeof setInterval> | undefined;
-    (async () => {
-      const wasMuted = (await SecureStore.getItemAsync(MUTE_KEY).catch(() => null)) === "1";
-      if (!alive) return;
-      setMuted(wasMuted);
-      if (wasMuted) return;
-      await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers" }).catch(() => {});
-      try {
-        player.loop = true;
-        player.volume = 0;
-        player.play();
-        let v = 0;
-        fadeIn = setInterval(() => {
-          v = Math.min(0.55, v + 0.05);
-          try {
-            player.volume = v;
-          } catch {}
-          if (v >= 0.55 && fadeIn) clearInterval(fadeIn);
-        }, 60);
-      } catch {}
-    })();
-    return () => {
-      alive = false;
-      if (fadeIn) clearInterval(fadeIn);
-    };
-  }, [player]);
+    SecureStore.getItemAsync(MUTE_KEY)
+      .catch(() => null)
+      .then((v) => {
+        mutedRef.current = v === "1";
+        setMuted(v === "1");
+      });
+    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" }).catch(() => {});
+  }, []);
+
+  // Music: play as soon as the file has loaded (it streams from the dev server in Expo Go, so this can take a moment).
+  useEffect(() => {
+    if (!status.isLoaded || muted || mutedRef.current !== false || musicAt.current !== null || finishing.current) return;
+    try {
+      player.loop = true;
+      player.volume = VOLUME;
+      player.play();
+      musicAt.current = Date.now();
+    } catch {}
+  }, [status.isLoaded, muted, player]);
 
   function toggleMute() {
     const next = !muted;
+    mutedRef.current = next;
     setMuted(next);
     SecureStore.setItemAsync(MUTE_KEY, next ? "1" : "0").catch(() => {});
     try {
       if (next) player.pause();
       else {
-        player.volume = 0.55;
+        player.volume = VOLUME;
         player.play();
+        if (musicAt.current === null) musicAt.current = Date.now();
       }
     } catch {}
   }
@@ -174,7 +176,7 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
       Animated.loop(
         Animated.sequence([
           Animated.delay(500),
-          Animated.timing(shine, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }),
+          Animated.timing(shine, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
           Animated.timing(shine, { toValue: 0, duration: 0, useNativeDriver: false }),
           Animated.delay(1300),
         ]),
@@ -199,7 +201,10 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
     const tick = setInterval(() => {
       if (finishing.current) return;
       const elapsed = Date.now() - started.current;
-      const done = (readyRef.current && elapsed >= MIN_MS) || elapsed >= MAX_MS;
+      const now = Date.now();
+      const musicDone =
+        mutedRef.current === true || (musicAt.current !== null ? now - musicAt.current >= MUSIC_MS : elapsed >= MUSIC_WAIT_MS);
+      const done = (readyRef.current && elapsed >= MIN_MS && musicDone) || elapsed >= MAX_MS;
       if (done) {
         finishing.current = true;
         clearInterval(tick);
@@ -225,7 +230,7 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
   useEffect(() => {
     const id = fade.addListener(({ value }) => {
       try {
-        if (!muted) player.volume = 0.55 * value;
+        if (!muted) player.volume = VOLUME * value;
       } catch {}
     });
     return () => fade.removeListener(id);
@@ -247,7 +252,7 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
   const glowScale = glow.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.12] });
   const glowOpacity = glow.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.95] });
   const logoScale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const shineX = shine.interpolate({ inputRange: [0, 1], outputRange: [-logoW * 0.6, logoW * 1.05] });
+  const shineX = shine.interpolate({ inputRange: [0, 1], outputRange: [-logoW * 0.95, logoW * 1.05] });
   const barW = Math.min(width - 56, 420);
   const sheenX = barSheen.interpolate({ inputRange: [0, 1], outputRange: [-80, barW] });
   const fillW = bar.interpolate({ inputRange: [0, 1], outputRange: [0, barW - 6] });
@@ -263,14 +268,14 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
           <Rays size={raySize} count={16} color="#ffffff" opacity={0.22} />
         </Animated.View>
         <Animated.View style={{ position: "absolute", transform: [{ rotate: spinCcw }] }}>
-          <Rays size={raySize * 0.7} count={10} color={C.red} opacity={0.4} />
+          <Rays size={raySize * 0.7} count={10} color={C.red} opacity={0.24} />
         </Animated.View>
         <Animated.View style={{ position: "absolute", opacity: glowOpacity, transform: [{ scale: glowScale }] }}>
           <Svg width={logoW * 1.5} height={logoW * 1.5}>
             <Defs>
               <RadialGradient id="koba-glow" cx="50%" cy="50%" r="50%">
                 <Stop offset="0" stopColor="#ffffff" stopOpacity={0.5} />
-                <Stop offset="0.25" stopColor="#ff4a3d" stopOpacity={0.38} />
+                <Stop offset="0.25" stopColor="#ff4a3d" stopOpacity={0.24} />
                 <Stop offset="0.6" stopColor={C.red} stopOpacity={0.12} />
                 <Stop offset="1" stopColor={C.red} stopOpacity={0} />
               </RadialGradient>
@@ -285,14 +290,14 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
         <Animated.View style={{ width: logoW, height: logoH, opacity: pop, transform: [{ scale: logoScale }] }}>
           <Svg width={logoW} height={logoH}>
             <Defs>
-              <SvgGradient id="koba-shine" x1="0" y1="0" x2="1" y2="0.35">
-                <Stop offset="0" stopColor="#ff3b30" stopOpacity={0} />
-                <Stop offset="0.3" stopColor="#ff3b30" stopOpacity={0.35} />
-                <Stop offset="0.47" stopColor="#ff8a80" stopOpacity={0.95} />
-                <Stop offset="0.5" stopColor="#ffe3e0" stopOpacity={1} />
-                <Stop offset="0.53" stopColor="#ff8a80" stopOpacity={0.95} />
-                <Stop offset="0.7" stopColor="#ff3b30" stopOpacity={0.35} />
-                <Stop offset="1" stopColor="#ff3b30" stopOpacity={0} />
+              <SvgGradient id="koba-shine" x1="0" y1="0" x2="1" y2="0.5">
+                <Stop offset="0" stopColor="#ffe9e6" stopOpacity={0} />
+                <Stop offset="0.2" stopColor="#ffe9e6" stopOpacity={0.06} />
+                <Stop offset="0.38" stopColor="#ffd9d4" stopOpacity={0.2} />
+                <Stop offset="0.5" stopColor="#ffcfc9" stopOpacity={0.34} />
+                <Stop offset="0.62" stopColor="#ffd9d4" stopOpacity={0.2} />
+                <Stop offset="0.8" stopColor="#ffe9e6" stopOpacity={0.06} />
+                <Stop offset="1" stopColor="#ffe9e6" stopOpacity={0} />
               </SvgGradient>
               <Mask id="koba-letters" x="0" y="0" width={logoW} height={logoH} maskUnits="userSpaceOnUse">
                 <SvgImage href={WORDMARK} width={logoW} height={logoH} preserveAspectRatio="xMidYMid meet" />
@@ -300,7 +305,7 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
             </Defs>
             <SvgImage href={WORDMARK} width={logoW} height={logoH} preserveAspectRatio="xMidYMid meet" />
             <G mask="url(#koba-letters)">
-              <AnimatedRect x={shineX} y={0} width={logoW * 0.55} height={logoH} fill="url(#koba-shine)" />
+              <AnimatedRect x={shineX} y={0} width={logoW * 0.9} height={logoH} fill="url(#koba-shine)" />
             </G>
           </Svg>
           {sparkles.map((s, i) => (
