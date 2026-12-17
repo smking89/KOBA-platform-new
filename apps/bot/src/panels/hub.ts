@@ -112,6 +112,8 @@ async function goTo(i: StringSelectMenuInteraction, dest: string) {
     case "redeem":
     case "rank":
     case "rivals":
+    case "bank":
+    case "playtime":
     case "unlink":
     case "refer":
     case "invites":

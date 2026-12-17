@@ -1,4 +1,5 @@
-import { prisma, type Currency } from "@kobabot/core";
+import { milestonesText, prisma, type Currency, type EconomyRules } from "@kobabot/core";
+import { saveEconomyRulesAction } from "./rules-actions";
 import { Icon } from "@/components/Icon";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { archiveCurrency, saveCurrency } from "../actions";
@@ -11,18 +12,20 @@ export default async function Currencies({
   searchParams,
 }: {
   params: Promise<{ guildId: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const { guildId } = await params;
-  const { error } = await searchParams;
-  const [currencies, servers] = await Promise.all([
+  const { error, saved } = await searchParams;
+  const [currencies, servers, rules] = await Promise.all([
     prisma.currency.findMany({ where: { guildId, archived: false }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     prisma.gameServer.findMany({ where: { guildId }, orderBy: { name: "asc" } }),
+    prisma.economyRules.findUnique({ where: { guildId } }),
   ]);
   return (
     <>
       <PageHeader title="Currencies" subtitle="Make as many as you like. Every shop item can be priced in any of them." />
       {error ? <p className="card mb-3 border-koba-red text-sm">{error}</p> : null}
+      {saved ? <p className="card mb-3 text-sm">Earning rules saved.</p> : null}
       <div className="space-y-3">
         {currencies.map((c) => (
           <details key={c.id} className="card group">
@@ -54,6 +57,7 @@ export default async function Currencies({
           <CurrencyForm guildId={guildId} servers={servers} />
         </details>
       </div>
+      {currencies.length ? <RulesForm guildId={guildId} rules={rules} currencies={currencies} /> : null}
     </>
   );
 }
@@ -107,6 +111,95 @@ function CurrencyForm({ guildId, currency, servers }: { guildId: string; currenc
         <Toggle name="transferable" label="Players can send it to each other" defaultChecked={c?.transferable ?? true} />
       </div>
       <button className="btn-primary sm:col-span-2">{c ? "Save" : "Create currency"}</button>
+    </form>
+  );
+}
+
+function CurrencyPick({ name, value, currencies }: { name: string; value: string | null | undefined; currencies: Currency[] }) {
+  return (
+    <Select name={name} defaultValue={value ?? ""} className="field">
+      <option value="">Pick a currency</option>
+      {currencies.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+/** Bank, death penalty, playtime pay, login streak and kill streak rewards (core/src/economy-rules.ts). */
+function RulesForm({ guildId, rules: r, currencies }: { guildId: string; rules: EconomyRules | null; currencies: Currency[] }) {
+  return (
+    <form id="rules" action={saveEconomyRulesAction.bind(null, guildId)} className="mt-6 space-y-4">
+      <h2 className="font-display text-xl font-bold title-shadow">Earning rules</h2>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Bank</h3>
+        <p className="text-sm text-muted">Players move coins between wallet and bank with Bank in /menu. Banked coins are safe from the death penalty and kill steals, but can&apos;t be spent until taken out.</p>
+        <Toggle name="bankOn" label="Bank is on" defaultChecked={r?.bankOn ?? false} />
+        <Field label="Most a player can bank (each currency)" hint="Leave empty for no limit.">
+          <input name="bankMax" type="number" min={0} inputMode="numeric" defaultValue={r?.bankMax ?? ""} className="field" />
+        </Field>
+      </section>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Death penalty</h3>
+        <p className="text-sm text-muted">A linked player who dies loses this percent of their wallet (never their bank). The coins are gone, not given to the killer: use Killfeed steal for that.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Percent lost (0 to 50)" hint="0 turns it off.">
+            <input name="deathPct" type="number" min={0} max={50} inputMode="numeric" defaultValue={r?.deathPct ?? 0} className="field" />
+          </Field>
+          <Field label="Currency">
+            <CurrencyPick name="deathCurrencyId" value={r?.deathCurrencyId} currencies={currencies} />
+          </Field>
+        </div>
+        <Toggle name="deathPvpOnly" label="Only when killed by a player (not NPCs, animals or falls)" defaultChecked={r?.deathPvpOnly ?? true} />
+      </section>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Playtime pay</h3>
+        <p className="text-sm text-muted">Linked players earn while they&apos;re online on any of your servers. Online time comes from join and leave lines, counted every 5 minutes.</p>
+        <Toggle name="playtimeOn" label="Playtime pay is on" defaultChecked={r?.playtimeOn ?? false} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Pay">
+            <input name="playtimeAmount" type="number" min={1} inputMode="numeric" defaultValue={r?.playtimeAmount ?? 50} className="field" />
+          </Field>
+          <Field label="Every (minutes)" hint="Rounded to 5.">
+            <input name="playtimeMinutes" type="number" min={5} max={1440} step={5} inputMode="numeric" defaultValue={r?.playtimeMinutes ?? 30} className="field" />
+          </Field>
+          <Field label="Currency">
+            <CurrencyPick name="playtimeCurrencyId" value={r?.playtimeCurrencyId} currencies={currencies} />
+          </Field>
+        </div>
+      </section>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Login streak</h3>
+        <p className="text-sm text-muted">A day counts once a linked player plays the set minutes that day (UTC). Miss a day and the streak starts again. Rewards are paid on the day the streak reaches them.</p>
+        <Toggle name="streakOn" label="Login streak is on" defaultChecked={r?.streakOn ?? false} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Minutes a day">
+            <input name="streakMinutes" type="number" min={5} max={720} inputMode="numeric" defaultValue={r?.streakMinutes ?? 30} className="field" />
+          </Field>
+          <Field label="Rewards (day:amount)" hint="Like 3:250, 7:1000, 30:5000">
+            <input name="streakMilestones" defaultValue={milestonesText(r?.streakMilestones, "days") || "7:500, 14:1000, 30:2500"} className="field" />
+          </Field>
+          <Field label="Currency">
+            <CurrencyPick name="streakCurrencyId" value={r?.streakCurrencyId} currencies={currencies} />
+          </Field>
+        </div>
+      </section>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Kill streak rewards</h3>
+        <p className="text-sm text-muted">A linked player is paid when their PvP kill streak (kills without dying) reaches a number.</p>
+        <Toggle name="killstreakOn" label="Kill streak rewards are on" defaultChecked={r?.killstreakOn ?? false} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Rewards (kills:amount)" hint="Like 3:250, 5:500, 10:1500">
+            <input name="killstreakMilestones" defaultValue={milestonesText(r?.killstreakMilestones, "kills") || "3:250, 5:500, 10:1500"} className="field" />
+          </Field>
+          <Field label="Currency">
+            <CurrencyPick name="killstreakCurrencyId" value={r?.killstreakCurrencyId} currencies={currencies} />
+          </Field>
+        </div>
+      </section>
+      <button className="btn-primary w-full sm:w-auto">Save earning rules</button>
     </form>
   );
 }

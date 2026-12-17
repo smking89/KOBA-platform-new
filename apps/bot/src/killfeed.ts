@@ -4,7 +4,7 @@ import { eventsOnKill, passKillXp, removeNonPlayerStats } from "@kobabot/core";
 import { consoleDeps } from "./travel";
 import { killDistance } from "./positions";
 import { EmbedBuilder } from "discord.js";
-import { claimOutbox, combatFromKill, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
+import { claimOutbox, combatFromKill, economyOnKill, zoneTick, dueAnnouncements, inGameSay, parseJoinLine, parseKillLine, parseLeaveLine, prisma, rankingDailyTick, recordKill, recordPresence } from "@kobabot/core";
 import { getRcon, onConsoleLine, sendCommand } from "./rcon/manager";
 import { embed } from "./ui";
 
@@ -39,6 +39,7 @@ export function startKillfeed(client: Client) {
       }
       const r = await recordKill({ guildId: server.guildId, serverId, kill });
       void combatFromKill(serverId, kill).catch((err) => console.error("combat lock:", err));
+      void economyOnKill(server.guildId, kill).catch((err) => console.error("death penalty / kill streak:", err));
       void eventsOnKill(serverId, kill, consoleDeps(serverId)).catch((err) => console.error("events kill:", err));
       const say = r.inGame ? inGameSay(r.inGame) : null;
       if (say) await sendCommand(serverId, say).catch((err) => console.warn("in-game killfeed:", err));

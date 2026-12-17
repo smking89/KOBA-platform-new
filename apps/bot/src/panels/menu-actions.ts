@@ -14,7 +14,11 @@ import {
 } from "discord.js";
 import {
   UserError,
+  bankView,
   challengeRival,
+  moveBank,
+  myPlaytime,
+  parseMilestones,
   getReferralSettings,
   myReferralCode,
   myRivals,
@@ -59,6 +63,61 @@ const money = async (currencyId: string, amount: number) => {
 
 const row = (t: TextInputBuilder) => new ActionRowBuilder<TextInputBuilder>().addComponents(t);
 
+async function bankPanel(guildId: string, userId: string) {
+  const { rules, rows } = await bankView(guildId, userId);
+  const lines = rows.map((r) => `${r.currency.emoji} **${r.currency.name}** · wallet ${formatAmount(r.wallet)} · bank ${formatAmount(r.bank)}`);
+  return {
+    embeds: [
+      embed()
+        .setTitle(`${iconText("balance")}Bank`)
+        .setDescription(
+          [
+            "Banked coins are safe: you don't lose them when you die or get killed. Spend from your wallet.",
+            rules.bankMax != null ? `You can bank up to ${formatAmount(rules.bankMax)} of each currency.` : "",
+            "",
+            ...(lines.length ? lines : ["No currencies yet."]),
+          ]
+            .filter((l, n) => l || n > 0)
+            .join("\n"),
+        ),
+    ],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("mn", "bkin"), "Deposit", "give", ButtonStyle.Success), button(cid("mn", "bkout"), "Withdraw", "take")),
+    ],
+  };
+}
+
+function bankModal(id: "bkdep" | "bkwd", title: string) {
+  return new ModalBuilder()
+    .setCustomId(cid("mn", id))
+    .setTitle(title)
+    .addComponents(
+      row(new TextInputBuilder().setCustomId("currency").setLabel("Currency").setStyle(TextInputStyle.Short).setMaxLength(40)),
+      row(new TextInputBuilder().setCustomId("amount").setLabel("Amount").setStyle(TextInputStyle.Short).setMaxLength(12)),
+    );
+}
+
+async function playtimeView(guildId: string, userId: string) {
+  const p = await myPlaytime(guildId, userId);
+  const r = p.rules;
+  if (!r || (!r.playtimeOn && !r.streakOn)) throw new UserError("off", "Playtime rewards are off on this server.");
+  const hours = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
+  const lines = [`Played today: **${hours(p.todayMin)}** · all time: **${hours(p.totalMin)}**`];
+  if (r.playtimeOn) {
+    const c = r.playtimeCurrencyId ? await prisma.currency.findUnique({ where: { id: r.playtimeCurrencyId } }) : null;
+    lines.push(`Playtime pay: ${c ? `${c.emoji} ${formatAmount(r.playtimeAmount)} ${c.name}` : formatAmount(r.playtimeAmount)} every ${r.playtimeMinutes} minutes online.`);
+  }
+  if (r.streakOn) {
+    const next = parseMilestones(r.streakMilestones, "days").find((m) => m.at > p.streak);
+    lines.push(
+      "",
+      `Login streak: **${p.streak} day${p.streak === 1 ? "" : "s"}** (best ${p.bestStreak}). ${p.countedToday ? "Today counts." : `Play ${r.streakMinutes} minutes today to keep it.`}`,
+      next ? `Next reward at day ${next.at}: ${formatAmount(next.amount)}.` : "",
+    );
+  }
+  return { embeds: [embed().setTitle(`${iconText("clock")}Playtime`).setDescription(lines.filter((l, n) => l || n > 0).join("\n"))] };
+}
+
 function codeModal(id: string, title: string, label: string) {
   return new ModalBuilder()
     .setCustomId(cid("mn", id))
@@ -99,6 +158,10 @@ export async function menuAction(i: StringSelectMenuInteraction, dest: string) {
         return void (await i.reply({ ...(await referView(guildId, i.user.id)), ...PRIVATE }));
       case "rivals":
         return void (await i.reply({ ...(await rivalsView(guildId, i.user.id)), ...PRIVATE }));
+      case "bank":
+        return void (await i.reply({ ...(await bankPanel(guildId, i.user.id)), ...PRIVATE }));
+      case "playtime":
+        return void (await i.reply({ ...(await playtimeView(guildId, i.user.id)), ...PRIVATE }));
     }
   } catch (err) {
     await replyError(i, err);
@@ -140,6 +203,8 @@ async function rivalsView(guildId: string, userId: string) {
 export async function handleMenuButton(i: ButtonInteraction, parts: string[]) {
   try {
     const guildId = i.guildId!;
+    if (parts[1] === "bkin") return void (await i.showModal(bankModal("bkdep", "Put in the bank")));
+    if (parts[1] === "bkout") return void (await i.showModal(bankModal("bkwd", "Take out of the bank")));
     if (parts[1] === "refuse") return void (await i.showModal(codeModal("refm", "Use a friend's code", "Their referral code")));
     if (parts[1] === "unlink") {
       const { count } = await prisma.playerLink.deleteMany({ where: { guildId, discordId: i.user.id } });
@@ -216,6 +281,12 @@ export async function handleMenuModal(i: ModalSubmitInteraction, parts: string[]
       if (!currency) throw new UserError("no_currency", `There's no currency called "${name}".`);
       const { from } = await transfer(currency.id, i.user.id, parts[2], amount);
       return void (await i.reply({ embeds: [embed().setDescription(`You sent ${currency.emoji} **${formatAmount(amount)} ${currency.name}** to <@${parts[2]}>. You have ${formatAmount(from.balance)} left.`)], ...PRIVATE, allowedMentions: { parse: [] } }));
+    }
+    if (parts[1] === "bkdep" || parts[1] === "bkwd") {
+      const amount = Number(i.fields.getTextInputValue("amount").replace(/[,\s]/g, ""));
+      if (!Number.isInteger(amount) || amount < 1) throw new UserError("amount", "Type a whole number above 0.");
+      await moveBank(guildId, i.user.id, i.fields.getTextInputValue("currency"), parts[1] === "bkdep" ? amount : -amount);
+      return void (await i.reply({ ...(await bankPanel(guildId, i.user.id)), ...PRIVATE }));
     }
     if (parts[1] === "redm") {
       const code = i.fields.getTextInputValue("code").trim();
