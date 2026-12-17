@@ -34,6 +34,7 @@ export const PLAYER_DESTINATIONS: Destination[] = [
   { id: "unlink", label: "Unlink gamertag", icon: "cross", description: "Remove your linked gamertag here.", group: "b" },
   { id: "lfg", label: "Looking for group", icon: "lfg", description: "Find people to play with, or post a group.", group: "b" },
   { id: "team", label: "Clan", icon: "player", description: "Your KOBA clan.", group: "b" },
+  { id: "tteam", label: "Team teleport", icon: "player", description: "Go to a clanmate, or summon one to you.", group: "b" },
   { id: "roles", label: "Free roles", icon: "player", description: "Pick pings, platform and more.", group: "b" },
   { id: "refer", label: "Referrals", icon: "link", description: "Your invite code, or use a friend's.", group: "b" },
   { id: "invites", label: "Invites", icon: "link", description: "Who you invited and the top inviters.", group: "b" },

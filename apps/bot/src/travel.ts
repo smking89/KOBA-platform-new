@@ -56,7 +56,7 @@ async function portalsLoop(client: Client) {
   }
 }
 
-async function hasRole(client: Client, guildId: string, discordId: string, roleId: string) {
+export async function hasRole(client: Client, guildId: string, discordId: string, roleId: string) {
   const guild = client.guilds.cache.get(guildId);
   const member = await guild?.members.fetch(discordId).catch(() => null);
   return !!member?.roles.cache.has(roleId);

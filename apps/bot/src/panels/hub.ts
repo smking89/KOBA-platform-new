@@ -1,3 +1,4 @@
+import { teamMenu } from "../team-travel";
 import {
   ActionRowBuilder,
   ButtonStyle,
@@ -115,6 +116,8 @@ async function goTo(i: StringSelectMenuInteraction, dest: string) {
     case "refer":
     case "invites":
       return menuAction(i, dest);
+    case "tteam":
+      return teamMenu(i);
     case "ticket":
       return handleTicketButton(asButton, ["tk", "open"]);
     case "pass":

@@ -2148,6 +2148,21 @@ model TravelSettings {
   homeNoMonuments  Boolean  @default(true)
   /// Lower-case gamertags that can't use any teleport or bind on this server.
   blacklist        String[] @default([])
+  /// Combat Lock: a PvP kill locks killer and victim for combatSec seconds.
+  combatOn         Boolean  @default(true)
+  combatSec        Int      @default(45)
+  /// What a lock blocks: teleports (home, points, portals, team), Dial-a-Ride, kit binds and bag claims.
+  combatTeleports  Boolean  @default(true)
+  combatRides      Boolean  @default(true)
+  combatKits       Boolean  @default(true)
+  /// Team teleport (go to a clanmate) and team summon (bring a clanmate to you, they accept), from the player panel.
+  teamTpOn         Boolean  @default(false)
+  teamSummonOn     Boolean  @default(false)
+  /// Discord role needed for both. Null = anyone linked.
+  teamRoleId       String?
+  /// Wait before the teleport; the moved player has to stand still.
+  teamDelaySec     Int      @default(5)
+  teamCooldownMin  Int      @default(5)
   updatedAt        DateTime @updatedAt
 
   server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)

@@ -17,6 +17,7 @@ import {
   deleteRideAction,
   resetCooldownAction,
   saveBindAction,
+  saveCombatAction,
   saveHomeAction,
   savePointAction,
   savePortalAction,
@@ -26,13 +27,14 @@ import { grabSpotAction } from "../travel-actions";
 
 export const metadata = { title: "Teleports and binds" };
 
-type Tab = "home" | "teleports" | "binds" | "rides" | "portals" | "cooldowns";
+type Tab = "home" | "teleports" | "binds" | "rides" | "portals" | "combat" | "cooldowns";
 const TABS: { id: Tab; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "teleports", label: "Teleport points" },
   { id: "binds", label: "Emote binds" },
   { id: "rides", label: "Dial-a-Ride" },
   { id: "portals", label: "Portals" },
+  { id: "combat", label: "Combat Lock and team" },
   { id: "cooldowns", label: "Cooldowns" },
 ];
 const ACTIONS = [
@@ -41,7 +43,7 @@ const ACTIONS = [
   { id: "spawn", label: "Spawn something" },
   { id: "command", label: "Run commands" },
 ] as const;
-const SAVED: Record<string, string> = { home: "Home saved.", point: "Teleport point saved.", bind: "Bind saved.", ride: "Ride saved.", portal: "Portal saved.", deleted: "Deleted.", reset: "Cooldowns cleared." };
+const SAVED: Record<string, string> = { home: "Home saved.", point: "Teleport point saved.", bind: "Bind saved.", ride: "Ride saved.", portal: "Portal saved.", combat: "Combat Lock and team teleport saved.", deleted: "Deleted.", reset: "Cooldowns cleared." };
 
 type Search = { server?: string; tab?: string; edit?: string; action?: string; spot?: string; entry?: string; exit?: string; saved?: string; error?: string };
 type Role = { id: string; name: string };
@@ -100,6 +102,7 @@ export default async function Travel({ params, searchParams }: { params: Promise
       {tab === "binds" ? <BindsTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} q={q} link={link} /> : null}
       {tab === "rides" ? <RidesTab guildId={guildId} serverId={s.id} roles={roles} monuments={monuments} q={q} link={link} /> : null}
       {tab === "portals" ? <PortalsTab guildId={guildId} serverId={s.id} roles={roles} q={q} link={link} /> : null}
+      {tab === "combat" ? <CombatTab guildId={guildId} serverId={s.id} roles={roles} /> : null}
       {tab === "cooldowns" ? <CooldownsTab guildId={guildId} serverId={s.id} /> : null}
       <p className="mt-4 text-xs text-muted">
         What players see in game for each of these is under{" "}
@@ -165,6 +168,49 @@ function MonumentChecks({ name, picked, monuments, legend }: { name: string; pic
         ))}
       </div>
     </fieldset>
+  );
+}
+
+async function CombatTab({ guildId, serverId, roles }: { guildId: string; serverId: string; roles: Role[] }) {
+  const t = await prisma.travelSettings.findUnique({ where: { serverId } });
+  return (
+    <form action={saveCombatAction.bind(null, guildId, serverId)} className="space-y-4">
+      <section className="card space-y-4">
+        <div className="flex items-center gap-2">
+          <Icon name="weapons" size={24} active={t?.combatOn ?? true} />
+          <h2 className="flex-1 font-display text-lg font-bold title-shadow">Combat Lock</h2>
+        </div>
+        <p className="text-sm text-soft">A PvP kill locks the killer and the victim for a short time, so nobody escapes or re-kits mid-fight. Only kills start a lock: the RCE console doesn&apos;t show damage.</p>
+        <Toggle name="combatOn" label="Combat Lock is on" defaultChecked={t?.combatOn ?? true} />
+        <Field label="Lock for (seconds)" hint="5 to 600.">
+          <input name="combatSec" type="number" inputMode="numeric" min={5} max={600} defaultValue={t?.combatSec ?? 45} className="field" />
+        </Field>
+        <Toggle name="combatTeleports" label="Block teleports (home, teleport points, portals, team teleport and summon)" defaultChecked={t?.combatTeleports ?? true} />
+        <Toggle name="combatRides" label="Block Dial-a-Ride vehicles" defaultChecked={t?.combatRides ?? true} />
+        <Toggle name="combatKits" label="Block kit binds and claiming the bag" defaultChecked={t?.combatKits ?? true} />
+      </section>
+      <section className="card space-y-4">
+        <div className="flex items-center gap-2">
+          <Icon name="users" size={24} active={t?.teamTpOn || t?.teamSummonOn} />
+          <h2 className="flex-1 font-display text-lg font-bold title-shadow">Team teleport</h2>
+        </div>
+        <p className="text-sm text-soft">From the player panel (Team teleport): go to a clanmate, or summon one to you after they accept. Teammates are members of the same KOBA clan. Both have to be linked and online on this server.</p>
+        <Toggle name="teamTpOn" label="Team teleport (go to a clanmate) is on" defaultChecked={t?.teamTpOn ?? false} />
+        <Toggle name="teamSummonOn" label="Team summon (bring a clanmate to you) is on" defaultChecked={t?.teamSummonOn ?? false} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Who can use it">
+            <RoleSelect name="teamRoleId" value={t?.teamRoleId} roles={roles} none="Everyone linked" />
+          </Field>
+          <Field label="Wait before teleporting (seconds)" hint="The moved player has to stand still. 0 to 60.">
+            <input name="teamDelaySec" type="number" inputMode="numeric" min={0} max={60} defaultValue={t?.teamDelaySec ?? 5} className="field" />
+          </Field>
+          <Field label="Cooldown (minutes)">
+            <input name="teamCooldownMin" type="number" inputMode="numeric" min={0} max={1440} defaultValue={t?.teamCooldownMin ?? 5} className="field" />
+          </Field>
+        </div>
+      </section>
+      <button className="btn-primary w-full sm:w-auto">Save</button>
+    </form>
   );
 }
 

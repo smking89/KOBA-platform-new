@@ -1,5 +1,6 @@
 import type { Portal } from "@prisma/client";
 import { prisma } from "./db";
+import { combatLeft } from "./combat";
 import { giveKitCommand } from "./delivery";
 import { UserError } from "./errors";
 import { distance, killPlayerCommand, teleportCommand, type Vec3 } from "./emotes";
@@ -83,6 +84,7 @@ export async function portalTick(serverId: string, deps: PortalDeps): Promise<nu
 async function usePortal(guildId: string, serverId: string, p: Portal, side: "entry" | "exit", gamertag: string, key: string, now: Date, deps: PortalDeps): Promise<boolean> {
   const system = `portal:${p.id}`;
   if ((await cooldownLeft(serverId, key, system, now)) > 0) return false;
+  if (!p.kitOnly && (await combatLeft(serverId, gamertag, "teleports", now)) > 0) return false;
   if (p.roleId) {
     const link = await prisma.playerLink.findFirst({ where: { guildId, gamertag: { equals: gamertag, mode: "insensitive" } } });
     if (!link || !(await deps.hasRole(guildId, link.discordId, p.roleId).catch(() => false))) return false;

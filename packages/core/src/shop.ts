@@ -1,6 +1,7 @@
 import { emitEvent } from "./developer";
 import type { Prisma, Purchase } from "@prisma/client";
 import { prisma } from "./db";
+import { combatLeft, combatSeconds } from "./combat";
 import { applyChange, isCurrencyActive } from "./economy";
 import { UserError } from "./errors";
 
@@ -139,6 +140,8 @@ async function purchaseInner(opts: Parameters<typeof purchase>[0]): Promise<{ pu
 export async function claimBag(guildId: string, discordId: string, serverId: string, purchaseIds?: string[]) {
   const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId } } });
   if (!link) throw new UserError("not_linked", "Link your gamertag first so we know who to deliver to.");
+  const locked = await combatLeft(serverId, link.gamertag, "kits");
+  if (locked > 0) throw new UserError("combat_locked", `You're Combat Locked after a PvP fight. Try again in ${combatSeconds(locked)}.`);
   const res = await prisma.purchase.updateMany({
     where: {
       guildId,

@@ -17,6 +17,7 @@ import {
   type Vec3,
 } from "./emotes";
 import { notify } from "./messages";
+import { combatLeft, combatSeconds, type CombatFeature } from "./combat";
 import type { ServerMonument } from "./live-events";
 
 /**
@@ -39,7 +40,7 @@ export interface EmoteDeps {
 export type EmoteResult =
   | { kind: "none" }
   | { kind: "home-set" | "home" | "teleport" | "bind" | "ride" | "ride-confirm" | "primed"; target: string }
-  | { kind: "refused"; reason: "blacklist" | "cooldown" | "monument" | "role" | "money" | "moved" | "position" | "team" | "failed" };
+  | { kind: "refused"; reason: "blacklist" | "cooldown" | "monument" | "role" | "money" | "moved" | "position" | "team" | "failed" | "combat" };
 
 // ─── Monuments ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -122,6 +123,13 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
 
   const say = (k: string, values: Record<string, string> = {}) => notify(server.guildId, `travel.${k}`, { PlayerName: chat.player, ...values }, { serverIds: [serverId] });
   if (settings?.blacklist.includes(key)) return { kind: "refused", reason: "blacklist" };
+  // Combat Lock: a PvP kill a moment ago blocks teleports, rides or kit binds (each has its own switch).
+  const combatLocked = async (feature: CombatFeature) => {
+    const left = await combatLeft(serverId, chat.player, feature, now);
+    if (left > 0) await say("combat", { TimeLeft: combatSeconds(left) });
+    return left > 0;
+  };
+  if ((home || point || ridesHere.length) && (await combatLocked(home || point ? "teleports" : "rides"))) return { kind: "refused", reason: "combat" };
 
   const link = await prisma.playerLink.findFirst({ where: { guildId: server.guildId, gamertag: { equals: chat.player, mode: "insensitive" } } });
   const hasRole = async (roleId: string | null) => !roleId || (!!link && (await deps.hasRole(server.guildId, link.discordId, roleId).catch(() => false)));
@@ -147,6 +155,7 @@ export async function handleEmote(serverId: string, chat: QuickChat, deps: Emote
   let bind: EmoteBind | undefined;
   for (const b of pool.filter((x) => x.roleId)) if (await hasRole(b.roleId)) bind = b;
   bind ??= pool.find((b) => !b.roleId);
+  if (bind && (await combatLocked("kits"))) return { kind: "refused", reason: "combat" };
   if (bind?.primer) await prisma.playerCooldown.deleteMany({ where: { serverId, key, system: `primer:${bind.primer}` } });
   if (!bind) {
     await say("noRole", { Place: bindsHere[0]!.name });
@@ -209,6 +218,12 @@ async function blockedAt(ctx: Ctx, pos: Vec3, only: string[] | "all"): Promise<b
 async function waitStill(ctx: Ctx, start: Vec3 | null, seconds: number, standStill: boolean): Promise<boolean> {
   if (seconds <= 0) return true;
   await ctx.deps.sleep(seconds * 1000);
+  // A fight during the wait cancels the teleport.
+  const locked = await combatLeft(ctx.serverId, ctx.chat.player, "teleports", new Date(ctx.now.getTime() + seconds * 1000));
+  if (locked > 0) {
+    await ctx.say("combat", { TimeLeft: combatSeconds(locked) });
+    return false;
+  }
   if (!standStill || !start) return true;
   const after = await ctx.deps.position(ctx.chat.player);
   if (after && Math.hypot(after.x - start.x, after.y - start.y, after.z - start.z) <= STILL_METRES) return true;
