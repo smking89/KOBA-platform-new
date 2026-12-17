@@ -8,6 +8,7 @@
  */
 import { prisma } from "./db";
 import { UserError } from "./errors";
+import { saveIdentity } from "./identity";
 
 const MS = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
 const SCOPE = "XboxLive.signin";
@@ -126,11 +127,13 @@ export async function saveXboxLink(userId: string, profile: XboxProfile, now = n
     }),
     prisma.playerLink.deleteMany({ where: { gamertag: { equals: gamertag, mode: "insensitive" }, NOT: { discordId: userId } } }),
   ]);
+  // The central identity every KOBA platform reads (identity.ts). Microsoft sign-in beats an in-game claim.
+  await saveIdentity(userId, "xbox", gamertag, "microsoft", now);
   return { gamertag };
 }
 
 export async function unlinkXbox(userId: string) {
-  await prisma.xboxAccount.deleteMany({ where: { userId } });
+  await prisma.$transaction([prisma.xboxAccount.deleteMany({ where: { userId } }), prisma.gameIdentity.deleteMany({ where: { userId, platform: "xbox" } })]);
 }
 
 export async function xboxAccountOf(userId: string) {
@@ -144,20 +147,23 @@ export async function xboxOwnerOf(gamertag: string): Promise<string | null> {
 }
 
 /**
- * Checks a gamertag a player is linking on a server. With Xbox linked, only their Xbox gamertag is allowed, and it
- * wins over anyone who typed it. Without Xbox, a gamertag someone else proved through Xbox is refused.
- * Returns the gamertag to save, spelled the way Xbox spells it.
+ * Checks a gamertag a player is linking on a server. With a verified identity (Xbox sign-in or the in-game challenge,
+ * either platform), only those names are allowed, and they win over anyone who typed them. Without one, a name someone
+ * else verified is refused. Returns the name to save, spelled the way it was verified.
  */
 export async function checkGamertagClaim(guildId: string, discordId: string, typed: string): Promise<{ gamertag: string; verified: boolean }> {
-  const mine = await prisma.xboxAccount.findUnique({ where: { userId: discordId }, select: { gamertag: true } });
-  if (mine) {
-    if (mine.gamertag.toLowerCase() !== typed.trim().toLowerCase()) {
-      throw new UserError("xbox_gamertag", `Your Xbox account is linked to KOBA, so your gamertag here is **${mine.gamertag}**. Type that one, or unlink Xbox on your KOBA page first.`);
+  const want = typed.trim().toLowerCase();
+  const mine = await prisma.gameIdentity.findMany({ where: { userId: discordId }, orderBy: { verifiedAt: "desc" }, select: { name: true, nameKey: true } });
+  if (mine.length) {
+    const hit = mine.find((m) => m.nameKey === want);
+    if (!hit) {
+      const names = mine.map((m) => `**${m.name}**`).join(" or ");
+      throw new UserError("xbox_gamertag", `Your KOBA account is verified as ${names}, so that's your name here. Type it, or change it on your KOBA account page first.`);
     }
-    await prisma.playerLink.deleteMany({ where: { guildId, gamertag: { equals: mine.gamertag, mode: "insensitive" }, NOT: { discordId } } });
-    return { gamertag: mine.gamertag, verified: true };
+    await prisma.playerLink.deleteMany({ where: { guildId, gamertag: { equals: hit.name, mode: "insensitive" }, NOT: { discordId } } });
+    return { gamertag: hit.name, verified: true };
   }
-  const owner = await xboxOwnerOf(typed);
-  if (owner && owner !== discordId) throw new UserError("taken", "That gamertag belongs to a KOBA account that proved it with Xbox. Ask staff if it's yours.");
+  const owner = (await prisma.gameIdentity.findFirst({ where: { nameKey: want }, select: { userId: true } }))?.userId ?? (await xboxOwnerOf(typed));
+  if (owner && owner !== discordId) throw new UserError("taken", "That gamertag is verified on another KOBA account. Ask staff if it's yours.");
   return { gamertag: typed.trim(), verified: false };
 }

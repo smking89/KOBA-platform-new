@@ -11,6 +11,8 @@ import { startKillfeed } from "./killfeed";
 import { startLiveEvents } from "./live-events";
 import { startServerSensor } from "./server-sensor";
 import { startTravel } from "./travel";
+import { startIdentity } from "./identity";
+import { handleIdentityButton } from "./panels/identity";
 import { startBuilders } from "./builders";
 import { startEvents } from "./events";
 import { startAutomations } from "./automations";
@@ -92,6 +94,7 @@ client.once(Events.ClientReady, async (c) => {
   startArcadeLoop(c);
   startKillfeed(c);
   startTravel(c);
+  startIdentity(c);
   startBuilders();
   startEvents();
   startAutomations();
@@ -179,6 +182,7 @@ client.on(Events.InteractionCreate, async (i) => {
 
   if (i.isButton()) {
     if (parts[0] === "p") return handlePlayerButton(i, parts);
+    if (parts[0] === "idv") return handleIdentityButton(i, parts);
     if (parts[0] === "tt") return handleTeamButton(i, parts);
     if (parts[0] === "mv") return handleMintedVoteButton(i, parts);
     if (parts[0] === "kr") return handleKillRaceButton(i, parts);

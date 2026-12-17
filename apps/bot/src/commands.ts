@@ -10,7 +10,8 @@ import {
   type ChatInputCommandInteraction,
 } from "discord.js";
 import { UserError, adminAdjust, isDevStaff, issueStrike, prisma, strikeLabel, wipeViews } from "@kobabot/core";
-import { buildPlayerPanel, giveLinkRole, linkGamertag, linkModal, shopPicker } from "./panels/player";
+import { buildPlayerPanel, giveLinkRole, linkGamertag, linkModal, linkedReply, shopPicker } from "./panels/player";
+import { linkFromIdentity } from "./panels/identity";
 import { buildShopPanel } from "./panels/shop";
 import { buildSetupPanel } from "./panels/setup";
 import { buildStaffPanel } from "./panels/staff";
@@ -391,10 +392,11 @@ export async function handleCommand(i: ChatInputCommandInteraction) {
         return void (await i.reply({ ...buildGamesPanel(), ...PRIVATE }));
       case "link": {
         const tag = i.options.getString("gamertag")?.trim();
+        if (!tag && (await linkFromIdentity(i))) return;
         if (!tag) return void (await i.showModal(linkModal()));
         const saved = await linkGamertag(guildId, i.user.id, tag);
         await giveLinkRole(i);
-        return void (await i.reply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)], ...PRIVATE }));
+        return void (await i.reply({ ...(await linkedReply(saved, i.user.id)), ...PRIVATE }));
       }
       case "staff":
         return await staffCommand(i);

@@ -73,6 +73,7 @@ export * from "./verified-accounts";
 export * from "./klipy";
 export * from "./dms";
 export * from "./xbox";
+export * from "./identity";
 export * from "./email";
 export * from "./lfg";
 export * from "./tickets";

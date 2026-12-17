@@ -31,6 +31,7 @@ export const OAUTH_SCOPES = [
   { id: "identify", hint: "Your Discord name and picture." },
   { id: "rank", hint: "Your linked gamertag and KOBA Score." },
   { id: "messages", hint: "Read and send your KOBA direct messages, and manage who can message you." },
+  { id: "identity", hint: "See and verify your linked Xbox and PlayStation names." },
 ] as const;
 
 export type WebhookEvent = "kill" | "purchase" | "market.order" | "rank.change" | "stream.live" | "server.wipe" | "giveaway.end" | "ping";
@@ -59,7 +60,7 @@ export type ApiParam = { name: string; in: "path" | "query" | "body"; type: "str
 
 export interface ApiEndpoint {
   id: string;
-  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account" | "Messages";
+  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account" | "Messages" | "Identity";
   method: "GET" | "POST";
   path: string;
   scope: ApiScope | "oauth";
@@ -150,6 +151,29 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     id: "me", group: "Account", method: "GET", path: "/v1/me", scope: "oauth",
     summary: "The signed-in user, with a \"Login with KOBA\" access token.",
     params: [],
+  },
+  {
+    id: "id-get", group: "Identity", method: "GET", path: "/v1/me/identity", scope: "oauth",
+    summary: "The player's verified Xbox and PlayStation names (the central KOBA identity), their newest in-game challenge, and the servers they can verify on. Needs the identity scope.",
+    params: [],
+  },
+  {
+    id: "id-start", group: "Identity", method: "POST", path: "/v1/me/identity", scope: "oauth",
+    summary: "Start KOBA's in-game check: KOBA picks 3 random Quick Chat messages the player sends on that server within 10 minutes. Poll GET until status is verified. Needs the identity scope.",
+    params: [
+      { name: "platform", in: "body", type: "string", required: true, hint: "xbox or psn", example: "psn" },
+      { name: "name", in: "body", type: "string", required: true, hint: "Gamertag or PSN name", example: "RustWolf" },
+      { name: "server_id", in: "body", type: "string", required: true, hint: "From servers in GET /v1/me/identity" },
+      { name: "source", in: "body", type: "string", hint: "app, rivals or web", example: "app" },
+    ],
+  },
+  {
+    id: "id-action", group: "Identity", method: "POST", path: "/v1/me/identity/{action}", scope: "oauth",
+    summary: "cancel the running challenge, or unlink a platform (body: platform). Needs the identity scope.",
+    params: [
+      { name: "action", in: "path", type: "string", required: true, hint: "cancel or unlink", example: "cancel" },
+      { name: "platform", in: "body", type: "string", hint: "For unlink: xbox or psn" },
+    ],
   },
   {
     id: "dm-list", group: "Messages", method: "GET", path: "/v1/me/messages", scope: "oauth",
