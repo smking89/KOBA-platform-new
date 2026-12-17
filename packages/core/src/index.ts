@@ -35,6 +35,8 @@ export * from "./minted";
 export * from "./kill-race";
 export * from "./vip-store";
 export * from "./qr";
+export * from "./qr-design";
+export * from "./qr-studio";
 export * from "./channel-tools";
 export * from "./delivery-log";
 export * from "./analytics";
