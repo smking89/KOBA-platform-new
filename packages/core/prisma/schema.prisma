@@ -2878,11 +2878,15 @@ model KillRaceEntry {
 model VipStoreSettings {
   guildId   String   @id
   enabled   Boolean  @default(false)
-  /// The owner's own payment page, https only. {amount} is replaced with the price.
+  /// The Discord user (a MarketSeller) whose Stripe connected account is paid for VIP sales.
+  sellerId  String?
+  /// Stripe currency code, lower case.
+  currency  String   @default("usd")
+  /// Not used any more: payments are Stripe only. Kept so old rows load.
   payUrl    String?
-  /// Shown in the receipt: what to write in the payment note, refund rules...
-  payNote   String   @default("Pay with the button, then post a screenshot here. Staff will deliver your role.")
-  /// Shown before prices, e.g. "$" or "£".
+  /// Not used any more: payments are Stripe only.
+  payNote   String   @default("")
+  /// Shown before prices, e.g. "$" or "£". Follows the currency.
   currencySign String @default("$")
   updatedAt DateTime @updatedAt
 }
@@ -2915,9 +2919,13 @@ model VipPurchase {
   roleId      String
   days        Int
   buyerId     String
-  /// The private receipt channel.
+  /// Not used any more (old receipt channels).
   channelId   String?
-  /// pending | delivered | cancelled | refunded | expired
+  /// Stripe Checkout session and payment, once made.
+  checkoutId  String?   @unique
+  paymentIntent String?
+  paidAt      DateTime?
+  /// pending (waiting for Stripe) | paid (Stripe confirmed, role not added yet) | delivered | cancelled | refunded | expired
   status      String    @default("pending")
   deliveredBy String?
   deliveredAt DateTime?

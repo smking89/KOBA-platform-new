@@ -104,3 +104,8 @@ export async function getGuildMember(guildId: string, userId: string): Promise<{
   if (!m.user || m.user.bot) return null;
   return { id: m.user.id, username: m.user.username, displayName: m.nick || m.user.global_name || m.user.username };
 }
+
+/** The Discord server owner's user id, or null if Discord can't be asked. */
+export async function getGuildOwnerId(guildId: string): Promise<string | null> {
+  return (await botGet<{ owner_id?: string }>(`/guilds/${guildId}`))?.owner_id ?? null;
+}

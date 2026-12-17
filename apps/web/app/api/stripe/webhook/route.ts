@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { deliverOrder, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, verifyStripeSignature } from "@kobabot/core";
+import { deliverOrder, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, markVipPaid, verifyStripeSignature } from "@kobabot/core";
 
-/** Stripe webhook: a paid checkout starts delivery, or credits a KOBA coin pack. Signature checked against the raw body. */
+/** Stripe webhook: a paid checkout starts delivery, credits a KOBA coin pack, or pays for a VIP role. Signature checked against the raw body. */
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   if (!verifyStripeSignature(raw, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET ?? "")) {
@@ -13,6 +13,9 @@ export async function POST(req: NextRequest) {
     if (s.payment_status === "paid" && s.metadata?.coinPurchaseId) {
       // A KOBA coin pack: credited once, whatever Stripe retries.
       await markCoinPurchasePaid({ purchaseId: s.metadata.coinPurchaseId, sessionId: s.id, paymentIntent: s.payment_intent ?? null, amountTotal: s.amount_total });
+    } else if (s.payment_status === "paid" && s.metadata?.vipPurchaseId) {
+      // A VIP role: paid to the server owner's own Stripe account. KOBAbot adds the role within a minute.
+      await markVipPaid({ purchaseId: s.metadata.vipPurchaseId, sessionId: s.id, paymentIntent: s.payment_intent ?? null, amountTotal: s.amount_total });
     } else if (s.payment_status === "paid") {
       // Carts (and Buy now) carry a checkoutId; older single orders don't.
       const orders = s.metadata?.checkoutId ? await markCheckoutPaid(s.id, s.payment_intent ?? null) : [await markOrderPaid(s.id, s.payment_intent ?? null)].filter((o) => o !== null);
