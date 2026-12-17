@@ -28,6 +28,8 @@ export * from "./zones";
 export * from "./kits";
 export * from "./tools";
 export * from "./modules";
+export * from "./combat";
+export * from "./team-travel";
 export * from "./map-render";
 export * from "./streaming";
 export * from "./kit-image";

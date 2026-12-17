@@ -34,6 +34,7 @@ import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
 import { handleMenuButton, handleMenuModal, handleMenuSelect, handleMenuUserSelect } from "./panels/menu-actions";
+import { handleTeamButton, handleTeamUserSelect } from "./team-travel";
 import { handlePlatformSelect, handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
 
 const token = process.env.DISCORD_TOKEN;
@@ -147,6 +148,8 @@ async function clearGuildCommands(appId: string, guildId: string, guildName: str
 }
 
 client.on(Events.InteractionCreate, async (i) => {
+  // Team summon Accept / Decline arrive by DM, outside any server.
+  if (!i.inGuild() && i.isButton() && i.customId.startsWith("kb:tt:")) return handleTeamButton(i, i.customId.split(":").slice(1));
   if (!i.inGuild() || !i.guild) return;
   await ensureGuild(i.guild);
   if (await blockedByFeature(i).catch((err) => (console.error("feature gate:", err), false))) return;
@@ -159,6 +162,7 @@ client.on(Events.InteractionCreate, async (i) => {
 
   if (i.isButton()) {
     if (parts[0] === "p") return handlePlayerButton(i, parts);
+    if (parts[0] === "tt") return handleTeamButton(i, parts);
     if (parts[0] === "buy") return handleBuy(i, parts);
     if (parts[0] === "buyok") return handleBuyConfirm(i, parts, i.guild);
     if (parts[0] === "buyno") return handleBuyCancel(i, parts);
@@ -183,6 +187,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (parts[0] === "mn") return handleMenuButton(i, parts);
   }
   if (i.isUserSelectMenu() && parts[0] === "mn") return handleMenuUserSelect(i, parts);
+  if (i.isUserSelectMenu() && parts[0] === "tt") return handleTeamUserSelect(i, parts);
   if (i.isRoleSelectMenu() && parts[0] === "hub") return handleHubRoleSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "st") return handleStaffUserSelect(i, parts);
   if (i.isUserSelectMenu() && parts[0] === "g") return handleGamesUserSelect(i);

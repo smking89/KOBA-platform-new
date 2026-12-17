@@ -14,6 +14,7 @@ import {
   savePortal,
   saveRide,
   saveTeleportPoint,
+  saveTeamCombatSettings,
   saveTravelSettings,
 } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
@@ -66,6 +67,30 @@ export async function saveHomeAction(guildId: string, serverId: string, fd: Form
   }
   revalidatePath(path(guildId));
   go(guildId, { server: serverId, tab: "home", ...(error ? { error } : { saved: "home" }) });
+}
+
+export async function saveCombatAction(guildId: string, serverId: string, fd: FormData) {
+  const { session } = await own(guildId, serverId);
+  let error = "";
+  try {
+    const s = await saveTeamCombatSettings(serverId, {
+      combatOn: on(fd, "combatOn"),
+      combatSec: fd.get("combatSec"),
+      combatTeleports: on(fd, "combatTeleports"),
+      combatRides: on(fd, "combatRides"),
+      combatKits: on(fd, "combatKits"),
+      teamTpOn: on(fd, "teamTpOn"),
+      teamSummonOn: on(fd, "teamSummonOn"),
+      teamRoleId: fd.get("teamRoleId"),
+      teamDelaySec: fd.get("teamDelaySec"),
+      teamCooldownMin: fd.get("teamCooldownMin"),
+    });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "travel.combat", target: serverId, details: { combat: s.combatOn, seconds: s.combatSec, teamTp: s.teamTpOn, teamSummon: s.teamSummonOn } } });
+  } catch (e) {
+    error = message(e);
+  }
+  revalidatePath(path(guildId));
+  go(guildId, { server: serverId, tab: "combat", ...(error ? { error } : { saved: "combat" }) });
 }
 
 export async function deleteHomeAction(guildId: string, serverId: string, homeId: string) {
