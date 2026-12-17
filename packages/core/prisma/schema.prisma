@@ -66,6 +66,7 @@ model Guild {
   groupGames   GroupGame[]
   staffSettings    StaffSettings?
   onboarding       OnboardingSettings?
+  economyRules     EconomyRules?
   staffMembers     StaffMember[]
   staffRules       StaffRule[]
   staffAssignments StaffAssignment[]
@@ -233,6 +234,8 @@ model Wallet {
   currencyId  String
   discordId   String
   balance     Int       @default(0)
+  /// Banked coins: safe from the death penalty and from kill steals. Moved with Bank in /menu.
+  bank        Int       @default(0)
   lastDailyAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -2753,4 +2756,52 @@ model SkipNight {
   updatedAt   DateTime  @updatedAt
 
   server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// Extra ways to earn and lose (ASTRObot parity): bank, death penalty, playtime pay, login streak and kill streak rewards.
+model EconomyRules {
+  guildId              String   @id
+  guild                Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  /// Players can move coins between wallet and bank. Banked coins are safe from the death penalty and kill steals.
+  bankOn               Boolean  @default(false)
+  /// Most a player can bank per currency. Null = no limit.
+  bankMax              Int?
+  /// Percent of a linked victim's wallet (not bank) that is lost on death, 0 to 50.
+  deathPct             Int      @default(0)
+  deathPvpOnly         Boolean  @default(true)
+  deathCurrencyId      String?
+  /// Pays playtimeAmount for every playtimeMinutes a linked player is online on any of this Discord's servers.
+  playtimeOn           Boolean  @default(false)
+  playtimeMinutes      Int      @default(30)
+  playtimeAmount       Int      @default(50)
+  playtimeCurrencyId   String?
+  /// Login streak: a day counts once a linked player has played streakMinutes that day (UTC).
+  streakOn             Boolean  @default(false)
+  streakMinutes        Int      @default(30)
+  /// [{ days, amount }]: paid on the day the streak reaches it.
+  streakMilestones     Json     @default("[]")
+  streakCurrencyId     String?
+  /// Kill streak rewards: [{ kills, amount }], paid when a linked killer's PvP streak reaches it.
+  killstreakOn         Boolean  @default(false)
+  killstreakMilestones Json     @default("[]")
+  killstreakCurrencyId String?
+  updatedAt            DateTime @updatedAt
+}
+
+/// Minutes a linked player has played, for playtime pay and the login streak.
+model PlaytimeTally {
+  guildId       String
+  discordId     String
+  /// Minutes not paid yet (counts up to playtimeMinutes).
+  pendingMin    Int      @default(0)
+  totalMin      Int      @default(0)
+  /// UTC day (YYYY-MM-DD) that dayMin counts.
+  day           String   @default("")
+  dayMin        Int      @default(0)
+  streak        Int      @default(0)
+  bestStreak    Int      @default(0)
+  lastStreakDay String?
+  updatedAt     DateTime @updatedAt
+
+  @@id([guildId, discordId])
 }

@@ -27,7 +27,13 @@ export type LedgerReason =
   | "battlepass"
   | "network_in"
   | "network_out"
-  | "event_prize";
+  | "event_prize"
+  | "bank_in"
+  | "bank_out"
+  | "death_penalty"
+  | "playtime"
+  | "streak"
+  | "killstreak";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);

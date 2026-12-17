@@ -1,5 +1,5 @@
 import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
-import { prisma, processDeliveryQueue } from "@kobabot/core";
+import { PLAYTIME_TICK_MIN, playtimeTick, prisma, processDeliveryQueue } from "@kobabot/core";
 import { commandData, devCommandData, handleAutocomplete, handleCommand } from "./commands";
 import { syncIcons } from "./icons";
 import { startJobLoop } from "./jobs";
@@ -68,6 +68,7 @@ client.once(Events.ClientReady, async (c) => {
   await syncIcons(c);
   for (const g of c.guilds.cache.values()) await ensureGuild(g);
   startDeliveryLoop();
+  startPlaytimeLoop();
   startPanelRefresh();
   startJobLoop(c);
   startDuelExpiry(c);
@@ -238,6 +239,23 @@ function startDeliveryLoop() {
       running = false;
     }
   }, 10_000);
+}
+
+/** Playtime pay and login streak days, every PLAYTIME_TICK_MIN minutes (core/src/economy-rules.ts). */
+function startPlaytimeLoop() {
+  let running = false;
+  setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      const paid = await playtimeTick();
+      if (paid.length) console.log(`[playtime] paid ${paid.length} players`);
+    } catch (e) {
+      console.error("Playtime loop error", e);
+    } finally {
+      running = false;
+    }
+  }, PLAYTIME_TICK_MIN * 60_000);
 }
 
 /** Keeps posted shop panels in sync with dashboard edits (new categories, names). */

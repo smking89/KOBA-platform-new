@@ -21,6 +21,8 @@ export const PLAYER_DESTINATIONS: Destination[] = [
   { id: "daily", label: "Daily reward", icon: "daily", description: "Claim your free daily reward.", group: "a" },
   { id: "bal", label: "Wallet", icon: "balance", description: "All your currencies.", group: "a" },
   { id: "bag", label: "Bag", icon: "bag", description: "Claim what you bought or won.", group: "a" },
+  { id: "bank", label: "Bank", icon: "balance", description: "Keep coins safe from death and kill steals.", group: "a" },
+  { id: "playtime", label: "Playtime and streak", icon: "clock", description: "Time played, playtime pay and your login streak.", group: "a" },
   { id: "pay", label: "Pay a player", icon: "give", description: "Send currency to another member.", group: "a" },
   { id: "redeem", label: "Redeem a code", icon: "gem", description: "Use a redeem code.", group: "a" },
   { id: "top", label: "Leaderboards", icon: "top", description: "Top players.", group: "a" },
