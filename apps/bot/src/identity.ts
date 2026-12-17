@@ -13,7 +13,7 @@ import { onConsoleLine } from "./rcon/manager";
 const seen = new Map<string, Platform>();
 const SEEN_MAX = 50_000;
 
-/** Links the player in every KOBA Discord server they're a member of, and gives each server's link role. */
+/** Links the player (a Discord user id) in every KOBA Discord server they're a member of, with each server's link role. */
 export async function linkEverywhere(client: Client, userId: string) {
   const ids = [...client.guilds.cache.keys()];
   const known = new Set((await prisma.guild.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((g) => g.id));
@@ -48,7 +48,8 @@ async function sweep(client: Client) {
   try {
     const rows = await identitiesVerifiedSince(since);
     for (const r of rows) {
-      await linkEverywhere(client, r.userId);
+      // Accounts without Discord have no Discord servers to link in.
+      if (r.discordId) await linkEverywhere(client, r.discordId);
       since = r.verifiedAt;
     }
   } catch (e) {
@@ -82,7 +83,7 @@ export function startIdentity(client: Client) {
         (r) => {
           if (r.kind === "verified") {
             console.log(`[identity] ${r.userId} verified ${r.platform}`);
-            void linkEverywhere(client, r.userId);
+            if (r.discordId) void linkEverywhere(client, r.discordId);
           }
         },
         (e) => console.error("[identity] chat:", e),

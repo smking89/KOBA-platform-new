@@ -2,15 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { rankedPlayerLevel, UserError, createOrp, prisma, removeOrp } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { requireDiscordSession } from "@/lib/session";
 
 function go(guildId: string, serverId: string, p: Record<string, string>): never {
   redirect(`/me/${guildId}/orp?${new URLSearchParams({ server: serverId, ...p })}`);
 }
 
 async function linked(guildId: string) {
-  const session = await requireSession(`/me/${guildId}/orp`);
-  const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: session.userId } } });
+  const session = await requireDiscordSession(`/me/${guildId}/orp`);
+  const link = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId: session.discordId } } });
   if (!link) redirect(`/me/${guildId}/orp`);
   return { session, link };
 }
@@ -30,7 +30,7 @@ export async function createOrpAction(guildId: string, serverId: string, fd: For
     .map((m) => m.trim())
     .filter((m) => /^[\p{L}\p{N} _.\-]{2,32}$/u.test(m));
   try {
-    await createOrp({ serverId, ownerTag: link.gamertag, ownerDiscordId: session.userId, members, x, z });
+    await createOrp({ serverId, ownerTag: link.gamertag, ownerDiscordId: session.discordId, members, x, z });
   } catch (e) {
     go(guildId, serverId, { error: e instanceof UserError ? e.message : "Something went wrong. Try again." });
   }

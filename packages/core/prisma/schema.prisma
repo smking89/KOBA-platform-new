@@ -1911,6 +1911,34 @@ model XboxAccount {
   @@index([gamertag])
 }
 
+/// A KOBA account. Discord is optional: an account can sign in with Discord, Xbox (Microsoft) or an email code, and
+/// add the others later. Accounts first made with Discord keep the Discord user id as their id, so older data still
+/// matches; accounts made another way get an id starting with "k" (never a Discord snowflake).
+model KobaAccount {
+  id          String   @id
+  name        String
+  avatar      String?
+  /// Lower-case, proven with a code. Signs in by email.
+  email       String?  @unique
+  /// The linked Discord user, if any. Equal to id for accounts made with Discord.
+  discordId   String?  @unique
+  createdAt   DateTime @default(now())
+  lastLoginAt DateTime @default(now())
+}
+
+/// A one-time sign-in code sent by email. Only a hash is kept.
+model LoginCode {
+  id        String   @id @default(cuid())
+  email     String
+  hash      String
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
 /// A player's console identity on their central KOBA account: one Xbox gamertag and one PlayStation (PSN) name at most.
 /// Every KOBA platform (site, KOBA app, Rivals, every KOBA-enabled Discord server, the store) reads it from here.
 /// Proven either by Microsoft sign-in (Xbox) or by KOBA's random in-game Quick Chat challenge (Xbox or PlayStation).

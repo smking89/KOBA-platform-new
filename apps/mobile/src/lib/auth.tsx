@@ -7,7 +7,7 @@ import { API_BASE, CLIENT_ID, SCOPES } from "./config";
 
 /*
  * "Login with KOBA": authorization code + PKCE in the phone's own browser sheet. The player signs in on the
- * KOBA site (Discord), allows the app, and the browser hands a one-time code back to the app, which swaps it
+ * KOBA site (Xbox, Discord or an email code), allows the app, and the browser hands a one-time code back to the app, which swaps it
  * for a one-hour access token. The token is kept in the phone's secure storage, never in plain storage.
  */
 

@@ -12,5 +12,5 @@ export function apiBase() {
 
 /** Sign-in goes through the main site (Discord's redirect URL is registered there). */
 export function devLogin(next: string) {
-  return `${process.env.WEB_URL ?? ""}/api/auth/login?${new URLSearchParams({ next: `/developer${next}` })}`;
+  return `${process.env.WEB_URL ?? ""}/login?${new URLSearchParams({ next: `/developer${next}` })}`;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { myStrikes, prisma, strikeLabel } from "@kobabot/core";
-import { requireSession } from "@/lib/session";
+import { requireDiscordSession } from "@/lib/session";
 import { Icon } from "@/components/Icon";
 import { appealStrikeAction } from "../staff/actions";
 
@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 export default async function MyStrikes({ params, searchParams }: { params: Promise<{ guildId: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { guildId } = await params;
   const q = await searchParams;
-  const session = await requireSession(`/me/${guildId}/strikes`);
+  const session = await requireDiscordSession(`/me/${guildId}/strikes`);
   const guild = await prisma.guild.findUnique({ where: { id: guildId }, select: { name: true } });
-  const strikes = guild ? await myStrikes(guildId, session.userId) : [];
+  const strikes = guild ? await myStrikes(guildId, session.discordId) : [];
   const now = new Date();
   const counting = strikes.filter((s) => s.status === "active" && (!s.expiresAt || s.expiresAt > now)).length;
 

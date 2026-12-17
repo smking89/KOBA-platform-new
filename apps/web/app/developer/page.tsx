@@ -6,7 +6,7 @@ import { Code, DevShell } from "@/components/dev/DevShell";
 import { apiBase, devUrl } from "@/lib/dev-url";
 
 const CARDS: { href: string; icon: IconName; title: string; text: string }[] = [
-  { href: "/apps", icon: "key", title: "Get an API key", text: "Sign in with Discord, make an app, pick scopes. Keys are shown once." },
+  { href: "/apps", icon: "key", title: "Get an API key", text: "Sign in to KOBA, make an app, pick scopes. Keys are shown once." },
   { href: "/reference", icon: "code", title: "API reference", text: "Every endpoint, with a Try it panel that calls the API for real." },
   { href: "/webhooks", icon: "webhook", title: "Webhooks", text: "Kills, purchases and more, signed and retried, sent to your server." },
   { href: "/oauth", icon: "lock", title: "Login with KOBA", text: "Let players sign in to your site with their KOBA account." },

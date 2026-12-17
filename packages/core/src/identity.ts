@@ -19,6 +19,7 @@
  * the player chose. Both line shapes come from rce.js and still need checking on koba's beta server.
  */
 import { randomInt } from "node:crypto";
+import { accountIdOfDiscord, discordIdOfAccount } from "./accounts";
 import { prisma } from "./db";
 import { EMOTES, emoteLabel, type QuickChat } from "./emotes";
 import { UserError } from "./errors";
@@ -99,6 +100,7 @@ export async function saveIdentity(userId: string, platform: Platform, name: str
   if (other && other.userId !== userId) {
     if (method === "ingame" || other.method === "microsoft") throw new UserError("identity_taken", "That name is already verified on another KOBA account. Contact support if it's yours.");
   }
+  const discordId = await discordIdOfAccount(userId);
   await prisma.$transaction([
     prisma.gameIdentity.deleteMany({ where: { platform, nameKey, NOT: { userId } } }),
     prisma.gameIdentity.upsert({
@@ -106,8 +108,9 @@ export async function saveIdentity(userId: string, platform: Platform, name: str
       create: { userId, platform, name, nameKey, method, verifiedAt: now },
       update: { name, nameKey, method, verifiedAt: now },
     }),
-    prisma.playerLink.deleteMany({ where: { gamertag: { equals: name, mode: "insensitive" }, NOT: { discordId: userId } } }),
-    prisma.playerLink.updateMany({ where: { discordId: userId }, data: { gamertag: name, linkedAt: now } }),
+    // Server links are per Discord user: the account's linked Discord (none for an account without Discord).
+    prisma.playerLink.deleteMany({ where: { gamertag: { equals: name, mode: "insensitive" }, ...(discordId ? { NOT: { discordId } } : {}) } }),
+    ...(discordId ? [prisma.playerLink.updateMany({ where: { discordId }, data: { gamertag: name, linkedAt: now } })] : []),
   ]);
   return { platform, name };
 }
@@ -137,7 +140,7 @@ export async function backfillXboxIdentities() {
  * they have no verified identity or already have a link here.
  */
 export async function autoLinkGuild(guildId: string, discordId: string): Promise<string | null> {
-  const id = await primaryIdentity(discordId);
+  const id = await primaryIdentity(await accountIdOfDiscord(discordId));
   if (!id) return null;
   const mine = await prisma.playerLink.findUnique({ where: { guildId_discordId: { guildId, discordId } } });
   if (mine && key(mine.gamertag) === key(id.name)) return null;
@@ -153,8 +156,9 @@ export async function autoLinkGuild(guildId: string, discordId: string): Promise
 }
 
 /** Identities verified since a moment (the bot links them in every Discord server they're in). */
-export function identitiesVerifiedSince(since: Date) {
-  return prisma.gameIdentity.findMany({ where: { verifiedAt: { gt: since } }, select: { userId: true, name: true, verifiedAt: true }, orderBy: { verifiedAt: "asc" }, take: 500 });
+export async function identitiesVerifiedSince(since: Date) {
+  const rows = await prisma.gameIdentity.findMany({ where: { verifiedAt: { gt: since } }, select: { userId: true, name: true, verifiedAt: true }, orderBy: { verifiedAt: "asc" }, take: 500 });
+  return Promise.all(rows.map(async (r) => ({ ...r, discordId: await discordIdOfAccount(r.userId) })));
 }
 
 // ─── The in-game challenge ─────────────────────────────────────────────────────────────────────────────
@@ -273,7 +277,7 @@ export function advanceChallenge(steps: string[], progress: number, emote: strin
   return 0;
 }
 
-export type IdentityChallengeResult = { kind: "none" } | { kind: "progress"; userId: string; done: number } | { kind: "verified"; userId: string; name: string; platform: Platform } | { kind: "failed"; userId: string; reason: string };
+export type IdentityChallengeResult = { kind: "none" } | { kind: "progress"; userId: string; done: number } | { kind: "verified"; userId: string; discordId: string | null; name: string; platform: Platform } | { kind: "failed"; userId: string; reason: string };
 
 /**
  * Called for every Quick Chat line the bot reads. `seenPlatform` is the platform KOBA saw this name spawn on (from the
@@ -302,7 +306,7 @@ export async function identityOnChat(serverId: string, chat: QuickChat, seenPlat
       return { kind: "failed", userId: c.userId, reason };
     }
     await prisma.identityChallenge.update({ where: { id: c.id }, data: { status: "verified", progress, doneAt: now } });
-    return { kind: "verified", userId: c.userId, name: chat.player.trim() || c.name, platform: c.platform as Platform };
+    return { kind: "verified", userId: c.userId, discordId: await discordIdOfAccount(c.userId), name: chat.player.trim() || c.name, platform: c.platform as Platform };
   }
   if (progress !== c.progress) await prisma.identityChallenge.update({ where: { id: c.id }, data: { progress } });
   return { kind: "progress", userId: c.userId, done: progress };
