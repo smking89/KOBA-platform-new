@@ -5,7 +5,7 @@ import { apiBase } from "@/lib/dev-url";
 
 export const metadata = { title: "API reference" };
 
-const GROUPS = ["Maps", "Catalog", "Rankings", "Marketplace", "Servers", "Account", "Identity", "Messages"] as const;
+const GROUPS = ["Maps", "Catalog", "Rankings", "Marketplace", "Servers", "Account", "Identity", "Messages", "Astro"] as const;
 
 export default function Reference() {
   const base = apiBase();

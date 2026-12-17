@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { Image, Pressable, Text, View } from "react-native";
-import { Avatar } from "@/components/Avatar";
+import { PlayerCard } from "@/components/astro/PlayerCard";
 import { SignInCard } from "@/components/SignIn";
-import { Big, Card, Label, Note, P, Screen } from "@/components/ui";
+import { Big, Card, Note, P, Screen } from "@/components/ui";
 import { useApi } from "@/lib/api";
+import { ASTRO_PATH, type Astro } from "@/lib/astro";
 import { useAuth } from "@/lib/auth";
 import { FOOTER } from "@/lib/config";
 import { C, F } from "@/lib/theme";
@@ -12,6 +13,7 @@ import type { Me } from "@/lib/types";
 export default function Home() {
   const { session } = useAuth();
   const me = useApi<Me>(session ? "/v1/me" : null);
+  const astro = useApi<Astro>(session ? ASTRO_PATH : null, { every: 60_000 });
   const unread = useApi<{ unread: number }>(session ? "/v1/me/messages/unread" : null, { every: 20_000 });
   return (
     <Screen title="KOBA">
@@ -26,27 +28,21 @@ export default function Home() {
         </>
       ) : (
         <>
-          <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Avatar uri={me.data?.avatar} name={me.data?.username ?? "K"} size={52} />
-              <View style={{ flex: 1 }}>
-                <Label>Welcome back</Label>
-                <Text style={{ fontFamily: F.display, color: C.white, fontSize: 22 }} numberOfLines={1}>
-                  {me.data?.gamertag ?? me.data?.username ?? "…"}
-                </Text>
-              </View>
-            </View>
-            {me.data?.rank ? (
-              <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 6 }}>
-                <Stat label="KOBA Score" value={String(me.data.rank.score)} gold />
-                <Stat label="Tier" value={me.data.rank.tier} />
-                <Stat label="Level" value={String(me.data.rank.level)} />
-              </View>
-            ) : me.data ? (
-              <P muted>Link your gamertag on koba.games to get a KOBA Score.</P>
-            ) : null}
-            {me.error ? <P>{me.error}</P> : null}
-          </Card>
+          {/* Your card wears the Astro looks from your KOBA account (the same ones Rivals and the site show). */}
+          <Pressable onPress={() => router.navigate("/astro")} accessibilityRole="button" accessibilityLabel="Open KOBA Astro">
+            <PlayerCard me={me.data} look={astro.data?.card} streak={astro.data?.streak.current} />
+          </Pressable>
+          {me.data && !me.data.rank ? <P muted>Link your gamertag on koba.games to get a KOBA Score.</P> : null}
+          {me.error ? <P>{me.error}</P> : null}
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <Tile
+              title="Astro"
+              line={astro.data ? (astro.data.streak.checkedInToday ? (astro.data.spins ? `${astro.data.spins} free spin${astro.data.spins === 1 ? "" : "s"}` : "Checked in") : "Check in today") : "Spin and looks"}
+              onPress={() => router.navigate("/astro")}
+              hot={!!astro.data && (!astro.data.streak.checkedInToday || astro.data.spins > 0)}
+            />
+            <Tile title="Servers" line="Live server cards" onPress={() => router.navigate("/servers")} />
+          </View>
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Tile title="Chats" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
             <Tile title="Ranks" line="Top players" onPress={() => router.navigate("/rankings")} />
@@ -62,16 +58,6 @@ export default function Home() {
   );
 }
 
-function Stat({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
-  return (
-    <View style={{ alignItems: "center", flex: 1 }}>
-      <Label>{label}</Label>
-      <Text style={{ fontFamily: F.display, fontSize: 24, color: gold ? C.gold : C.white }} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
-}
 
 function Tile({ title, line, onPress, hot }: { title: string; line: string; onPress: () => void; hot?: boolean }) {
   return (

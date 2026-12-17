@@ -32,6 +32,7 @@ export const OAUTH_SCOPES = [
   { id: "rank", hint: "Your linked gamertag and KOBA Score." },
   { id: "messages", hint: "Read and send your KOBA direct messages, and manage who can message you." },
   { id: "identity", hint: "See and verify your linked Xbox and PlayStation names." },
+  { id: "astro", hint: "Your KOBA Astro: daily check-ins, free spins and the card looks you wear." },
 ] as const;
 
 export type WebhookEvent = "kill" | "purchase" | "market.order" | "rank.change" | "stream.live" | "server.wipe" | "giveaway.end" | "ping";
@@ -60,7 +61,7 @@ export type ApiParam = { name: string; in: "path" | "query" | "body"; type: "str
 
 export interface ApiEndpoint {
   id: string;
-  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account" | "Messages" | "Identity";
+  group: "Maps" | "Catalog" | "Rankings" | "Marketplace" | "Servers" | "Account" | "Messages" | "Identity" | "Astro";
   method: "GET" | "POST";
   path: string;
   scope: ApiScope | "oauth";
@@ -139,6 +140,11 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     params: [{ name: "guildId", in: "path", type: "string", required: true, hint: "Discord server id", example: "999" }],
   },
   {
+    id: "servers-list", group: "Servers", method: "GET", path: "/v1/servers", scope: "servers:read",
+    summary: "Server cards for every game server running KOBAbot that its owner shows in the KOBA app: name, community, map picture, players online, last wipe.",
+    params: [{ name: "limit", in: "query", type: "number", hint: "1 to 100", example: "50" }],
+  },
+  {
     id: "servers-announce", group: "Servers", method: "POST", path: "/v1/servers/{guildId}/announcements", scope: "servers:write",
     summary: "Add a repeating in-game announcement. The owner must have approved your app.",
     params: [
@@ -173,6 +179,21 @@ export const API_ENDPOINTS: ApiEndpoint[] = [
     params: [
       { name: "action", in: "path", type: "string", required: true, hint: "cancel or unlink", example: "cancel" },
       { name: "platform", in: "body", type: "string", hint: "For unlink: xbox or psn" },
+    ],
+  },
+  {
+    id: "astro-get", group: "Astro", method: "GET", path: "/v1/me/astro", scope: "oauth",
+    summary: "The player's KOBA Astro: check-in streak, KOBA Points, free spins, boosts, shields, owned and worn card looks, the look catalogue and the wheel's odds. Needs the astro scope.",
+    params: [{ name: "tz", in: "query", type: "string", hint: "The phone's time zone, so days count on the player's own clock", example: "America/Chicago" }],
+  },
+  {
+    id: "astro-action", group: "Astro", method: "POST", path: "/v1/me/astro/{action}", scope: "oauth",
+    summary: "checkin (once a day), spin (uses a free spin), equip (body: kind, id; id null takes it off) or boost. Answers with the new Astro state. Needs the astro scope.",
+    params: [
+      { name: "action", in: "path", type: "string", required: true, hint: "checkin, spin, equip or boost", example: "checkin" },
+      { name: "tz", in: "body", type: "string", hint: "For checkin: the phone's time zone", example: "America/Chicago" },
+      { name: "kind", in: "body", type: "string", hint: "For equip: frame, name, ring or background" },
+      { name: "id", in: "body", type: "string", hint: "For equip: a look id from looks" },
     ],
   },
   {
