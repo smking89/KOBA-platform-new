@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+  # The phone app (Expo) installs on its own with npm: React Native wants a plain node_modules.
+  - "!apps/mobile"
 onlyBuiltDependencies:
   - "@prisma/client"
   - "@prisma/engines"

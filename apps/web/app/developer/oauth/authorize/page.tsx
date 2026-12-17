@@ -44,7 +44,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
         </ul>
         <p className="text-xs text-muted">
           Signed in as <b className="text-white">{session.username}</b>. {app.name} never sees your Discord login or your servers. You&apos;ll go back to{" "}
-          <b className="text-white">{new URL(check.redirectUri).host}</b>.
+          <b className="text-white">{/^https?:/.test(check.redirectUri) ? new URL(check.redirectUri).host : `the ${app.name} app`}</b>.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <button name="answer" value="deny" className="btn-ghost">Cancel</button>

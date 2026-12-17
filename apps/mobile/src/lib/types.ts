@@ -1,0 +1,16 @@
+export type Me = {
+  id: string;
+  username: string;
+  avatar: string | null;
+  gamertag?: string | null;
+  gamertag_verified?: boolean;
+  rank?: { score: number; tier: string; level: number; xp: number; prestige: number } | null;
+};
+export type RankRow = { rank: number; gamertag: string; score: number; tier: string; fights: number; level: number };
+export type RankPlayer = { gamertag: string; score: number; peakScore: number; tier: string; level: number; xp: number; prestige: number; fights: number; streak: number };
+export type Person = { handle: string | null; name: string; avatar: string | null };
+export type ChatRow = { id: string; with: Person; lastAt: string; lastFromMe: boolean; preview: string; unread: boolean };
+export type Gif = { kind?: "gif" | "sticker"; url?: string; preview?: string; width?: number; height?: number } | null;
+export type ChatMessage = { id: string; mine: boolean; text: string; gif: Gif; unsent: boolean; at: string };
+export type Chat = { id: string; with: Person; canSend: boolean; blockedByMe: boolean; theyReadAt: string; hasOlder: boolean; messages: ChatMessage[] };
+export type MapInfo = { seed: number; size: number; landPercent: number; gridSquares: number; monuments: { name: string; x: number; y: number }[] };
