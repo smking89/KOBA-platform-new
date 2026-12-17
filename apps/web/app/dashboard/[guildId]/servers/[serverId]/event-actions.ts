@@ -44,7 +44,7 @@ export async function refreshServerMonuments(guildId: string, serverId: string) 
   const rcon = new WebRcon({ host: server!.host, port: server!.rconPort, password: decryptSecret(server!.rconPasswordEnc), timeoutMs: 10_000 });
   let result: Record<string, string>;
   try {
-    const n = await refreshMonuments(serverId, (cmd) => rcon.send(cmd));
+    const n = await refreshMonuments(serverId, (cmd) => rcon.sendCollect(cmd));
     result = n.positions || n.spawned ? { read: String(n.spawned || n.positions) } : { readError: "The server didn't list any monuments. Check that your RCON login is the owner login." };
   } catch (err) {
     result = { readError: `Couldn't reach the server: ${err instanceof Error ? err.message : String(err)}` };

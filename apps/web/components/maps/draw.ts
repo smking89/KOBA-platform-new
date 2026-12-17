@@ -156,7 +156,26 @@ export function drawMonuments(ctx: CanvasRenderingContext2D, list: Monument[], p
 export type MapReply = { id: number; px: number; pixels: Uint8ClampedArray; height: Float32Array; landShare: number; monuments: Monument[]; error?: string };
 
 /** Saved maps live in the browser. */
-export type SavedMap = { seed: number; size: number; style: string; preset: string; name: string; thumb: string; savedAt: number };
+/**
+ * A map saved in this browser. When it was synced from a connected server, `server` is that server's id and
+ * `monuments` the monuments read from its console, so opening it again shows the same monuments. Maps saved from
+ * the map builder keep their description in `prompt` (and the picked monuments in `monuments`) and reopen there.
+ */
+export type SavedMap = { seed: number; size: number; style: string; preset: string; name: string; thumb: string; savedAt: number; server?: string; serverName?: string; monuments?: string[]; prompt?: string };
+
+/** Where a saved map opens: the map builder or the single map page, synced to its server when it has one. */
+export function savedMapHref(m: SavedMap): string {
+  if (m.prompt !== undefined) {
+    const b = new URLSearchParams({ prompt: m.prompt, seed: String(m.seed), size: String(m.size) });
+    if (m.server) b.set("server", m.server);
+    else if (m.monuments?.length) b.set("want", m.monuments.join("|"));
+    return `/maps/builder?${b}`;
+  }
+  const q = new URLSearchParams({ seed: String(m.seed), size: String(m.size), style: m.style });
+  if (m.preset !== "default") q.set("preset", m.preset);
+  if (m.server) q.set("server", m.server);
+  return `/maps?${q}`;
+}
 const SAVED = "koba.maps.v1";
 export const savedMaps = {
   list(): SavedMap[] {

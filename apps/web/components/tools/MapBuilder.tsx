@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { BUILDER_EXAMPLES, GPORTAL_PRESETS, LAND_MONUMENTS, MONUMENT_GROUPS, NEVER_SPAWNS, OFFSHORE_MONUMENTS, buildFromPrompt, type BuiltMap } from "@kobabot/core/map-builder";
-import { WORLD_SIZES, genCommands, randomSeed } from "@kobabot/core/tools";
+import { WORLD_SIZES, genCommands, isSeed, randomSeed } from "@kobabot/core/tools";
 import type { Monument } from "@kobabot/core/map-render";
-import { MAJOR_MONUMENTS, type MapReply, drawGrid, drawMonuments, drawWatermark, gridSquare } from "../maps/draw";
+import { MAJOR_MONUMENTS, type MapReply, drawGrid, drawMonuments, drawWatermark, gridSquare, savedMaps } from "../maps/draw";
 import { Icon } from "../Icon";
 import { LiveMapCallout } from "../maps/LiveMapCallout";
 import { CopyButton } from "./CopyButton";
 import { Select } from "@/components/Select";
+import type { SyncedServer } from "@/lib/map-servers";
+import { ServerPicker } from "./MapStudio";
 
 const PX = 512;
 /** The picture is drawn at twice the map's size, so grid names and monument names stay sharp. */
@@ -26,11 +28,13 @@ const secureRandom = () => {
 };
 
 /** Describe a map in a few words; get the boot commands and an approximate preview. */
-export function MapBuilder() {
-  const [prompt, setPrompt] = useState("");
+export function MapBuilder({ servers = [], initial = {} }: { servers?: SyncedServer[]; initial?: { prompt?: string; seed?: string; size?: string; server?: string; want?: string } }) {
+  const [prompt, setPrompt] = useState(initial.prompt ?? "");
   const [built, setBuilt] = useState<BuiltMap | null>(null);
-  const [size, setSize] = useState(3500);
+  const [size, setSize] = useState(WORLD_SIZES.includes(Number(initial.size)) ? Number(initial.size) : 3500);
   const [seed, setSeed] = useState(0);
+  const [serverId, setServerId] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState("");
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<string[]>([]);
@@ -46,9 +50,17 @@ export function MapBuilder() {
   const job = useRef(0);
 
   useEffect(() => {
-    setSeed(randomSeed(secureRandom));
     worker.current = new Worker(new URL("./map-worker.ts", import.meta.url), { type: "module" });
+    // Opened from Your maps (or a link): rebuild the same map, synced to its server when it has one.
+    const from = initial.server ? servers.find((s) => s.id === initial.server) : undefined;
+    if (from) syncServer(from, initial.prompt ?? "");
+    else {
+      setSeed(initial.seed && isSeed(initial.seed) ? Number(initial.seed) : randomSeed(secureRandom));
+      if (initial.want) setWanted(initial.want.split("|").filter(Boolean).slice(0, 120));
+      if (initial.prompt !== undefined) build(initial.prompt);
+    }
     return () => worker.current?.terminate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Redraws whenever the settings, seed, size or picked monuments change. Only the newest drawing is shown.
@@ -86,6 +98,38 @@ export function MapBuilder() {
     // wanted is read through wantedKey, so a new array with the same picks doesn't redraw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built, seed, size, wantedKey, names]);
+  // The server the map is synced from, while the seed and size are still that server's.
+  const synced = servers.find((s) => s.id === serverId && s.seed === seed && s.size === size) ?? null;
+  /** Uses a connected server's seed, world size and the monuments KOBA read from its console. */
+  const syncServer = (s: SyncedServer, text = prompt) => {
+    if (s.seed === null || !s.size) return;
+    setServerId(s.id);
+    setSize(s.size);
+    setSeed(s.seed);
+    setSeedText("");
+    if (s.monuments.length) setWanted([...new Set(s.monuments)]);
+    if (!built) build(text);
+  };
+  const save = () => {
+    const c = canvas.current;
+    if (!c || !built) return;
+    const thumb = document.createElement("canvas");
+    thumb.width = thumb.height = 160;
+    thumb.getContext("2d")!.drawImage(c, 0, 0, 160, 160);
+    savedMaps.save({
+      seed,
+      size,
+      style: "ingame",
+      preset: "default",
+      name: `${seed} · ${size / 1000}k`,
+      thumb: thumb.toDataURL("image/webp", 0.8),
+      savedAt: Date.now(),
+      prompt,
+      monuments: wanted,
+      ...(synced ? { server: synced.id, serverName: synced.name } : {}),
+    });
+    setSavedNote(synced ? `Saved to Your maps with ${wanted.length} monuments from ${synced.name}.` : "Saved to Your maps.");
+  };
   const refresh = () => {
     let s = randomSeed(secureRandom);
     while (s === seed) s = randomSeed(secureRandom);
@@ -224,6 +268,7 @@ export function MapBuilder() {
               <Icon name="map" size={18} /> Build map
             </button>
           </div>
+          {servers.length > 0 && <ServerPicker servers={servers} onPick={(s) => syncServer(s)} />}
           <div className="space-y-2 border-t border-line pt-3">
             <h3 className="text-sm font-bold text-white">G-Portal 4.5k presets</h3>
             <div className="grid grid-cols-5 gap-1.5">
@@ -276,10 +321,31 @@ export function MapBuilder() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <span className="text-xs text-muted">Seed {seed}</span>
-              <button type="button" onClick={refresh} className="btn-ghost min-h-10">
-                <Icon name="reset" size={18} /> Refresh map
-              </button>
+              <span className="flex flex-wrap gap-2">
+                <button type="button" onClick={save} className="btn-ghost min-h-10">
+                  <Icon name="star" size={18} /> Save
+                </button>
+                <button type="button" onClick={refresh} className="btn-ghost min-h-10">
+                  <Icon name="reset" size={18} /> Refresh map
+                </button>
+              </span>
             </div>
+            {savedNote ? (
+              <p className="px-1 text-xs text-soft" role="status">
+                {savedNote}{" "}
+                <a href="/maps/saved" className="underline">
+                  Open
+                </a>
+              </p>
+            ) : null}
+            {synced ? (
+              <p className="flex gap-2 px-1 text-xs text-soft">
+                <Icon name="check" size={14} className="mt-0.5 shrink-0 text-koba-green" />
+                {synced.monuments.length
+                  ? `Synced from ${synced.name}: showing the ${new Set(synced.monuments).size} monuments KOBA read from your server${synced.readAt ? ` on ${synced.readAt}` : ""}. Spots are KOBA's drawing, not the exact in-game map.`
+                  : `Synced from ${synced.name}, but KOBA hasn't read its monuments yet. Press Read monuments now on your server page.`}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-soft">
               <span className="inline-flex items-center gap-1.5">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><circle cx="6" cy="6" r="4.5" fill="#14181c" stroke="#fff" strokeWidth="1.5" /></svg> Monument
@@ -328,7 +394,7 @@ export function MapBuilder() {
               <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-koba-gold" />
               Approximate preview drawn by KOBA&apos;s own generator. Your server&apos;s real map will have the same feel but won&apos;t match exactly.
             </p>
-            <LiveMapCallout />
+            {!servers.length && <LiveMapCallout />}
           </section>
         )}
       </div>

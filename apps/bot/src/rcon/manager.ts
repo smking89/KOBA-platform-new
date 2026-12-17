@@ -49,6 +49,11 @@ export async function sendCommand(serverId: string, command: string): Promise<st
   return (await getRcon(serverId)).send(command);
 }
 
+/** A command whose output may also arrive as console log lines (see WebRcon.sendCollect). */
+export async function sendCommandCollect(serverId: string, command: string): Promise<string> {
+  return (await getRcon(serverId)).sendCollect(command);
+}
+
 export function closeAll() {
   for (const { client } of clients.values()) client.close();
   clients.clear();
