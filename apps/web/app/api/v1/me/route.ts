@@ -1,4 +1,4 @@
-import { identitiesOf, prisma, rankCard } from "@kobabot/core";
+import { accountOf, identitiesOf, prisma, rankCard } from "@kobabot/core";
 import { json, preflight, v1 } from "@/lib/api-v1";
 
 export const OPTIONS = preflight;
@@ -10,7 +10,8 @@ export const OPTIONS = preflight;
  */
 export const GET = v1("/v1/me", "oauth", async ({ caller }) => {
   const u = caller.user!;
-  const out: Record<string, unknown> = { id: u.id, username: u.username, avatar: u.avatar };
+  // account_type: "player" or "business", picked on first sign-in, so apps open the right dashboard.
+  const out: Record<string, unknown> = { id: u.id, username: u.username, avatar: u.avatar, account_type: (await accountOf(u.id))?.accountType ?? null };
   const wantRank = caller.scopes.includes("rank");
   if (wantRank || caller.scopes.includes("identity")) {
     const ids = await identitiesOf(u.id);

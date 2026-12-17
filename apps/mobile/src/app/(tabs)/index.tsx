@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Image, Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { SignInCard } from "@/components/SignIn";
@@ -30,7 +31,7 @@ export default function Home() {
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Avatar uri={me.data?.avatar} name={me.data?.username ?? "K"} size={52} />
               <View style={{ flex: 1 }}>
-                <Label>Welcome back</Label>
+                <Label>{me.data?.account_type === "business" ? "Business account" : "Welcome back"}</Label>
                 <Text style={{ fontFamily: F.display, color: C.white, fontSize: 22 }} numberOfLines={1}>
                   {me.data?.gamertag ?? me.data?.username ?? "…"}
                 </Text>
@@ -47,6 +48,9 @@ export default function Home() {
             ) : null}
             {me.error ? <P>{me.error}</P> : null}
           </Card>
+          {me.data?.account_type === "business" ? (
+            <Tile title="Servers" line="Your KOBAbot dashboard" onPress={() => void WebBrowser.openBrowserAsync("https://beta.koba.games/dashboard")} />
+          ) : null}
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Tile title="Chats" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
             <Tile title="Ranks" line="Top players" onPress={() => router.navigate("/rankings")} />

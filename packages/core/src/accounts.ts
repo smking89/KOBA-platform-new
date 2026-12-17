@@ -24,15 +24,37 @@ export interface AccountView {
   avatar: string | null;
   discordId: string | null;
   email: string | null;
+  /** Null until the player picks one on first sign-in (/welcome). */
+  accountType: AccountType | null;
 }
 
-const show = (a: { id: string; name: string; avatar: string | null; discordId: string | null; email: string | null }): AccountView => ({
+const show = (a: { id: string; name: string; avatar: string | null; discordId: string | null; email: string | null; accountType: string | null }): AccountView => ({
   id: a.id,
   name: a.name,
   avatar: a.avatar,
   discordId: a.discordId,
   email: a.email,
+  accountType: isAccountType(a.accountType) ? a.accountType : null,
 });
+
+// ─── Account type ──────────────────────────────────────────────────────────────────────────────────────
+
+/** koba 2026-12-17: everyone picks Player or Business once, the first time they sign in (Xbox, Discord or email). */
+export type AccountType = "player" | "business";
+export const ACCOUNT_TYPES: { id: AccountType; label: string; hint: string }[] = [
+  { id: "player", label: "Player", hint: "I play on Rust Console servers: rankings, kits, clans, the market, messages and my linked gamertag." },
+  { id: "business", label: "Business", hint: "I run servers or a community: the KOBAbot dashboard, shops, staff, events and selling on KOBA." },
+];
+export const isAccountType = (v: unknown): v is AccountType => v === "player" || v === "business";
+
+/** Where an account lands after signing in: its own dashboard. */
+export const dashboardFor = (type: AccountType | null) => (type === "business" ? "/dashboard" : "/me");
+
+export async function setAccountType(accountId: string, type: unknown) {
+  if (!isAccountType(type)) throw new UserError("account_type", "Pick Player or Business.");
+  await prisma.kobaAccount.update({ where: { id: accountId }, data: { accountType: type } });
+  return type;
+}
 
 /** The KOBA account a Discord user uses. Unlinked Discord users are their own account (id = Discord id). */
 export async function accountIdOfDiscord(discordId: string): Promise<string> {

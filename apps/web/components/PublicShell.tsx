@@ -18,6 +18,7 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
 /** Links in the hamburger menu at the top right. */
 const MENU: MenuLink[] = [
   { href: "/", label: "KOBA home", icon: "home" },
+  { href: "/me", label: "My dashboard", icon: "users" },
   { href: "/dashboard", label: "Server dashboard", icon: "servers" },
   { href: "/wiki", label: "Wiki", icon: "book" },
 ];
