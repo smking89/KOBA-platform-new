@@ -1,5 +1,5 @@
 import type { AccountView } from "@kobabot/core";
-import { removeEmailAction, renameAccountAction, unlinkDiscordAction } from "@/lib/login-actions";
+import { removeEmailAction, renameAccountAction, setAccountTypeAction, unlinkDiscordAction } from "@/lib/login-actions";
 import { EmailCodeForm } from "../EmailCodeForm";
 import { Icon } from "../Icon";
 
@@ -22,6 +22,20 @@ export function SignInMethods({ account, xbox, emailOn, notice, error }: { accou
       <form action={renameAccountAction} className="flex gap-2">
         <input name="name" defaultValue={account.name} maxLength={32} aria-label="Account name" className="field min-w-0 flex-1" />
         <button className="btn-ghost min-h-11 px-4">Save name</button>
+      </form>
+
+      <form action={setAccountTypeAction} className="flex gap-2" aria-label="Account type">
+        {(["player", "business"] as const).map((t) => (
+          <button
+            key={t}
+            name="type"
+            value={t}
+            aria-pressed={account.accountType === t}
+            className={`min-h-11 flex-1 rounded-xl px-4 text-sm ${account.accountType === t ? "border-2 border-white bg-koba-black font-bold text-white" : "border border-white/15 text-muted"}`}
+          >
+            {t === "business" ? "Business" : "Player"}
+          </button>
+        ))}
       </form>
 
       <ul className="space-y-2">

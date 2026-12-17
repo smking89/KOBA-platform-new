@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { UserError, addEmail, checkLoginCode, discordIdOfAccount, removeEmail, renameAccount, sendLoginCode, signInWithEmail, unlinkDiscord } from "@kobabot/core";
+import { UserError, setAccountType, addEmail, checkLoginCode, discordIdOfAccount, removeEmail, renameAccount, sendLoginCode, signInWithEmail, unlinkDiscord } from "@kobabot/core";
 import { revalidatePath } from "next/cache";
+import { afterSignInUrl } from "./after-sign-in";
 import { safeNext } from "./safe-next";
 import { createSession, requireSession, sessionDiscordId } from "./session";
 
@@ -18,7 +19,8 @@ export interface CodeState {
  */
 export async function emailCodeAction(prev: CodeState, form: FormData): Promise<CodeState> {
   const mode = form.get("mode") === "add" ? "add" : "login";
-  const next = safeNext(String(form.get("next") ?? "")) ?? "/me/profile";
+  const next = safeNext(String(form.get("next") ?? ""));
+  let go = "/me";
   try {
     if (form.get("intent") === "send" || prev.step === "email") {
       const { email } = await sendLoginCode(form.get("email"));
@@ -33,11 +35,12 @@ export async function emailCodeAction(prev: CodeState, form: FormData): Promise<
     }
     const { account } = await signInWithEmail(email);
     await createSession({ userId: account.id, username: account.name, avatar: account.avatar, discordId: await discordIdOfAccount(account.id), via: "email", guildIds: [] });
+    go = afterSignInUrl(account, next);
   } catch (e) {
     if (e instanceof UserError) return { ...prev, step: prev.step === "code" && e.code !== "slow_down" ? "code" : prev.step, error: e.message };
     throw e;
   }
-  redirect(next);
+  redirect(go);
 }
 
 export async function removeEmailAction() {
@@ -72,5 +75,11 @@ export async function renameAccountAction(form: FormData) {
     if (e instanceof UserError) redirect(`/me/profile?${new URLSearchParams({ account_error: e.message })}#sign-in`);
     throw e;
   }
+  revalidatePath("/me/profile");
+}
+
+export async function setAccountTypeAction(form: FormData) {
+  const s = await requireSession("/me/profile");
+  await setAccountType(s.userId, form.get("type")).catch(() => undefined);
   revalidatePath("/me/profile");
 }

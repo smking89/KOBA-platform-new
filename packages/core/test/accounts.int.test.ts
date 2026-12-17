@@ -72,3 +72,16 @@ run("KOBA accounts", async () => {
     await expect(a.removeEmail(solo.id)).rejects.toMatchObject({ code: "last_method" });
   });
 });
+
+run("account type", async () => {
+  const a = await import("../src/accounts");
+  it("starts empty, takes Player or Business, and picks the dashboard", async () => {
+    const { account } = await a.signInWithEmail("type@acct.test");
+    expect(account.accountType).toBeNull();
+    await expect(a.setAccountType(account.id, "admin")).rejects.toMatchObject({ code: "account_type" });
+    await a.setAccountType(account.id, "business");
+    expect((await a.accountOf(account.id))?.accountType).toBe("business");
+    expect(a.dashboardFor("business")).toBe("/dashboard");
+    expect(a.dashboardFor("player")).toBe("/me");
+  });
+});

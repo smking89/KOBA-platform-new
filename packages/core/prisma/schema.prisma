@@ -1922,6 +1922,8 @@ model KobaAccount {
   email       String?  @unique
   /// The linked Discord user, if any. Equal to id for accounts made with Discord.
   discordId   String?  @unique
+  /// "player" or "business", picked once on first sign-in. Null until picked.
+  accountType String?
   createdAt   DateTime @default(now())
   lastLoginAt DateTime @default(now())
 }

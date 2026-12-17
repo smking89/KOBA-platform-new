@@ -5,6 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Icon, type IconName } from "@/components/Icon";
 import { PhonePreview } from "@/components/PhonePreview";
 import { SITE_LINKS } from "@/components/site-links";
+import { accountOf, dashboardFor } from "@kobabot/core";
 import { getSession } from "@/lib/session";
 
 const POINTS = ["Many shops and many currencies", "Casino games, all virtual currency", "Run it all from Discord or your phone"];
@@ -21,7 +22,8 @@ const FEATURES: { t: string; d: string; icon: IconName }[] = [
 /** koba.games landing, laid out like the KOBA Rivals page: big words left, the app in a phone, points right. */
 export default async function Home() {
   const session = await getSession();
-  const go = session ? "/dashboard" : "/login";
+  // Signed in: straight to their own dashboard (Player or Business).
+  const go = session ? dashboardFor((await accountOf(session.userId).catch(() => null))?.accountType ?? null) : "/login";
   const goLabel = session ? "Open dashboard" : "Sign in";
   return (
     <main className="flex min-h-dvh flex-col overflow-x-hidden">
