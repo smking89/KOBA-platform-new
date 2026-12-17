@@ -1,13 +1,28 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
-import { UserError, checkAuthorize } from "@kobabot/core";
+import type { ReactNode } from "react";
+import { KOBA_APP_ID, UserError, checkAuthorize, issueCode } from "@kobabot/core";
 import { OAUTH_SCOPES } from "@kobabot/core/developer-catalog";
+import { BRAND_ICON } from "@/components/brand";
 import { Icon } from "@/components/Icon";
-import { DevShell } from "@/components/dev/DevShell";
 import { devLogin } from "@/lib/dev-url";
 import { getSession } from "@/lib/session";
 import { answerAuthorize } from "./actions";
 
 export const metadata = { title: "Sign in with KOBA" };
+
+/**
+ * A plain sign-in screen, not the developer portal: players get here from the KOBA app or another app's
+ * "Login with KOBA" button, so the portal's menu and "KOBA Developers" header would only confuse them.
+ */
+function SignInScreen({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
+      <Image src={BRAND_ICON} alt="KOBA" width={56} height={56} className="mb-4" />
+      <div className="w-full max-w-md">{children}</div>
+    </main>
+  );
+}
 
 export default async function Authorize({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
@@ -19,17 +34,27 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
     check = await checkAuthorize(q);
   } catch (e) {
     return (
-      <DevShell active="/oauth" title="Sign in with KOBA">
-        <p className="card text-sm" role="alert">
-          {e instanceof UserError ? e.message : "This sign-in link is broken."} Tell the site that sent you here.
+      <SignInScreen>
+        <p className="card text-center text-sm" role="alert">
+          {e instanceof UserError ? e.message : "This sign-in link is broken."} Go back to the app and try again.
         </p>
-      </DevShell>
+      </SignInScreen>
     );
   }
   const { app, scopes } = check;
+
+  // KOBA's own phone app needs no "Allow" step: signing in with Discord is the answer. Straight back to the app.
+  if (app.id === KOBA_APP_ID) {
+    const code = await issueCode({ appId: app.id, user: { id: session.userId, username: session.username, avatar: session.avatar }, scopes, redirectUri: check.redirectUri, challenge: check.challenge });
+    const back = new URL(check.redirectUri);
+    back.searchParams.set("code", code);
+    if (check.state) back.searchParams.set("state", check.state);
+    redirect(back.toString());
+  }
+
   return (
-    <DevShell active="/oauth" title="Sign in with KOBA">
-      <form action={answerAuthorize} className="card mx-auto max-w-md space-y-4 text-center">
+    <SignInScreen>
+      <form action={answerAuthorize} className="card space-y-4 text-center">
         <input type="hidden" name="q" value={q.toString()} />
         <p className="font-display text-2xl font-bold">{app.name}</p>
         <p className="text-sm text-soft">wants to know who you are on KOBA.</p>
@@ -51,6 +76,6 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
           <button name="answer" value="allow" className="btn-primary">Allow</button>
         </div>
       </form>
-    </DevShell>
+    </SignInScreen>
   );
 }
