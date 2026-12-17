@@ -9,7 +9,8 @@ import {
   clampCalibration,
   decryptSecret,
   lengthCheck,
-  sayCommand,
+  announcementCommands,
+  qrSayCommand,
   WebRcon,
   saveServerMap,
   captureLayout,
@@ -313,6 +314,10 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
     return currencies.some((c) => c.id === v) ? v : null;
   };
   const channelId = String(fd.get("channelId") ?? "");
+  const pveChannelId = String(fd.get("pveChannelId") ?? "");
+  const known = (id: string) => (channels.some((c) => c.id === id) ? id : null);
+  const servers = await prisma.gameServer.findMany({ where: { guildId }, select: { id: true } });
+  const serverChannels = servers.map((sv) => ({ id: sv.id, channelId: known(String(fd.get(`server:${sv.id}`) ?? "")) }));
   const pvpTemplates = fd.getAll("pvpTemplates").map((t) => String(t).trim()).filter(Boolean).slice(0, 10);
   const pveTemplate = String(fd.get("pveTemplate") ?? "").trim() || null;
   for (const t of [...pvpTemplates, ...(pveTemplate ? [pveTemplate] : [])]) {
@@ -323,6 +328,7 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
     enabled: fd.get("enabled") === "on",
     channelId: channels.some((c) => c.id === channelId) ? channelId : null,
     showNpc: fd.get("showNpc") === "on",
+    pveChannelId: known(pveChannelId),
     pvpTemplates,
     pveTemplate,
     stealPct: int("stealPct", 0, 50),
@@ -330,7 +336,7 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
     killReward: int("killReward", 0, 1_000_000),
     rewardCurrencyId: cur("rewardCurrencyId"),
   };
-  if (data.enabled && !data.channelId) back(path, { error: "Pick a channel for the killfeed first." });
+  if (data.enabled && !data.channelId && !serverChannels.some((c) => c.channelId)) back(path, { error: "Pick a channel for the killfeed first." });
   const inGame = { killfeedInGame: fd.get("killfeedInGame") === "on", killfeedTemplate: String(fd.get("killfeedTemplate") ?? "").trim().slice(0, 2000) };
   if (inGame.killfeedInGame) {
     try {
@@ -343,7 +349,8 @@ export async function saveKillfeed(guildId: string, fd: FormData) {
   }
   await prisma.inGameSetting.upsert({ where: { guildId }, create: { guildId, ...inGame }, update: inGame });
   await prisma.killfeedSetting.upsert({ where: { guildId }, create: { guildId, ...data }, update: data });
-  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "killfeed.update", details: data } });
+  for (const sc of serverChannels) await prisma.gameServer.update({ where: { id: sc.id }, data: { killfeedChannelId: sc.channelId } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "killfeed.update", details: { ...data, serverChannels } } });
   revalidatePath(path);
   back(path, { saved: "1" });
 }
@@ -386,6 +393,17 @@ export async function setServerRanked(guildId: string, serverId: string, fd: For
 
 // ---------- in-game messages ----------
 
+/** The QR link and promo from a broadcast form, checked by building the code once. */
+function qrFields(fd: FormData): { qrUrl: string | null; qrPromo: string } {
+  const qrUrl = String(fd.get("qrUrl") ?? "").trim() || null;
+  const qrPromo = String(fd.get("qrPromo") ?? "").trim().slice(0, 300);
+  if (qrUrl) {
+    if (!/^https:\/\//i.test(qrUrl)) throw new UserError("qr_url", "The QR link has to start with https://");
+    qrSayCommand(qrUrl, qrPromo);
+  }
+  return { qrUrl, qrPromo };
+}
+
 function checkInGame(message: string, label: string) {
   if (!message.trim()) throw new UserError("empty", `Write the ${label} first.`);
   const len = lengthCheck(message);
@@ -399,20 +417,22 @@ export async function sendBroadcast(guildId: string, fd: FormData) {
   const ids = fd.getAll("serverIds").map(String);
   const failed: string[] = [];
   try {
-    checkInGame(message, "message");
+    const qr = qrFields(fd);
+    if (message || !qr.qrUrl) checkInGame(message, "message");
+    const commands = announcementCommands({ message, ...qr });
     const servers = await prisma.gameServer.findMany({ where: { guildId, enabled: true, ...(ids.length ? { id: { in: ids } } : {}) } });
     if (servers.length === 0) throw new UserError("no_server", "Add a game server first.");
     for (const s of servers) {
       const rcon = new WebRcon({ host: s.host, port: s.rconPort, password: decryptSecret(s.rconPasswordEnc), timeoutMs: 8000 });
       try {
-        await rcon.send(sayCommand(message));
+        for (const c of commands) await rcon.send(c);
       } catch {
         failed.push(s.name);
       } finally {
         rcon.close();
       }
     }
-    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.broadcast", details: { message, servers: servers.map((s) => s.name), failed } } });
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.broadcast", details: { message, qrUrl: qr.qrUrl, servers: servers.map((s) => s.name), failed } } });
     if (failed.length) throw new UserError("rcon", `Couldn't reach ${failed.join(", ")}. Check the server is online.`);
   } catch (e) {
     back(path, { error: errorText(e) });
@@ -427,14 +447,16 @@ export async function addAnnouncement(guildId: string, fd: FormData) {
   const servers = await prisma.gameServer.findMany({ where: { guildId }, select: { id: true } });
   const serverIds = fd.getAll("serverIds").map(String).filter((id) => servers.some((s) => s.id === id));
   const everyMinutes = Math.min(1440, Math.max(5, Number.parseInt(String(fd.get("everyMinutes") ?? "30"), 10) || 30));
+  let qr = { qrUrl: null as string | null, qrPromo: "" };
   try {
-    checkInGame(message, "announcement");
+    qr = qrFields(fd);
+    if (message || !qr.qrUrl) checkInGame(message, "announcement");
     if ((await prisma.announcement.count({ where: { guildId } })) >= 20) throw new UserError("too_many", "You can have up to 20 announcements.");
   } catch (e) {
     back(path, { error: errorText(e) });
   }
-  await prisma.announcement.create({ data: { guildId, message, everyMinutes, serverIds } });
-  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.announcement_add", details: { message, everyMinutes } } });
+  await prisma.announcement.create({ data: { guildId, message, everyMinutes, serverIds, ...qr } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "ingame.announcement_add", details: { message, everyMinutes, qrUrl: qr.qrUrl } } });
   revalidatePath(path);
   back(path, { saved: "1" });
 }
