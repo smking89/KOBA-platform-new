@@ -34,6 +34,7 @@ import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
 import { handleMenuButton, handleMenuModal, handleMenuSelect, handleMenuUserSelect } from "./panels/menu-actions";
+import { handleKillRaceButton, handleMintedVoteButton, startEconomyLoops } from "./economy-loops";
 import { handleTeamButton, handleTeamUserSelect } from "./team-travel";
 import { handlePlatformSelect, handleVerifyButton, handleVerifyModal, startOnboarding } from "./onboarding";
 
@@ -69,6 +70,7 @@ client.once(Events.ClientReady, async (c) => {
   for (const g of c.guilds.cache.values()) await ensureGuild(g);
   startDeliveryLoop();
   startPlaytimeLoop();
+  startEconomyLoops(client);
   startPanelRefresh();
   startJobLoop(c);
   startDuelExpiry(c);
@@ -164,6 +166,8 @@ client.on(Events.InteractionCreate, async (i) => {
   if (i.isButton()) {
     if (parts[0] === "p") return handlePlayerButton(i, parts);
     if (parts[0] === "tt") return handleTeamButton(i, parts);
+    if (parts[0] === "mv") return handleMintedVoteButton(i, parts);
+    if (parts[0] === "kr") return handleKillRaceButton(i, parts);
     if (parts[0] === "buy") return handleBuy(i, parts);
     if (parts[0] === "buyok") return handleBuyConfirm(i, parts, i.guild);
     if (parts[0] === "buyno") return handleBuyCancel(i, parts);

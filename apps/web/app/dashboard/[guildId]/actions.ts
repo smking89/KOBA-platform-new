@@ -62,12 +62,16 @@ export async function saveCurrency(guildId: string, currencyId: string | null, f
   if (clash) {
     redirect(`/dashboard/${guildId}/currencies?error=${encodeURIComponent(`You already have a currency called ${clash.name}.`)}`);
   }
+  // Minted can be turned on here, but only a member vote turns it off.
+  const was = currencyId ? await prisma.currency.findFirst({ where: { id: currencyId, guildId }, select: { minted: true } }) : null;
+  const minted = !!was?.minted || bool(fd, "minted");
   if (currencyId) {
-    await prisma.currency.update({ where: { id: currencyId, guildId }, data });
+    await prisma.currency.update({ where: { id: currencyId, guildId }, data: { ...data, minted } });
   } else {
-    await prisma.currency.create({ data: { ...data, guildId } });
+    await prisma.currency.create({ data: { ...data, minted, guildId } });
   }
   await audit(guildId, session.userId, currencyId ? "currency.update" : "currency.create", data.name);
+  if (minted && !was?.minted) await audit(guildId, session.userId, "currency.minted_on", data.name);
   revalidatePath(`/dashboard/${guildId}/currencies`);
 }
 

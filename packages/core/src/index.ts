@@ -31,6 +31,8 @@ export * from "./modules";
 export * from "./combat";
 export * from "./team-travel";
 export * from "./economy-rules";
+export * from "./minted";
+export * from "./kill-race";
 export * from "./map-render";
 export * from "./streaming";
 export * from "./kit-image";
