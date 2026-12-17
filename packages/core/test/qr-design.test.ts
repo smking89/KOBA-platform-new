@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  QR_KINDS,
   DEFAULT_QR_DESIGN,
   QR_FRAMES,
   QR_PATTERNS,
@@ -35,11 +36,9 @@ describe("QR content", () => {
   });
 
   it("builds plain payloads", () => {
-    expect(qrStaticPayload("wifi", { ssid: "My;Net", password: "p:w" })).toBe("WIFI:T:WPA;S:My\\;Net;P:p\\:w;;");
-    expect(qrStaticPayload("wifi", { ssid: "Open" })).toBe("WIFI:T:nopass;S:Open;;");
-    expect(qrStaticPayload("email", { to: "a@b.co", subject: "Hi there" })).toBe("mailto:a@b.co?subject=Hi%20there");
-    expect(qrStaticPayload("sms", { phone: "+1 (555) 123-4567", body: "hey" })).toBe("SMSTO:+15551234567:hey");
-    expect(() => qrStaticPayload("email", { to: "nope" })).toThrow();
+    expect(qrStaticPayload("text", { text: "Hello" })).toBe("Hello");
+    expect(qrStaticPayload("coupon", { code: "WIPE20", headline: "20% off" })).toBe("WIPE20 - 20% off");
+    expect(QR_KINDS.map((k) => k.id)).not.toContain("wifi");
   });
 
   it("gives tracked targets; a coupon without a link has none", () => {
