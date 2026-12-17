@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, prisma, refundVipPurchase, saveVipItem, saveVipSettings } from "@kobabot/core";
+import { UserError, createStripe, ensureSeller, prisma, refundVipPurchase, saveVipItem, saveVipSettings, setVipPayee } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
+import { getGuildOwnerId } from "@/lib/discord";
 
 const path = (g: string) => `/dashboard/${g}/vip`;
 const back = (g: string, error: string, saved: string): never => redirect(`${path(g)}?${error ? `error=${encodeURIComponent(error)}` : `saved=${saved}`}`);
@@ -13,7 +14,7 @@ export async function saveVipSettingsAction(guildId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
   let error = "";
   try {
-    const s = await saveVipSettings(guildId, { enabled: fd.get("enabled") === "on", payUrl: String(fd.get("payUrl") ?? ""), payNote: String(fd.get("payNote") ?? ""), currencySign: String(fd.get("currencySign") ?? "$") });
+    const s = await saveVipSettings(guildId, { enabled: fd.get("enabled") === "on", currency: String(fd.get("currency") ?? "usd") });
     await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "vip.settings", details: { enabled: s.enabled } } });
   } catch (e) {
     error = msg(e);
@@ -59,7 +60,37 @@ export async function deleteVipItemAction(guildId: string, id: string) {
   back(guildId, "", "deleted");
 }
 
-/** Marks a sale refunded; KOBAbot takes the role back within 10 minutes. The money is refunded by the owner. */
+/**
+ * Connects the signed-in user's Stripe account (the same Stripe Connect account they sell kits with) as the
+ * VIP store's payee, then sends them to Stripe to finish setup if needed.
+ */
+export async function connectVipStripeAction(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  // VIP money goes to the payee's own Stripe account, so only the Discord server owner picks it.
+  if ((await getGuildOwnerId(guildId)) !== session.userId) back(guildId, "Only the Discord server owner can connect the Stripe account VIP sales are paid to.", "");
+  const seller = await ensureSeller(session.userId, session.username);
+  const email = String(fd.get("email") ?? "").trim();
+  const base = process.env.WEB_URL ?? "";
+  let url = "";
+  try {
+    const stripe = createStripe();
+    let account = seller.stripeAccountId;
+    if (!account) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError("email", "Enter the email for your Stripe account.");
+      account = (await stripe.createSellerAccount({ email, name: seller.name })).id;
+      await prisma.marketSeller.update({ where: { id: seller.id }, data: { stripeAccountId: account } });
+    }
+    await setVipPayee(guildId, seller.id);
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "vip.payee", target: seller.id } });
+    const back = `${base}/dashboard/${guildId}/vip/stripe`;
+    url = seller.payoutsEnabled ? back : (await stripe.onboardingLink(account, back, `${back}?refresh=1`)).url;
+  } catch (e) {
+    back(guildId, e instanceof Error ? e.message : "Stripe couldn't start.", "");
+  }
+  redirect(url);
+}
+
+/** Refunds a sale through Stripe; KOBAbot takes the role back within 10 minutes. */
 export async function refundVipAction(guildId: string, id: string) {
   const { session } = await requireGuild(guildId);
   let error = "";

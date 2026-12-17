@@ -23,6 +23,12 @@ export function stripeConfigured(): boolean {
   return !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET;
 }
 
+/** KOBA's share of a VIP store sale, in basis points. 0 unless VIP_FEE_BPS is set. */
+export function vipFeeCents(amountCents: number): number {
+  const bps = Math.min(3000, Math.max(0, Number(process.env.VIP_FEE_BPS ?? 0) || 0));
+  return Math.round((amountCents * bps) / 10_000);
+}
+
 /** KOBA's share of each sale, in basis points (default 10%). */
 export function platformFeeCents(amountCents: number): number {
   const bps = Math.min(5000, Math.max(0, Number(process.env.MARKET_FEE_BPS ?? 1000) || 0));
@@ -112,6 +118,36 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
         payment_intent_data: { application_fee_amount: input.feeCents, transfer_data: { destination: input.destination }, metadata: { orderId: input.orderId } },
       }),
 
+    /**
+     * A VIP role from a server's VIP store: a destination charge straight to the server owner's
+     * connected account. KOBA's fee is VIP_FEE_BPS (0 unless set).
+     */
+    vipCheckout: (input: { name: string; description?: string; amountCents: number; currency: string; feeCents: number; destination: string; purchaseId: string; successUrl: string; cancelUrl: string }) =>
+      call<{ id: string; url: string }>(
+        "POST",
+        "/v1/checkout/sessions",
+        {
+          mode: "payment",
+          client_reference_id: input.purchaseId,
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+          metadata: { vipPurchaseId: input.purchaseId },
+          line_items: [
+            {
+              quantity: 1,
+              price_data: { currency: input.currency, unit_amount: input.amountCents, product_data: { name: input.name.slice(0, 120), ...(input.description ? { description: input.description.slice(0, 300) } : {}) } },
+            },
+          ],
+          payment_intent_data: {
+            ...(input.feeCents > 0 ? { application_fee_amount: input.feeCents } : {}),
+            transfer_data: { destination: input.destination },
+            metadata: { vipPurchaseId: input.purchaseId },
+          },
+        },
+        false,
+        `koba-vip-${input.purchaseId}`,
+      ),
+
     /** A cart: one payment to KOBA, sellers are paid later by transfers from it. */
     cartCheckout: (input: { lines: { name: string; description?: string; amountCents: number }[]; currency: string; checkoutId: string; successUrl: string; cancelUrl: string }) =>
       call<{ id: string; url: string }>("POST", "/v1/checkout/sessions", {
@@ -178,7 +214,7 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
       call<{ id: string }>("POST", "/v1/refunds", { payment_intent: paymentIntent, amount: amountCents, metadata: { orderId } }, false, `koba-refund-${orderId}`),
 
     /** Full refund, taking the seller's share and KOBA's fee back too. */
-    refund: (paymentIntent: string) => call<{ id: string }>("POST", "/v1/refunds", { payment_intent: paymentIntent, reverse_transfer: true, refund_application_fee: true }),
+    refund: (paymentIntent: string, key?: string) => call<{ id: string }>("POST", "/v1/refunds", { payment_intent: paymentIntent, reverse_transfer: true, refund_application_fee: true }, false, key),
   };
 }
 

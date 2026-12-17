@@ -1,41 +1,27 @@
-import {
-  ActionRowBuilder,
-  ButtonStyle,
-  ChannelType,
-  OverwriteType,
-  PermissionFlagsBits,
-  StringSelectMenuBuilder,
-  type ButtonBuilder,
-  type ButtonInteraction,
-  type Client,
-  type OverwriteResolvable,
-  type StringSelectMenuInteraction,
-} from "discord.js";
+import { ActionRowBuilder, ButtonStyle, StringSelectMenuBuilder, type ButtonBuilder, type ButtonInteraction, type Client, type StringSelectMenuInteraction } from "discord.js";
 import {
   UserError,
-  cancelVipPurchase,
+  cancelUnpaidVip,
   deliverVipPurchase,
   expireVipPurchases,
   formatPrice,
-  getTicketSettings,
   getVipSettings,
   markVipReminded,
-  payLink,
   prisma,
-  setVipChannel,
   startVipPurchase,
   vipItems,
+  vipPaidToDeliver,
   vipRefundsToClean,
   vipRemindersDue,
   type VipItem,
 } from "@kobabot/core";
 import { iconText } from "../icons";
-import { PRIVATE, button, cid, embed, isStaff, linkButton, replyError } from "../ui";
+import { PRIVATE, button, cid, embed, linkButton, replyError } from "../ui";
 
 /**
- * VIP store (core/src/vip-store.ts). The store panel lists the owner's VIP roles; Buy opens a private
- * receipt channel with the owner's own pay link. Staff check the payment and press Deliver.
- * KOBA never sees the money. customIds: kb:vip:<action>:<id>
+ * VIP store (core/src/vip-store.ts). The store panel lists the owner's VIP roles; Buy gives the buyer a
+ * private Stripe Checkout link. The money goes to the owner's own Stripe account, and the role is added
+ * as soon as Stripe's webhook confirms the payment. customIds: kb:vip:<action>:<id>
  */
 
 const days = (d: number) => (d > 0 ? `${d} day${d === 1 ? "" : "s"}` : "forever");
@@ -51,7 +37,7 @@ export async function buildVipPanel(guildId: string) {
     .setTitle(`${iconText("gem")}VIP store`)
     .setDescription(
       s.enabled && items.length
-        ? ["Support the server and get a VIP role. Pick one below: you get a private receipt channel with the payment link, and staff deliver once it's paid.", "", ...items.map((it) => itemLine(it, s.currencySign))].join("\n")
+        ? ["Support the server and get a VIP role. Pick one below and pay with Stripe: your role is added as soon as the payment goes through.", "", ...items.map((it) => itemLine(it, s.currencySign))].join("\n")
         : "The VIP store is closed right now.",
     );
   if (!s.enabled || !items.length) return { embeds: [e], components: [] };
@@ -83,95 +69,71 @@ export async function handleVipSelect(i: StringSelectMenuInteraction) {
   }
 }
 
-function receipt(p: { id: string; itemName: string; priceCents: number; roleId: string; days: number; buyerId: string; status: string }, sign: string, note: string, url: string | null) {
-  const open = p.status === "pending";
-  const rows = [];
-  if (open) {
-    const r = new ActionRowBuilder<ButtonBuilder>();
-    if (url) r.addComponents(linkButton(url, `Pay ${formatPrice(p.priceCents, sign)}`, "balance"));
-    r.addComponents(button(cid("vip", "ok", p.id), "Deliver (staff)", "check", ButtonStyle.Success), button(cid("vip", "no", p.id), "Cancel", "cross", ButtonStyle.Danger));
-    rows.push(r);
-  } else rows.push(new ActionRowBuilder<ButtonBuilder>().addComponents(button(cid("vip", "close", p.id), "Close channel", "cross")));
-  return {
-    embeds: [
-      embed()
-        .setTitle(`${iconText("gem")}VIP purchase · ${p.itemName}`)
-        .setDescription(
-          [
-            `Buyer: <@${p.buyerId}>`,
-            `Price: **${formatPrice(p.priceCents, sign)}** · <@&${p.roleId}> for ${days(p.days)}`,
-            "",
-            open ? note : p.status === "delivered" ? `${iconText("check")}Delivered. Enjoy!` : `This purchase was ${p.status}.`,
-            open ? "\nKOBAbot never handles the money: the payment goes straight to the server owner." : "",
-          ].join("\n"),
-        ),
-    ],
-    components: rows,
-  };
-}
-
 export async function handleVipButton(i: ButtonInteraction, parts: string[]) {
   try {
-    const guild = i.guild!;
     const [action, id] = [parts[1], parts[2]!];
-    if (action === "buy") {
-      const { purchase, settings, existing } = await startVipPurchase(guild.id, id, i.user.id);
-      if (existing && purchase.channelId && guild.channels.cache.has(purchase.channelId)) {
-        return void (await i.reply({ embeds: [embed().setDescription(`You already started this purchase: <#${purchase.channelId}>`)], ...PRIVATE }));
-      }
-      await i.deferReply(PRIVATE);
-      const ticket = await getTicketSettings(guild.id);
-      const staff = (await prisma.guild.findUnique({ where: { id: guild.id }, select: { staffRoleIds: true } }))?.staffRoleIds ?? [];
-      const roles = [...new Set([...staff, ...ticket.supportRoleIds])].filter((r) => guild.roles.cache.has(r));
-      const allow = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
-      const overwrites: OverwriteResolvable[] = [
-        { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [PermissionFlagsBits.ViewChannel] },
-        { id: i.user.id, type: OverwriteType.Member, allow },
-        { id: guild.members.me!.id, type: OverwriteType.Member, allow: [...allow, PermissionFlagsBits.ManageChannels] },
-        ...roles.map((r) => ({ id: r, type: OverwriteType.Role, allow })),
-      ];
-      const parent = ticket.categoryId && guild.channels.cache.get(ticket.categoryId)?.type === ChannelType.GuildCategory ? ticket.categoryId : undefined;
-      const name = `vip-${i.user.username.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}`;
-      const channel = await guild.channels.create({ name, type: ChannelType.GuildText, parent, permissionOverwrites: overwrites, reason: `VIP purchase ${purchase.id}` }).catch(async () => {
-        await prisma.vipPurchase.update({ where: { id: purchase.id }, data: { status: "cancelled" } });
-        throw new UserError("channel", "I couldn't make your receipt channel. Ask an admin to give KOBAbot Manage Channels.");
-      });
-      await setVipChannel(purchase.id, channel.id);
-      await channel.send({ content: [`<@${i.user.id}>`, ...roles.map((r) => `<@&${r}>`)].join(" "), allowedMentions: { users: [i.user.id], roles }, ...receipt(purchase, settings.currencySign, settings.payNote, payLink(settings, purchase.priceCents)) });
-      return void (await i.editReply({ embeds: [embed().setDescription(`Your receipt is ready: <#${channel.id}>`)] }));
-    }
-    const p = await prisma.vipPurchase.findFirst({ where: { id, guildId: guild.id } });
-    if (!p) throw new UserError("gone", "That purchase is gone.");
-    const s = await getVipSettings(guild.id);
-    const staff = await isStaff(guild.id, i.member, i.memberPermissions);
-    if (action === "ok") {
-      if (!staff) throw new UserError("staff", "Only staff can deliver, once they've checked the payment.");
-      const done = await deliverVipPurchase(guild.id, id, i.user.id);
-      const member = await guild.members.fetch(done.buyerId).catch(() => null);
-      const added = member ? await member.roles.add(done.roleId, `VIP purchase ${done.id}`).then(() => true, () => false) : false;
-      await i.update(receipt(done, s.currencySign, s.payNote, null));
-      if (!added) await i.followUp({ embeds: [embed().setDescription(`${iconText("warning")}Marked delivered, but I couldn't add <@&${done.roleId}>. Move KOBAbot's role above it, then add it by hand.`)], ...PRIVATE });
-      return;
-    }
-    if (action === "no") {
-      if (!staff && i.user.id !== p.buyerId) throw new UserError("not_yours", "Only the buyer or staff can cancel this.");
-      await cancelVipPurchase(guild.id, id, i.user.id);
-      return void (await i.update(receipt({ ...p, status: "cancelled" }, s.currencySign, s.payNote, null)));
-    }
-    if (action === "close") {
-      if (!staff && i.user.id !== p.buyerId) throw new UserError("not_yours", "Only the buyer or staff can close this.");
-      await i.reply({ embeds: [embed().setDescription("Closing this channel in 5 seconds.")] });
-      setTimeout(() => void i.channel?.delete?.(`VIP receipt closed by ${i.user.id}`).catch(() => {}), 5_000);
-    }
+    if (action !== "buy") throw new UserError("old", "This button is from the old VIP store. Pick the item again in the VIP store.");
+    const base = process.env.WEB_URL;
+    if (!base) throw new UserError("stripe", "The VIP store can't take payments right now.");
+    await i.deferReply(PRIVATE);
+    const { purchase, settings, url } = await startVipPurchase(i.guildId!, id, i.user.id, { base });
+    await i.editReply({
+      embeds: [
+        embed()
+          .setTitle(`${iconText("gem")}${purchase.itemName}`)
+          .setDescription(
+            [
+              `**${formatPrice(purchase.priceCents, settings.currencySign)}** · <@&${purchase.roleId}> for ${days(purchase.days)}`,
+              "",
+              "Pay on Stripe with the button. The payment goes to the server owner, and your role is added within a minute of it going through.",
+              "The link works for 24 hours and is only for you.",
+            ].join("\n"),
+          ),
+      ],
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(linkButton(url, `Pay ${formatPrice(purchase.priceCents, settings.currencySign)}`, "balance"))],
+    });
   } catch (err) {
     await replyError(i, err);
   }
 }
 
-/** Every 10 minutes: renewal reminders, roles that ran out, and roles to take back after a refund. */
+/** Adds the role for every purchase Stripe has confirmed. */
+async function deliverPaid(client: Client) {
+  for (const p of await vipPaidToDeliver()) {
+    const guild = client.guilds.cache.get(p.guildId);
+    if (!guild) continue;
+    const member = await guild.members.fetch(p.buyerId).catch(() => null);
+    if (!member) continue; // left the server: kept paid, added if they come back; staff can refund on the dashboard
+    const added = await member.roles.add(p.roleId, `VIP purchase ${p.id}`).then(
+      () => true,
+      () => false,
+    );
+    if (!added) {
+      console.warn(`vip: couldn't add role ${p.roleId} in ${p.guildId} (move KOBAbot's role above it)`);
+      continue;
+    }
+    const done = await deliverVipPurchase(p.id);
+    if (!done) continue;
+    const ends = done.expiresAt ? ` It ends <t:${Math.floor(done.expiresAt.getTime() / 1000)}:R>.` : "";
+    await member.send({ embeds: [embed().setTitle(`${iconText("gem")}Thanks for your support`).setDescription(`Your **${done.itemName}** role in **${guild.name}** is on.${ends}`)] }).catch(() => {});
+  }
+}
+
+/**
+ * Every 30 seconds: adds roles Stripe has confirmed. Every 10 minutes: renewal reminders, roles that ran
+ * out, roles to take back after a refund, and unpaid links that ran out.
+ */
 export function startVipLoop(client: Client) {
+  let delivering = false;
+  setInterval(async () => {
+    if (delivering) return;
+    delivering = true;
+    await deliverPaid(client).catch((e) => console.error("vip deliver:", e));
+    delivering = false;
+  }, 30_000);
   let running = false;
   const tick = async () => {
+    await cancelUnpaidVip();
     for (const p of await vipRemindersDue()) {
       const user = await client.users.fetch(p.buyerId).catch(() => null);
       await user?.send({ embeds: [embed().setTitle(`${iconText("gem")}VIP ends soon`).setDescription(`Your **${p.itemName}** role ends <t:${Math.floor(p.expiresAt!.getTime() / 1000)}:R>. Renew it in the VIP store.`)] }).catch(() => {});
