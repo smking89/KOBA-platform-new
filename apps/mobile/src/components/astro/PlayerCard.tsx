@@ -1,0 +1,53 @@
+// The player's card with their Astro looks on: frame, background, avatar ring and name colour.
+import { Text, View } from "react-native";
+import { Avatar } from "@/components/Avatar";
+import { Card, Label } from "@/components/ui";
+import type { CardLook } from "@/lib/astro";
+import { C, F } from "@/lib/theme";
+import type { Me } from "@/lib/types";
+import { CardBackground, Frame, Ring } from "./Looks";
+import { StreakFlame } from "./icons";
+
+export function PlayerCard({ me, look, streak }: { me: Me | null; look?: CardLook | null; streak?: number }) {
+  const name = me?.gamertag ?? me?.username ?? "…";
+  const l = look ?? undefined;
+  return (
+    <Frame colors={l?.frame}>
+      <Card style={{ alignItems: "center", paddingVertical: 20 }}>
+        <CardBackground colors={l?.background} />
+        <Ring colors={l?.ring} size={80}>
+          <Avatar uri={me?.avatar} name={name} size={80} />
+        </Ring>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={{ fontFamily: F.big, fontSize: 28, color: l?.name ?? C.white, textTransform: "uppercase", textShadowColor: "rgba(10,16,60,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 }} numberOfLines={1}>
+            {name}
+          </Text>
+          {streak ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: "rgba(5,13,34,0.6)" }} accessibilityLabel={`${streak}-day streak`}>
+              <StreakFlame size={16} />
+              <Text style={{ fontFamily: F.display, color: C.gold, fontSize: 14 }}>{streak}</Text>
+            </View>
+          ) : null}
+        </View>
+        {me?.rank ? (
+          <View style={{ flexDirection: "row", alignSelf: "stretch", marginTop: 4 }}>
+            <Cell label="KOBA Score" value={String(me.rank.score)} gold />
+            <Cell label="Tier" value={me.rank.tier} />
+            <Cell label="Level" value={String(me.rank.level)} />
+          </View>
+        ) : null}
+      </Card>
+    </Frame>
+  );
+}
+
+function Cell({ label, value, gold }: { label: string; value: string; gold?: boolean }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center" }}>
+      <Label>{label}</Label>
+      <Text style={{ fontFamily: F.display, fontSize: 22, color: gold ? C.gold : C.white }} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </View>
+  );
+}

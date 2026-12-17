@@ -16,3 +16,16 @@ export type Gif = { kind?: "gif" | "sticker"; url?: string; preview?: string; wi
 export type ChatMessage = { id: string; mine: boolean; text: string; gif: Gif; unsent: boolean; at: string };
 export type Chat = { id: string; with: Person; canSend: boolean; blockedByMe: boolean; theyReadAt: string; hasOlder: boolean; messages: ChatMessage[] };
 export type MapInfo = { seed: number; size: number; landPercent: number; gridSquares: number; monuments: { name: string; x: number; y: number }[] };
+/** A server card from /v1/servers: a game server running KOBAbot that its owner shows in the app. */
+export type ServerCardInfo = {
+  id: string;
+  name: string;
+  community: { id: string; name: string; icon: string | null };
+  mapImage: string | null;
+  worldSize: number;
+  seed: number | null;
+  online: number;
+  ranked: boolean;
+  lastWipeAt: string | null;
+  syncedAt: string | null;
+};

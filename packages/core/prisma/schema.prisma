@@ -88,6 +88,8 @@ model GameServer {
   enabled         Boolean  @default(true)
   /// Kills here count toward the global KOBA Score. Off for creative and boosted test servers.
   ranked          Boolean  @default(true)
+  /// Shown as a server card in the KOBA app's server list (name, map, players online, wipe). Owners can hide it.
+  listed          Boolean  @default(true)
   /// The owner's map picture (checked by the upload scanner, redrawn as WebP). Shown on cards and heatmaps.
   mapImage        Bytes?
   mapSha          String?
@@ -3136,4 +3138,14 @@ model DeliveryLog {
 
   @@index([guildId, createdAt])
   @@index([guildId, status])
+}
+
+/// KOBA Astro on the central KOBA account: check-in streak, KOBA Points, free spins, boosts, shields and the card looks
+/// won on the wheel (core/src/astro.ts). One row per account so the KOBA app, the site and Rivals show the same thing.
+/// `version` goes up on every save, so two apps saving at once never overwrite each other.
+model AstroProfile {
+  accountId String   @id
+  state     Json
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt
 }

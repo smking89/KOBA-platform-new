@@ -7,6 +7,6 @@ export const API_BASE = (process.env.EXPO_PUBLIC_KOBA_API ?? "https://developer-
 /** KOBA's own app id for Login with KOBA. It is public (the app uses PKCE, never a secret). */
 export const CLIENT_ID = "koba-app";
 
-export const SCOPES = "identify rank messages";
+export const SCOPES = "identify rank messages astro";
 
 export const FOOTER = "© 2026 KOBA. All rights reserved.";

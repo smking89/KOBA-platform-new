@@ -1,15 +1,22 @@
+import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Path } from "react-native-svg";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, F } from "@/lib/theme";
 
-/** A screen: centred top-bar title (Rivals layout) over a scrolling column. */
-export function Screen({ title, children, scroll = true, right }: { title: string; children: ReactNode; scroll?: boolean; right?: ReactNode }) {
+/** A screen: centred top-bar title (Rivals layout) over a scrolling column. `back` adds a back arrow (pushed screens). */
+export function Screen({ title, children, scroll = true, right, back }: { title: string; children: ReactNode; scroll?: boolean; right?: ReactNode; back?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
       <View style={s.topbar}>
+        {back ? (
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={s.topLeft}>
+            <Svg width={26} height={26} viewBox="0 0 24 24"><Path d="M15 5 8 12l7 7" stroke={C.white} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
+          </Pressable>
+        ) : null}
         <Text style={s.topTitle}>{title}</Text>
         {right ? <View style={s.topRight}>{right}</View> : null}
       </View>
@@ -94,6 +101,7 @@ export const s = StyleSheet.create({
   topbar: { height: 52, alignItems: "center", justifyContent: "center" },
   topTitle: { fontFamily: F.display, fontSize: 20, color: C.white, letterSpacing: 1.5, textTransform: "uppercase", textShadowColor: "rgba(10,16,60,0.8)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 },
   topRight: { position: "absolute", right: 14 },
+  topLeft: { position: "absolute", left: 10, padding: 4 },
   body: { padding: 16, paddingBottom: 40, gap: 14 },
   card: { borderRadius: 20, borderWidth: 1, borderColor: "rgba(120,150,255,0.22)", padding: 16, gap: 10, overflow: "hidden" },
   shine: { position: "absolute", left: 0, right: 0, top: 0, height: 40 },

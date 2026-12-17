@@ -14,7 +14,7 @@ export default async function Servers({ params }: { params: Promise<{ guildId: s
   const servers = await prisma.gameServer.findMany({
     where: { guildId },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, host: true, rconPort: true, ranked: true, mapSha: true, mapWidth: true, mapHeight: true },
+    select: { id: true, name: true, host: true, rconPort: true, ranked: true, listed: true, mapSha: true, mapWidth: true, mapHeight: true },
   });
   return (
     <>
@@ -46,7 +46,10 @@ export default async function Servers({ params }: { params: Promise<{ guildId: s
               </Link>
             </div>
             <form action={setServerRanked.bind(null, guildId, s.id)} className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
-              <Toggle name="ranked" label="Ranked: kills count toward KOBA Score" defaultChecked={s.ranked} />
+              <div className="grid gap-2">
+                <Toggle name="ranked" label="Ranked: kills count toward KOBA Score" defaultChecked={s.ranked} />
+                <Toggle name="listed" label="Show a server card in the KOBA app (name, map, players online, last wipe)" defaultChecked={s.listed} />
+              </div>
               <button className="btn-ghost min-h-11 text-sm">Save</button>
             </form>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">

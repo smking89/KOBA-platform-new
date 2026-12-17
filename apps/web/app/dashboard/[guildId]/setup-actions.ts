@@ -386,8 +386,10 @@ export async function saveMapCalibration(guildId: string, serverId: string, fd: 
 export async function setServerRanked(guildId: string, serverId: string, fd: FormData) {
   const { session } = await requireGuild(guildId);
   const ranked = fd.get("ranked") === "on";
-  await prisma.gameServer.updateMany({ where: { id: serverId, guildId }, data: { ranked } });
-  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.ranked", target: serverId, details: { ranked } } });
+  // Shown as a server card in the KOBA app's server list.
+  const listed = fd.get("listed") === "on";
+  await prisma.gameServer.updateMany({ where: { id: serverId, guildId }, data: { ranked, listed } });
+  await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "server.ranked", target: serverId, details: { ranked, listed } } });
   revalidatePath(`/dashboard/${guildId}/servers`);
   back(`/dashboard/${guildId}/servers`, { saved: serverId });
 }
