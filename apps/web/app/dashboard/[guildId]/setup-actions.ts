@@ -10,6 +10,7 @@ import {
   decryptSecret,
   lengthCheck,
   announcementCommands,
+  guildQrStyle,
   qrSayCommand,
   WebRcon,
   saveServerMap,
@@ -419,7 +420,7 @@ export async function sendBroadcast(guildId: string, fd: FormData) {
   try {
     const qr = qrFields(fd);
     if (message || !qr.qrUrl) checkInGame(message, "message");
-    const commands = announcementCommands({ message, ...qr });
+    const commands = announcementCommands({ message, ...qr }, qr.qrUrl ? await guildQrStyle(guildId) : "blocks");
     const servers = await prisma.gameServer.findMany({ where: { guildId, enabled: true, ...(ids.length ? { id: { in: ids } } : {}) } });
     if (servers.length === 0) throw new UserError("no_server", "Add a game server first.");
     for (const s of servers) {

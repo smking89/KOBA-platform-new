@@ -1,7 +1,7 @@
 import { prisma } from "./db";
 import { notify } from "./messages";
 import { sayCommand } from "./moderation";
-import { qrSayCommand } from "./qr";
+import { type QrGameStyle, isQrGameStyle, qrGameSayCommand } from "./qr";
 import { lengthCheck, stripTags } from "./rich-text";
 
 /**
@@ -46,18 +46,24 @@ export function inGameSay(message: string): string | null {
 }
 
 /** The say commands for one announcement or broadcast: its message, then its QR code. Bad parts are left out. */
-export function announcementCommands(a: { message: string; qrUrl?: string | null; qrPromo?: string | null }): string[] {
+export function announcementCommands(a: { message: string; qrUrl?: string | null; qrPromo?: string | null }, qrStyle: QrGameStyle = "blocks"): string[] {
   const out: string[] = [];
   const say = a.message.trim() ? inGameSay(a.message) : null;
   if (say) out.push(say);
   if (a.qrUrl) {
     try {
-      out.push(qrSayCommand(a.qrUrl, a.qrPromo ?? ""));
+      out.push(qrGameSayCommand(a.qrUrl, a.qrPromo ?? "", qrStyle));
     } catch {
       // A link or promo that no longer fits is skipped; the dashboard checks both when saving.
     }
   }
   return out;
+}
+
+/** The in-game QR style this Discord picked after its QR test (blocks until then). */
+export async function guildQrStyle(guildId: string): Promise<QrGameStyle> {
+  const row = await prisma.inGameSetting.findUnique({ where: { guildId }, select: { qrStyle: true } });
+  return isQrGameStyle(row?.qrStyle) ? row.qrStyle : "blocks";
 }
 
 /** Announcements due now, with the servers each goes to. Marks them sent. */
@@ -68,7 +74,7 @@ export async function dueAnnouncements(now = new Date()) {
   for (const a of due) {
     const claimed = await prisma.announcement.updateMany({ where: { id: a.id, lastSentAt: a.lastSentAt }, data: { lastSentAt: now } });
     if (claimed.count === 0) continue; // another bot process sent it
-    const commands = announcementCommands(a);
+    const commands = announcementCommands(a, a.qrUrl ? await guildQrStyle(a.guildId) : "blocks");
     if (!commands.length) continue;
     const servers = await prisma.gameServer.findMany({ where: { guildId: a.guildId, enabled: true, ...(a.serverIds.length ? { id: { in: a.serverIds } } : {}) }, select: { id: true } });
     for (const s of servers) for (const command of commands) out.push({ serverId: s.id, command });

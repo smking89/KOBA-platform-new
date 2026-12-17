@@ -162,10 +162,16 @@ export function qrStaticPayload(kind: QrKind, content: Record<string, string>): 
 /** Short link slugs: 6 letters and numbers with no look-alikes (0/O, 1/l/I). */
 const SLUG_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export function newQrSlug(random: (n: number) => number = (n) => Math.floor(Math.random() * n)): string {
-  let s = "";
-  for (let i = 0; i < 6; i++) s += SLUG_ALPHABET[random(SLUG_ALPHABET.length)];
-  return s;
+  for (;;) {
+    let s = "";
+    for (let i = 0; i < 6; i++) s += SLUG_ALPHABET[random(SLUG_ALPHABET.length)];
+    if (!s.startsWith("qtest")) return s;
+  }
 }
+
+/** Short links kept for the in-game QR test: same length as a real code, so the test is fair. */
+export const QR_TEST_SLUGS = { qtesta: "blocks", qtestb: "mark" } as const;
+export const qrTestStyle = (slug: string) => (QR_TEST_SLUGS as Record<string, "blocks" | "mark">)[slug] ?? null;
 export const isQrSlug = (s: string) => /^[a-hjkmnp-z2-9]{6}$/.test(s);
 
 // ---------------------------------------------------------------------------------------------------------

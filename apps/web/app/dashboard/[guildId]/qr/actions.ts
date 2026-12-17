@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UserError, WebRcon, createQrCode, decryptSecret, prisma, qrLogoFromUpload, qrSayCommand, updateQrCode } from "@kobabot/core";
+import { QR_GAME_STYLE_NAMES, QR_GAME_STYLES, UserError, WebRcon, createQrCode, decryptSecret, guildQrStyle, isQrGameStyle, prisma, qrGameSayCommand, qrLogoFromUpload, qrSayCommand, sayCommand, updateQrCode } from "@kobabot/core";
 import { requireGuild } from "@/lib/session";
 
 const page = (guildId: string) => `/dashboard/${guildId}/qr`;
@@ -74,7 +74,7 @@ export async function sendQrToGame(guildId: string, id: string, fd: FormData) {
   try {
     const row = await prisma.qrCode.findFirst({ where: { id, guildId } });
     if (!row) throw new UserError("qr_missing", "That QR code is gone.");
-    const command = qrSayCommand(shortLink(row.slug), promo);
+    const command = qrGameSayCommand(shortLink(row.slug), promo, await guildQrStyle(guildId));
     const servers = await prisma.gameServer.findMany({ where: { guildId, enabled: true, ...(ids.length ? { id: { in: ids } } : {}) } });
     if (!servers.length) throw new UserError("no_server", "Add a game server first.");
     for (const s of servers) {
@@ -110,4 +110,42 @@ export async function repeatQrInGame(guildId: string, id: string, fd: FormData) 
   await prisma.announcement.create({ data: { guildId, message: "", qrUrl: shortLink(row.slug), qrPromo: promo, everyMinutes } });
   revalidatePath(`/dashboard/${guildId}/broadcasts`);
   back(page(guildId), { repeating: id });
+}
+
+/**
+ * The in-game QR test: sends the code in every style to one server, each with a label, pointing at a test short
+ * link that says which style the phone read. The owner then keeps the one that showed and scanned.
+ */
+export async function sendQrTest(guildId: string, fd: FormData) {
+  const { session } = await requireGuild(guildId);
+  const serverId = String(fd.get("serverId") ?? "");
+  try {
+    const s = await prisma.gameServer.findFirst({ where: { guildId, id: serverId } });
+    if (!s) throw new UserError("no_server", "Pick a server for the test.");
+    const rcon = new WebRcon({ host: s.host, port: s.rconPort, password: decryptSecret(s.rconPasswordEnc), timeoutMs: 8000 });
+    try {
+      for (const [i, style] of QR_GAME_STYLES.entries()) {
+        await rcon.send(sayCommand(`<color=#FFD700><b>KOBA QR test ${QR_GAME_STYLE_NAMES[style]}</b></color> scan it with your phone`));
+        await rcon.send(qrGameSayCommand(shortLink(i === 0 ? "qtesta" : "qtestb"), `TEST ${"AB"[i]} | Scan me`, style));
+        await new Promise((r) => setTimeout(r, 4000));
+      }
+    } catch {
+      throw new UserError("rcon", `Couldn't reach ${s.name}. Check the server is online.`);
+    } finally {
+      rcon.close();
+    }
+    await prisma.auditLog.create({ data: { guildId, actorId: session.userId, action: "qr.test", details: { server: s.name } } });
+  } catch (e) {
+    back(page(guildId), { error: errorText(e) });
+  }
+  back(page(guildId), { tested: "1" });
+}
+
+export async function setQrStyle(guildId: string, fd: FormData) {
+  await requireGuild(guildId);
+  const style = String(fd.get("qrStyle") ?? "");
+  if (!isQrGameStyle(style)) back(page(guildId), { error: "Pick A or B." });
+  await prisma.inGameSetting.upsert({ where: { guildId }, create: { guildId, qrStyle: style }, update: { qrStyle: style } });
+  revalidatePath(page(guildId));
+  back(page(guildId), { saved: "style" });
 }
