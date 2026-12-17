@@ -1869,6 +1869,55 @@ model XboxAccount {
   @@index([gamertag])
 }
 
+/// A player's console identity on their central KOBA account: one Xbox gamertag and one PlayStation (PSN) name at most.
+/// Every KOBA platform (site, KOBA app, Rivals, every KOBA-enabled Discord server, the store) reads it from here.
+/// Proven either by Microsoft sign-in (Xbox) or by KOBA's random in-game Quick Chat challenge (Xbox or PlayStation).
+model GameIdentity {
+  id         String   @id @default(cuid())
+  /// KOBA account id (the Discord user id under the hood).
+  userId     String
+  /// "xbox" or "psn".
+  platform   String
+  /// The name as the game prints it.
+  name       String
+  /// Lower-case name: one owner per name per platform.
+  nameKey    String
+  /// "microsoft" (signed in with Xbox) or "ingame" (passed a challenge).
+  method     String
+  verifiedAt DateTime @default(now())
+
+  @@unique([userId, platform])
+  @@unique([platform, nameKey])
+  @@index([nameKey])
+}
+
+/// One in-game verification attempt. Kept as the identity's verification history.
+model IdentityChallenge {
+  id         String    @id @default(cuid())
+  userId     String
+  /// "xbox" or "psn".
+  platform   String
+  name       String
+  nameKey    String
+  serverId   String
+  /// Quick Chat ids the player must send, in order (picked at random by KOBA).
+  steps      Json
+  /// How many steps are done.
+  progress   Int       @default(0)
+  /// pending, verified, expired, cancelled or failed.
+  status     String    @default("pending")
+  /// Why it failed, in words the player can act on.
+  reason     String?
+  /// Where it was started: web, app, rivals, discord.
+  source     String    @default("web")
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  doneAt     DateTime?
+
+  @@index([serverId, nameKey, status])
+  @@index([userId, createdAt])
+}
+
 /// Looking for group: where posts go and how big a group can be.
 model LfgSettings {
   guildId     String   @id

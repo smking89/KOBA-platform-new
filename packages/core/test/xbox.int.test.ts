@@ -12,6 +12,7 @@ run("Xbox linking", async () => {
 
   beforeAll(async () => {
     await prisma.xboxAccount.deleteMany({ where: { userId: { startsWith: "xb-" } } });
+    await prisma.gameIdentity.deleteMany({ where: { userId: { startsWith: "xb-" } } });
     await prisma.guild.deleteMany({ where: { id: G } });
     await prisma.guild.create({ data: { id: G, name: "Xbox test" } });
     // Someone typed the real owner's gamertag on a server before the owner linked Xbox.

@@ -37,6 +37,7 @@ import {
 } from "@kobabot/core";
 import { iconText } from "./icons";
 import { PRIVATE, button, cid, embed, replyError } from "./ui";
+import { linkInGuild } from "./identity";
 
 /**
  * Onboarding (ASTRObot parity): welcome and leave messages with the welcome card, auto roles,
@@ -80,6 +81,9 @@ async function onJoin(member: GuildMember) {
   if (after) invites.set(guild.id, after);
   const used = before && after ? usedInvite(before, after) : null;
   if (!member.user.bot) await recordInviteJoin(guild.id, member.id, used?.inviterId ?? null, used?.code ?? null).catch(() => {});
+
+  // A player verified on KOBA (any app) is linked here straight away: no /link needed.
+  if (!member.user.bot) await linkInGuild(guild, member.id).catch((err) => console.warn("[onboarding] identity link:", err?.message ?? err));
 
   const s = await prisma.onboardingSettings.findUnique({ where: { guildId: guild.id } });
   if (!s || member.user.bot) return;

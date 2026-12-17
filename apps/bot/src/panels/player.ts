@@ -12,9 +12,10 @@ import {
   type ModalSubmitInteraction,
   type StringSelectMenuInteraction,
 } from "discord.js";
-import { UserError, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
+import { UserError, identitiesOf, canUseShop, checkGamertagClaim, claimBag, claimDaily, getBag, getBalances, gridRef, leaderboard, leaderboardRank, myStrikes, notify, playerOrps, prisma, removeOrp, strikeLabel } from "@kobabot/core";
 import { icon, iconText, type IconName } from "../icons";
 import { buildGamesPanel } from "./games";
+import { UNVERIFIED_NOTE, linkFromIdentity, verifyRow } from "./identity";
 import { playerHubRows } from "./hub-menu";
 import { PRIVATE, button, cid, embed, formatAmount, linkButton, memberRoleIds, replyError } from "../ui";
 
@@ -160,6 +161,7 @@ export async function handlePlayerButton(i: ButtonInteraction, parts: string[]) 
   const guildId = i.guildId!;
   try {
     if (action === "link") {
+      if (await linkFromIdentity(i)) return;
       await i.showModal(linkModal());
       return;
     }
@@ -260,10 +262,16 @@ export async function handleLinkSubmit(i: ModalSubmitInteraction) {
     await i.deferReply(PRIVATE);
     const saved = await linkGamertag(i.guildId!, i.user.id, gamertag);
     await giveLinkRole(i);
-    await i.editReply({ embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.`)] });
+    await i.editReply(await linkedReply(saved, i.user.id));
   } catch (err) {
     await replyError(i, err);
   }
+}
+
+/** "Linked", with Verify buttons: a typed gamertag isn't proven until the player does KOBA's in-game challenge. */
+export async function linkedReply(saved: string, userId: string) {
+  if ((await identitiesOf(userId)).length) return { embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**. It's verified on your KOBA account.`)], components: [] };
+  return { embeds: [embed().setTitle("Linked").setDescription(`Your gamertag is now **${saved}**.\n\n${UNVERIFIED_NOTE}`)], components: [verifyRow()] };
 }
 
 export async function linkGamertag(guildId: string, discordId: string, gamertag: string) {
