@@ -63,7 +63,7 @@ export function MessageEditor({
   });
 
   const ingameText = renderInGameText(ingame, values);
-  const preview = renderEmbed(embed, values, { flameUrl: "/logo-badge.png", wipeMapUrl: "/api/maps/render?seed=11505&size=4500&px=512" });
+  const preview = renderEmbed(embed, values, { flameUrl: "/brand/k-badge.png", wipeMapUrl: "/api/maps/render?seed=11505&size=4500&px=512" });
   const emojiInGame = hasEmoji(ingame);
 
   return (

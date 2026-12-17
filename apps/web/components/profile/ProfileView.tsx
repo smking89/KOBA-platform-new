@@ -75,7 +75,7 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
             <img src={avatar} alt={`${p.name} avatar`} width={112} height={112} className="block h-full w-full object-cover" />
           ) : (
             <span className="grid h-full w-full place-items-center bg-surface">
-              <Image src="/logo-icon.png" alt="" width={56} height={56} />
+              <Image src="/brand/k-icon.png" alt="" width={56} height={56} />
             </span>
           )}
         </span>
@@ -157,7 +157,7 @@ export function ProfileView({ p, children, fallbackAvatar, meta, cards = [], aut
       {preview ? null : (
         <div className="mt-8 flex flex-col items-center gap-1 text-xs text-muted">
           <span className="flex items-center gap-1.5">
-            Powered by <Image src="/logo-icon.png" alt="" width={16} height={16} /> <strong className="font-display tracking-[0.12em] text-soft">KOBA</strong>
+            Powered by <Image src="/brand/k-icon.png" alt="" width={16} height={16} /> <strong className="font-display tracking-[0.12em] text-soft">KOBA</strong>
           </span>
           <Link href={CREATE[p.kind].href} className="inline-flex min-h-11 items-center font-bold text-white underline">
             {CREATE[p.kind].label}

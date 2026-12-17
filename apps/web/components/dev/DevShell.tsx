@@ -24,7 +24,7 @@ export async function DevShell({ active, title, intro, children, action }: { act
       <header className="sticky top-0 z-30 bg-koba-black/80 backdrop-blur-md">
         <div className="mx-auto grid h-14 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
           <Link href={devUrl("/")} className="flex items-center gap-2 font-display font-bold">
-            <Image src="/logo-icon.png" alt="" width={30} height={30} />
+            <Image src="/brand/k-icon.png" alt="" width={30} height={30} />
             <span className="hidden sm:inline">KOBA Developers</span>
           </Link>
           <p className="truncate text-center font-display text-lg font-bold">{title}</p>

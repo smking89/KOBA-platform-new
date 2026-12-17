@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <div className="flex items-center gap-0.5">
           <BackButton />
           <Link href="/" className="flex items-center gap-2 px-1" aria-label="KOBA home">
-            <Image src="/logo-icon.png" alt="" width={34} height={34} />
+            <Image src="/brand/k-icon.png" alt="" width={34} height={34} />
             <span className="hidden font-display text-lg font-bold tracking-wide md:inline">KOBAbot</span>
           </Link>
         </div>
