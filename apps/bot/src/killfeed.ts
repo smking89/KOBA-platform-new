@@ -51,13 +51,14 @@ export function startKillfeed(client: Client) {
         const ch = target ? await client.channels.fetch(target).catch(() => null) : null;
         if (ch?.isSendable()) for (const line of lines) await ch.send({ content: line, allowedMentions: { parse: [] } }).catch(() => {});
       }
-      if (!r.message || !r.channelId) return;
-      const channel = await client.channels.fetch(r.channelId).catch(() => null);
-      if (!channel || channel.type !== ChannelType.GuildText) return;
-      await channel.send({
-        embeds: [embed().setColor(r.event.pve ? 0x2fd16b : 0xf80801).setDescription(r.message)],
-        allowedMentions: { parse: [] },
-      });
+      if (!r.message) return;
+      for (const id of r.channelIds) {
+        const channel = await client.channels.fetch(id).catch(() => null);
+        if (!channel || channel.type !== ChannelType.GuildText) continue;
+        await channel
+          .send({ embeds: [embed().setColor(r.event.pve ? 0x2fd16b : 0xf80801).setDescription(r.message)], allowedMentions: { parse: [] } })
+          .catch((err) => console.warn(`killfeed channel ${id}:`, err.message ?? err));
+      }
     })().catch((err) => console.error("killfeed:", err));
   });
 

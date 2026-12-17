@@ -34,6 +34,7 @@ import { setCommandIds } from "./command-ids";
 import { handleHubButton, handleHubRoleSelect, handleHubSelect } from "./panels/hub";
 import { blockedByFeature } from "./feature-gate";
 import { handleMenuButton, handleMenuModal, handleMenuSelect, handleMenuUserSelect } from "./panels/menu-actions";
+import { startFaq, startStatChannels } from "./channel-tools";
 import { handleVipButton, handleVipSelect, startVipLoop } from "./panels/vip";
 import { handleKillRaceButton, handleMintedVoteButton, startEconomyLoops } from "./economy-loops";
 import { handleTeamButton, handleTeamUserSelect } from "./team-travel";
@@ -48,20 +49,29 @@ if (!token || !clientId) throw new Error("Set DISCORD_TOKEN and DISCORD_CLIENT_I
  * intent, which is switched on in the Discord Developer Portal (Bot → Privileged Gateway
  * Intents). Asking for it when it's off stops the bot from logging in, so check first.
  */
-async function membersIntentOn(): Promise<boolean> {
+async function appFlags(): Promise<number> {
   try {
     const res = await fetch("https://discord.com/api/v10/applications/@me", { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return false;
-    const flags = Number(((await res.json()) as { flags?: number }).flags ?? 0);
-    return (flags & ((1 << 14) | (1 << 15))) !== 0; // GATEWAY_GUILD_MEMBERS or _LIMITED
+    if (!res.ok) return 0;
+    return Number(((await res.json()) as { flags?: number }).flags ?? 0);
   } catch {
-    return false;
+    return 0;
   }
 }
-const membersIntent = await membersIntentOn();
+const flags = await appFlags();
+const membersIntent = (flags & ((1 << 14) | (1 << 15))) !== 0; // GATEWAY_GUILD_MEMBERS or _LIMITED
+// FAQ auto-replies read chat, which needs the Message Content intent (same portal page).
+const contentIntent = (flags & ((1 << 18) | (1 << 19))) !== 0; // GATEWAY_MESSAGE_CONTENT or _LIMITED
+if (!contentIntent) console.warn("[faq] Message Content intent is off in the Discord Developer Portal: FAQ auto-replies are paused until it's on.");
 if (!membersIntent) console.warn("[onboarding] Server Members intent is off in the Discord Developer Portal: welcome, leave, auto roles, captcha kicks and time roles are paused until it's on.");
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildInvites, ...(membersIntent ? [GatewayIntentBits.GuildMembers] : [])],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildInvites,
+    ...(membersIntent ? [GatewayIntentBits.GuildMembers] : []),
+    ...(contentIntent ? [GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] : []),
+  ],
 });
 
 client.once(Events.ClientReady, async (c) => {
@@ -73,6 +83,8 @@ client.once(Events.ClientReady, async (c) => {
   startPlaytimeLoop();
   startEconomyLoops(client);
   startVipLoop(client);
+  startStatChannels(client);
+  if (contentIntent) startFaq(client);
   startPanelRefresh();
   startJobLoop(c);
   startDuelExpiry(c);

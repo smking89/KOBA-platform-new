@@ -82,6 +82,8 @@ model GameServer {
   rconPort        Int
   /// Encrypted with ENCRYPTION_KEY (see core/src/crypto.ts). Never sent to the browser.
   rconPasswordEnc String
+  /// This server's own killfeed channel. The killfeed setting's channel is the all-servers feed.
+  killfeedChannelId String?
   enabled         Boolean  @default(true)
   /// Kills here count toward the global KOBA Score. Off for creative and boosted test servers.
   ranked          Boolean  @default(true)
@@ -637,6 +639,8 @@ model KillfeedSetting {
   channelId        String?
   /// Show kills by or of NPCs and animals.
   showNpc          Boolean  @default(false)
+  /// NPC and animal kills go here instead of the main channel when set.
+  pveChannelId     String?
   /// PvP message templates. One is picked at random; each can hold variants split by |.
   pvpTemplates     String[] @default([])
   /// Used for PvE kills when set (replaces the stock PvE message).
@@ -762,7 +766,11 @@ model InGameSetting {
 model Announcement {
   id           String    @id @default(cuid())
   guildId      String
+  /// Can be empty when the announcement is a QR code.
   message      String
+  /// A link shown as an in-game QR code (core/src/qr.ts), with up to 4 promo lines beside it.
+  qrUrl        String?
+  qrPromo      String    @default("")
   everyMinutes Int       @default(30)
   /// Empty = every server in this Discord.
   serverIds    String[]  @default([])
@@ -2935,4 +2943,40 @@ model VipPurchase {
 
   @@index([guildId, status])
   @@index([status, expiresAt])
+}
+
+// ─── Stats channels and FAQ auto-replies (ASTRObot parity) ──────────────────────────────────────────────
+
+/// A channel whose NAME shows live numbers, like "Online: 42/100". Renamed at most once every 6 minutes
+/// (Discord allows two renames per 10 minutes per channel).
+model StatChannel {
+  id          String    @id @default(cuid())
+  guildId     String
+  channelId   String    @unique
+  /// One server, or null for every server in this Discord added up.
+  serverId    String?
+  /// Placeholders: {online} {max} {queued} {server} {status}
+  template    String    @default("Online: {online}/{max}")
+  lastName    String?
+  renamedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([guildId])
+}
+
+/// A keyword auto-reply: someone writes a keyword in chat, KOBAbot answers. Needs the Message Content
+/// intent on in the Discord Developer Portal.
+model FaqEntry {
+  id         String   @id @default(cuid())
+  guildId    String
+  /// Lower case words or phrases; any one of them triggers the answer.
+  keywords   String[]
+  answer     String
+  /// Empty = every channel.
+  channelIds String[] @default([])
+  enabled    Boolean  @default(true)
+  uses       Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([guildId])
 }

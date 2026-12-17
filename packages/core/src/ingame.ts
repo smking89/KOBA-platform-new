@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { notify } from "./messages";
 import { sayCommand } from "./moderation";
+import { qrSayCommand } from "./qr";
 import { lengthCheck, stripTags } from "./rich-text";
 
 /**
@@ -44,6 +45,21 @@ export function inGameSay(message: string): string | null {
   return lengthCheck(message).over ? null : sayCommand(message);
 }
 
+/** The say commands for one announcement or broadcast: its message, then its QR code. Bad parts are left out. */
+export function announcementCommands(a: { message: string; qrUrl?: string | null; qrPromo?: string | null }): string[] {
+  const out: string[] = [];
+  const say = a.message.trim() ? inGameSay(a.message) : null;
+  if (say) out.push(say);
+  if (a.qrUrl) {
+    try {
+      out.push(qrSayCommand(a.qrUrl, a.qrPromo ?? ""));
+    } catch {
+      // A link or promo that no longer fits is skipped; the dashboard checks both when saving.
+    }
+  }
+  return out;
+}
+
 /** Announcements due now, with the servers each goes to. Marks them sent. */
 export async function dueAnnouncements(now = new Date()) {
   const all = await prisma.announcement.findMany({ where: { enabled: true } });
@@ -52,10 +68,10 @@ export async function dueAnnouncements(now = new Date()) {
   for (const a of due) {
     const claimed = await prisma.announcement.updateMany({ where: { id: a.id, lastSentAt: a.lastSentAt }, data: { lastSentAt: now } });
     if (claimed.count === 0) continue; // another bot process sent it
-    const command = inGameSay(a.message);
-    if (!command) continue;
+    const commands = announcementCommands(a);
+    if (!commands.length) continue;
     const servers = await prisma.gameServer.findMany({ where: { guildId: a.guildId, enabled: true, ...(a.serverIds.length ? { id: { in: a.serverIds } } : {}) }, select: { id: true } });
-    for (const s of servers) out.push({ serverId: s.id, command });
+    for (const s of servers) for (const command of commands) out.push({ serverId: s.id, command });
   }
   return out;
 }

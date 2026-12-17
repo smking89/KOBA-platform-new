@@ -47,6 +47,17 @@ export default async function Broadcasts({ params, searchParams }: { params: Pro
           <Icon name="broadcast" size={22} /> Send now
         </h2>
         <StyledTextField name="message" defaultValue="" placeholder="Server restart in 10 minutes" />
+        <details className="rounded-2xl border border-line p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Add a QR code (optional)</summary>
+          <div className="mt-3 space-y-3">
+            <Field label="QR link" hint="Players scan it from their screen with a phone. Short links work best (up to 80 characters).">
+              <input name="qrUrl" type="url" placeholder="https://discord.gg/yourserver" className="field" />
+            </Field>
+            <Field label="Words next to the code" hint="Up to 4 lines, split with |. First two show in gold.">
+              <input name="qrPromo" maxLength={300} placeholder="JOIN OUR DISCORD | FREE KITS | Scan with your phone" className="field" />
+            </Field>
+          </div>
+        </details>
         <p className="text-sm font-semibold">Servers</p>
         {serverChips("serverIds")}
         <p className="text-xs text-muted">None picked = every server.</p>
@@ -59,7 +70,13 @@ export default async function Broadcasts({ params, searchParams }: { params: Pro
         <ul className="space-y-3">
           {announcements.map((a) => (
             <li key={a.id} className="space-y-2 rounded-2xl border border-line bg-[#0d1433] p-3">
-              <GamePreview styled={a.message} />
+              {a.message ? <GamePreview styled={a.message} /> : null}
+              {a.qrUrl ? (
+                <p className="flex items-center gap-2 text-sm text-soft">
+                  <Icon name="link" size={16} /> QR code: {a.qrUrl}
+                  {a.qrPromo ? ` · ${a.qrPromo}` : ""}
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-soft">
                   Every {a.everyMinutes} min · {a.serverIds.length ? servers.filter((sv) => a.serverIds.includes(sv.id)).map((sv) => sv.name).join(", ") : "all servers"}
@@ -82,6 +99,17 @@ export default async function Broadcasts({ params, searchParams }: { params: Pro
             <Icon name="plus" size={18} /> New announcement
           </p>
           <StyledTextField name="message" defaultValue="" placeholder="Join our Discord: discord.gg/koba" />
+          <details className="rounded-2xl border border-line p-3">
+            <summary className="cursor-pointer text-sm font-semibold">Add a QR code (optional)</summary>
+            <div className="mt-3 space-y-3">
+              <Field label="QR link" hint="Players scan it from their screen with a phone. Short links work best (up to 80 characters).">
+                <input name="qrUrl" type="url" placeholder="https://discord.gg/yourserver" className="field" />
+              </Field>
+              <Field label="Words next to the code" hint="Up to 4 lines, split with |. First two show in gold.">
+                <input name="qrPromo" maxLength={300} placeholder="JOIN OUR DISCORD | FREE KITS | Scan with your phone" className="field" />
+              </Field>
+            </div>
+          </details>
           <Field label="Every (minutes)">
             <input name="everyMinutes" type="number" inputMode="numeric" min={5} max={1440} defaultValue={30} className="field" />
           </Field>

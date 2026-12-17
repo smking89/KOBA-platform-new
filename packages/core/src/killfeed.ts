@@ -36,11 +36,22 @@ function statValues(prefix: "Killer" | "Victim", s: { kills: number; deaths: num
   };
 }
 
+/**
+ * Where one kill is posted. A PvE kill goes only to the PvE channel when there is one. Otherwise the
+ * kill goes to the all-servers feed and to the server's own feed, once each.
+ */
+export function killfeedChannels(settings: { channelId: string | null; pveChannelId?: string | null }, serverChannelId: string | null, pve: boolean): string[] {
+  if (pve && settings.pveChannelId) return [settings.pveChannelId];
+  return [...new Set([settings.channelId, serverChannelId].filter((c): c is string => !!c))];
+}
+
 export interface RecordedKill {
   event: { id: string; pve: boolean; stolen: number };
   /** The message to post, or null when this kill isn't shown (feed off, or NPC kills hidden). */
   message: string | null;
   channelId: string | null;
+  /** Every channel this kill goes to: the all-servers feed, the server's own feed, or the PvE feed. */
+  channelIds: string[];
   /** The in-game killfeed line (styled text allowed), or null when that is off. */
   inGame: string | null;
 }
@@ -81,7 +92,7 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
   const now = opts.now ?? new Date();
   const [settings, server] = await Promise.all([
     prisma.killfeedSetting.findUnique({ where: { guildId } }),
-    prisma.gameServer.findUnique({ where: { id: serverId }, select: { name: true, ranked: true } }),
+    prisma.gameServer.findUnique({ where: { id: serverId }, select: { name: true, ranked: true, killfeedChannelId: true } }),
   ]);
 
   return prisma.$transaction(async (tx) => {
@@ -162,9 +173,10 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
     });
 
     const inGameSet = await tx.inGameSetting.findUnique({ where: { guildId } });
-    const showDiscord = !!(settings?.enabled && settings.channelId && (!kill.pve || settings.showNpc));
+    const channelIds = settings?.enabled && (!kill.pve || settings.showNpc) ? killfeedChannels(settings, server?.killfeedChannelId ?? null, kill.pve) : [];
+    const showDiscord = !!settings && channelIds.length > 0;
     const showInGame = !!inGameSet?.killfeedInGame && !kill.pve;
-    if (!showDiscord && !showInGame) return { event, message: null, channelId: null, inGame: null };
+    if (!showDiscord && !showInGame) return { event, message: null, channelId: null, channelIds: [], inGame: null };
 
     // Wallets, for {KillerWallet} and {KillerWallet:Scrap}.
     const currencies = await tx.currency.findMany({ where: { guildId, archived: false } });
@@ -226,7 +238,7 @@ async function recordKillInner(opts: { guildId: string; serverId: string; kill: 
       message = renderKillTemplate(template, { values: escape(safeText), killerWallets, victimWallets, flags }, pick);
     }
     const inGame = showInGame && inGameSet ? renderKillTemplate(inGameSet.killfeedTemplate, { values: escape(safeInGameName), killerWallets, victimWallets, flags }, pick) : null;
-    return { event, message, channelId: showDiscord ? (settings?.channelId ?? null) : null, inGame };
+    return { event, message, channelId: showDiscord ? (channelIds[0] ?? null) : null, channelIds: showDiscord ? channelIds : [], inGame };
   });
 }
 
