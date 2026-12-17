@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <Screen title="KOBA">
       <View style={{ alignItems: "center", paddingVertical: 6 }}>
-        <Image source={require("../../../assets/wordmark.png")} style={{ width: 220, height: 108 }} resizeMode="contain" />
+        <Image source={require("../../../assets/wordmark.png")} style={{ width: 220, height: 71 }} resizeMode="contain" />
       </View>
       {!session ? (
         <>

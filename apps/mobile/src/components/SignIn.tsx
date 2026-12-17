@@ -10,7 +10,7 @@ export function SignInCard({ why }: { why: string }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <Card style={{ alignItems: "center", paddingVertical: 24 }}>
-      <Image source={require("../../assets/flame.png")} style={{ width: 72, height: 92 }} resizeMode="contain" />
+      <Image source={require("../../assets/k-icon.png")} style={{ width: 64, height: 72 }} resizeMode="contain" />
       <Big size={28}>Sign in with KOBA</Big>
       <P muted center>{why}</P>
       <View style={{ alignSelf: "stretch", marginTop: 6 }}>
