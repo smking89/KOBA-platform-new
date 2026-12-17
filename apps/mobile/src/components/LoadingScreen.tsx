@@ -1,25 +1,21 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { LinearGradient } from "expo-linear-gradient";
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, G, Image as SvgImage, LinearGradient as SvgGradient, Mask, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { Background } from "@/components/Background";
+import { useMusic } from "@/lib/music";
 import { C, F } from "@/lib/theme";
 
 const WORDMARK = require("../../assets/wordmark.png");
-const THEME = require("../../assets/sounds/koba-loading-theme.mp3");
 const WORDMARK_RATIO = 257 / 800;
-const MUTE_KEY = "koba.loading.muted";
 
 /** Shortest time the screen stays up, so the logo animation always plays out. */
 const MIN_MS = 2600;
 /** Once the music starts, let it play this long before leaving, so it's actually heard. */
-const MUSIC_MS = 3200;
+const MUSIC_MS = 2500;
 /** If the music hasn't started by now (slow connection to the dev server), stop waiting for it. */
 const MUSIC_WAIT_MS = 6000;
-const VOLUME = 0.7;
 /** If the app still is not ready by now, finish anyway: the bar must never sit stuck. */
 const MAX_MS = 9000;
 
@@ -117,51 +113,15 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
   const bar = useRef(new Animated.Value(0)).current;
   const [pct, setPct] = useState(0);
   const [tip, setTip] = useState(() => Math.floor(Math.random() * TIPS.length));
-  const [muted, setMuted] = useState(false);
   const started = useRef(Date.now());
   const finishing = useRef(false);
 
-  const player = useAudioPlayer(THEME, { downloadFirst: true });
-  const status = useAudioPlayerStatus(player);
-  const mutedRef = useRef<boolean | null>(null);
-  const musicAt = useRef<number | null>(null);
-
-  // Read the saved mute choice, and set the audio mode once.
-  useEffect(() => {
-    SecureStore.getItemAsync(MUTE_KEY)
-      .catch(() => null)
-      .then((v) => {
-        mutedRef.current = v === "1";
-        setMuted(v === "1");
-      });
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" }).catch(() => {});
-  }, []);
-
-  // Music: play as soon as the file has loaded (it streams from the dev server in Expo Go, so this can take a moment).
-  useEffect(() => {
-    if (!status.isLoaded || muted || mutedRef.current !== false || musicAt.current !== null || finishing.current) return;
-    try {
-      player.loop = true;
-      player.volume = VOLUME;
-      player.play();
-      musicAt.current = Date.now();
-    } catch {}
-  }, [status.isLoaded, muted, player]);
-
-  function toggleMute() {
-    const next = !muted;
-    mutedRef.current = next;
-    setMuted(next);
-    SecureStore.setItemAsync(MUTE_KEY, next ? "1" : "0").catch(() => {});
-    try {
-      if (next) player.pause();
-      else {
-        player.volume = VOLUME;
-        player.play();
-        if (musicAt.current === null) musicAt.current = Date.now();
-      }
-    } catch {}
-  }
+  // The music itself lives in MusicProvider and keeps playing in the app after this screen.
+  const music = useMusic();
+  const muted = music.on === false;
+  const musicRef = useRef(music);
+  musicRef.current = music;
+  const toggleMute = () => music.setOn(muted);
 
   // Looping effects.
   useEffect(() => {
@@ -203,7 +163,8 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
       const elapsed = Date.now() - started.current;
       const now = Date.now();
       const musicDone =
-        mutedRef.current === true || (musicAt.current !== null ? now - musicAt.current >= MUSIC_MS : elapsed >= MUSIC_WAIT_MS);
+        musicRef.current.on === false ||
+        (musicRef.current.startedAt !== null ? now - musicRef.current.startedAt >= MUSIC_MS : elapsed >= MUSIC_WAIT_MS);
       const done = (readyRef.current && elapsed >= MIN_MS && musicDone) || elapsed >= MAX_MS;
       if (done) {
         finishing.current = true;
@@ -225,16 +186,6 @@ export function LoadingScreen({ ready, fontsReady, onDone }: { ready: boolean; f
       bar.removeListener(id);
     };
   }, [bar, fade, onDone]);
-
-  // Fade the music out with the screen.
-  useEffect(() => {
-    const id = fade.addListener(({ value }) => {
-      try {
-        if (!muted) player.volume = VOLUME * value;
-      } catch {}
-    });
-    return () => fade.removeListener(id);
-  }, [fade, player, muted]);
 
   const sparkles = useMemo(
     () => [
