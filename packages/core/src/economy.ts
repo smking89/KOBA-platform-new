@@ -33,7 +33,8 @@ export type LedgerReason =
   | "death_penalty"
   | "playtime"
   | "streak"
-  | "killstreak";
+  | "killstreak"
+  | "race_prize";
 
 export function isCurrencyActive(c: Pick<Currency, "archived" | "endsAt">, now = new Date()): boolean {
   return !c.archived && (!c.endsAt || c.endsAt > now);
@@ -84,6 +85,10 @@ export async function applyChange(
   opts: { refId?: string; actorId?: string; note?: string } = {},
 ): Promise<Wallet> {
   if (!Number.isInteger(amount) || amount === 0) throw new UserError("bad_amount", "Amount must be a whole number.");
+  // Minted currencies only come from play: staff can't create them.
+  if (currency.minted && amount > 0 && (reason === "admin_give" || reason === "voucher")) {
+    throw new UserError("minted", `${currency.name} is minted: it can only be earned, not given by staff.`);
+  }
   const shown = currency;
   currency = await walletCurrency(tx, shown);
   const wallet = await getOrCreateWallet(tx, currency, discordId);

@@ -81,7 +81,9 @@ export async function createVoucher(guildId: string, createdBy: string, input: V
   if (code.length < 4) throw new UserError("code", "Codes need at least 4 letters or numbers.");
   const amount = Math.max(0, Math.round(input.amount ?? 0));
   const currencyId = amount > 0 ? input.currencyId || null : null;
-  if (currencyId && !(await prisma.currency.findFirst({ where: { id: currencyId, guildId } }))) throw new UserError("currency", "Pick a currency from this server.");
+  const cur = currencyId ? await prisma.currency.findFirst({ where: { id: currencyId, guildId } }) : null;
+  if (currencyId && !cur) throw new UserError("currency", "Pick a currency from this server.");
+  if (cur?.minted) throw new UserError("minted", `${cur.name} is minted: redeem codes can't give it.`);
   const roleId = snowflake(input.roleId);
   if (!currencyId && !roleId) throw new UserError("reward", "A code needs a reward: an amount of currency, a role, or both.");
   const maxUses = Math.max(1, Math.min(100_000, Math.round(input.maxUses ?? 1)));

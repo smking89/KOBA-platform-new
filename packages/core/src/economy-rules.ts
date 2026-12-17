@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import { UserError } from "./errors";
 import { applyChange, getOrCreateWallet, walletCurrency } from "./economy";
 import type { KillLine } from "./killfeed-template";
+import { prizesFromText } from "./kill-race";
 
 /**
  * Extra earning and losing rules (ASTRObot parity): bank, death penalty, playtime pay, login streak
@@ -75,7 +76,13 @@ export async function saveEconomyRules(guildId: string, input: Record<string, un
     killstreakOn: input.killstreakOn === true,
     killstreakMilestones: milestonesFromText(String(input.killstreakMilestones ?? ""), "kills"),
     killstreakCurrencyId: cur(input.killstreakCurrencyId),
+    raceOn: input.raceOn === true,
+    raceChannelId: typeof input.raceChannelId === "string" && /^\d{5,25}$/.test(input.raceChannelId) ? input.raceChannelId : null,
+    raceDays: int(input.raceDays, 1, 30, 7),
+    raceCurrencyId: cur(input.raceCurrencyId),
+    racePrizes: prizesFromText(String(input.racePrizes ?? "")),
   };
+  if (data.raceOn && !data.raceChannelId) throw new UserError("channel", "Pick the channel for the kill race card.");
   if (data.playtimeOn && !data.playtimeCurrencyId) throw new UserError("currency", "Pick the currency playtime pays in.");
   if (data.streakOn && !data.streakCurrencyId) throw new UserError("currency", "Pick the currency the login streak pays in.");
   if (data.killstreakOn && !data.killstreakCurrencyId) throw new UserError("currency", "Pick the currency kill streaks pay in.");

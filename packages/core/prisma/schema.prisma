@@ -209,6 +209,9 @@ model Currency {
   dailyMax           Int       @default(0)
   dailyCooldownHours Int       @default(24)
   transferable       Boolean   @default(true)
+  /// Minted: staff can't create it (no staff give, no money redeem codes); it only comes from play.
+  /// Once on, only a member vote (60% yes over 24 h) turns it off.
+  minted             Boolean   @default(false)
   /// Event currencies can end. After this time they can no longer be earned or spent.
   endsAt             DateTime?
   archived           Boolean   @default(false)
@@ -2785,6 +2788,14 @@ model EconomyRules {
   killstreakOn         Boolean  @default(false)
   killstreakMilestones Json     @default("[]")
   killstreakCurrencyId String?
+  /// Kill race: a Discord competition that runs again and again. Linked players join; most PvP kills wins.
+  raceOn               Boolean  @default(false)
+  raceChannelId        String?
+  /// Days per race.
+  raceDays             Int      @default(7)
+  raceCurrencyId       String?
+  /// Prize for 1st, 2nd, 3rd... e.g. [5000, 2500, 1000].
+  racePrizes           Json     @default("[]")
   updatedAt            DateTime @updatedAt
 }
 
@@ -2804,4 +2815,60 @@ model PlaytimeTally {
   updatedAt     DateTime @updatedAt
 
   @@id([guildId, discordId])
+}
+
+/// A member vote to turn a minted currency back into a normal one.
+model MintedVote {
+  id         String         @id @default(cuid())
+  guildId    String
+  currencyId String
+  channelId  String
+  /// Set once the bot has posted the vote card.
+  messageId  String?
+  startedBy  String
+  /// open | passed | failed
+  status     String         @default("open")
+  endsAt     DateTime
+  createdAt  DateTime       @default(now())
+  ballots    MintedBallot[]
+
+  @@index([status, endsAt])
+}
+
+model MintedBallot {
+  voteId String
+  userId String
+  yes    Boolean
+  vote   MintedVote @relation(fields: [voteId], references: [id], onDelete: Cascade)
+
+  @@id([voteId, userId])
+}
+
+/// One kill race. The bot starts the next one when this ends.
+model KillRace {
+  id         String          @id @default(cuid())
+  guildId    String
+  channelId  String
+  messageId  String?
+  startsAt   DateTime        @default(now())
+  endsAt     DateTime
+  /// open | done
+  status     String          @default("open")
+  currencyId String?
+  prizes     Json            @default("[]")
+  /// [{ discordId, gamertag, kills, prize }] once done.
+  results    Json?
+  entries    KillRaceEntry[]
+
+  @@index([guildId, status])
+}
+
+model KillRaceEntry {
+  raceId    String
+  discordId String
+  gamertag  String
+  joinedAt  DateTime @default(now())
+  race      KillRace @relation(fields: [raceId], references: [id], onDelete: Cascade)
+
+  @@id([raceId, discordId])
 }

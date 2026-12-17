@@ -1,5 +1,6 @@
 import { milestonesText, prisma, type Currency, type EconomyRules } from "@kobabot/core";
-import { saveEconomyRulesAction } from "./rules-actions";
+import { saveEconomyRulesAction, startMintedVoteAction } from "./rules-actions";
+import { getTextChannels } from "@/lib/discord";
 import { Icon } from "@/components/Icon";
 import { Field, PageHeader, Toggle } from "@/components/Form";
 import { archiveCurrency, saveCurrency } from "../actions";
@@ -21,11 +22,12 @@ export default async function Currencies({
     prisma.gameServer.findMany({ where: { guildId }, orderBy: { name: "asc" } }),
     prisma.economyRules.findUnique({ where: { guildId } }),
   ]);
+  const [channels, votes] = await Promise.all([getTextChannels(guildId).catch(() => []), prisma.mintedVote.findMany({ where: { guildId, status: "open" } })]);
   return (
     <>
       <PageHeader title="Currencies" subtitle="Make as many as you like. Every shop item can be priced in any of them." />
       {error ? <p className="card mb-3 border-koba-red text-sm">{error}</p> : null}
-      {saved ? <p className="card mb-3 text-sm">Earning rules saved.</p> : null}
+      {saved ? <p className="card mb-3 text-sm">{saved === "vote" ? "Vote started. KOBAbot posts it within a minute." : "Earning rules saved."}</p> : null}
       <div className="space-y-3">
         {currencies.map((c) => (
           <details key={c.id} className="card group">
@@ -45,6 +47,7 @@ export default async function Currencies({
               <Icon name="expand" size={20} className="text-muted transition group-open:rotate-180" />
             </summary>
             <CurrencyForm guildId={guildId} currency={c} servers={servers} />
+            {c.minted ? <MintedVote guildId={guildId} currency={c} channels={channels} open={votes.find((v) => v.currencyId === c.id)} /> : null}
             <form action={archiveCurrency.bind(null, guildId, c.id)} className="mt-3">
               <button className="btn-ghost w-full text-sm">Archive {c.name}</button>
             </form>
@@ -57,7 +60,7 @@ export default async function Currencies({
           <CurrencyForm guildId={guildId} servers={servers} />
         </details>
       </div>
-      {currencies.length ? <RulesForm guildId={guildId} rules={rules} currencies={currencies} /> : null}
+      {currencies.length ? <RulesForm guildId={guildId} rules={rules} currencies={currencies} channels={channels} /> : null}
     </>
   );
 }
@@ -110,7 +113,34 @@ function CurrencyForm({ guildId, currency, servers }: { guildId: string; currenc
       <div className="sm:col-span-2">
         <Toggle name="transferable" label="Players can send it to each other" defaultChecked={c?.transferable ?? true} />
       </div>
+      <div className="sm:col-span-2">
+        {c?.minted ? (
+          <p className="text-sm text-soft">
+            <b>Minted.</b> It only comes from play: staff give and redeem codes can&apos;t create it. Only a member vote can turn this off.
+          </p>
+        ) : (
+          <Toggle name="minted" label="Minted: only earned by playing, staff can never give it. Only a member vote can undo this." defaultChecked={false} />
+        )}
+      </div>
       <button className="btn-primary sm:col-span-2">{c ? "Save" : "Create currency"}</button>
+    </form>
+  );
+}
+
+function MintedVote({ guildId, currency, channels, open }: { guildId: string; currency: Currency; channels: { id: string; name: string }[]; open?: { endsAt: Date } }) {
+  if (open) return <p className="mt-3 text-sm text-soft">A member vote on {currency.name} is running until {open.endsAt.toUTCString()}.</p>;
+  return (
+    <form action={startMintedVoteAction.bind(null, guildId, currency.id)} className="mt-3 space-y-2 rounded-2xl border border-line p-3">
+      <p className="text-sm text-soft">To stop {currency.name} being minted, members vote for 24 hours. It passes with 60% yes from members with a linked gamertag.</p>
+      <Select name="channelId" defaultValue="" className="field">
+        <option value="">Channel for the vote</option>
+        {channels.map((ch) => (
+          <option key={ch.id} value={ch.id}>
+            #{ch.name}
+          </option>
+        ))}
+      </Select>
+      <button className="btn-ghost w-full text-sm">Start the vote</button>
     </form>
   );
 }
@@ -129,7 +159,7 @@ function CurrencyPick({ name, value, currencies }: { name: string; value: string
 }
 
 /** Bank, death penalty, playtime pay, login streak and kill streak rewards (core/src/economy-rules.ts). */
-function RulesForm({ guildId, rules: r, currencies }: { guildId: string; rules: EconomyRules | null; currencies: Currency[] }) {
+function RulesForm({ guildId, rules: r, currencies, channels }: { guildId: string; rules: EconomyRules | null; currencies: Currency[]; channels: { id: string; name: string }[] }) {
   return (
     <form id="rules" action={saveEconomyRulesAction.bind(null, guildId)} className="mt-6 space-y-4">
       <h2 className="font-display text-xl font-bold title-shadow">Earning rules</h2>
@@ -196,6 +226,32 @@ function RulesForm({ guildId, rules: r, currencies }: { guildId: string; rules: 
           </Field>
           <Field label="Currency">
             <CurrencyPick name="killstreakCurrencyId" value={r?.killstreakCurrencyId} currencies={currencies} />
+          </Field>
+        </div>
+      </section>
+      <section className="card space-y-3">
+        <h3 className="font-bold">Kill race</h3>
+        <p className="text-sm text-muted">KOBAbot posts a race card. Linked players press Join; PvP kills after joining count. Most kills wins. When it ends, prizes are paid and the next race starts.</p>
+        <Toggle name="raceOn" label="Kill race is on" defaultChecked={r?.raceOn ?? false} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Channel">
+            <Select name="raceChannelId" defaultValue={r?.raceChannelId ?? ""} className="field">
+              <option value="">Pick a channel</option>
+              {channels.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  #{ch.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Days per race" hint="1 to 30. 7 is weekly.">
+            <input name="raceDays" type="number" min={1} max={30} inputMode="numeric" defaultValue={r?.raceDays ?? 7} className="field" />
+          </Field>
+          <Field label="Prizes (1st, 2nd, 3rd...)" hint="Like 5000, 2500, 1000">
+            <input name="racePrizes" defaultValue={Array.isArray(r?.racePrizes) && r.racePrizes.length ? (r.racePrizes as number[]).join(", ") : "5000, 2500, 1000"} className="field" />
+          </Field>
+          <Field label="Prize currency">
+            <CurrencyPick name="raceCurrencyId" value={r?.raceCurrencyId} currencies={currencies} />
           </Field>
         </div>
       </section>
