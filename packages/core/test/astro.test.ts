@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOOKS, PASS_LOOKS, WHEEL, applyBoost, applyCheckIn, applyEquip, applySpin, astroView, checkInPoints, cleanAstro, earnsSpin, emptyAstro } from "../src/astro";
+import { LOOKS, PASS_LOOKS, WHEEL, WHEEL_LOOKS, LOOK_SETS, applyBoost, applyCheckIn, applyEquip, applySpin, applyTest, astroView, checkInPoints, cleanAstro, earnsSpin, emptyAstro } from "../src/astro";
 
 const DAY = 86_400_000;
 const T0 = Date.parse("2026-12-01T15:00:00Z");
@@ -158,5 +158,76 @@ describe("Astro test tools", () => {
     applyTest(a, "reset-rewards", {}, T0);
     expect(a.points).toBe(0);
     expect(a.streak).not.toBeNull();
+  });
+});
+
+describe("KOBA Astro animated looks (Nitro-style)", () => {
+  it("has avatar decorations and card effects, with two pass-only animated looks", () => {
+    expect(LOOKS.filter((l) => l.kind === "decoration").length).toBeGreaterThanOrEqual(8);
+    expect(LOOKS.filter((l) => l.kind === "effect").length).toBeGreaterThanOrEqual(3);
+    expect(PASS_LOOKS.filter((l) => l.kind === "decoration" || l.kind === "effect").map((l) => l.id)).toEqual(["deco-astro", "fx-comets"]);
+  });
+
+  it("never gives streak or jackpot looks from the look pocket", () => {
+    expect(WHEEL_LOOKS.some((l) => l.streak || l.jackpot)).toBe(false);
+    const a = emptyAstro();
+    a.spins = WHEEL_LOOKS.length + 1;
+    const lookPocket = WHEEL.findIndex((p) => p.prize.type === "look");
+    for (let i = 0; i < WHEEL_LOOKS.length; i++) applySpin(a, T0, () => lookPocket, () => 0);
+    expect(a.owned.sort()).toEqual(WHEEL_LOOKS.map((l) => l.id).sort());
+    expect(applySpin(a, T0, () => lookPocket).won.type).toBe("points");
+  });
+
+  it("unlocks the jackpot confetti on the 250-point pocket, once", () => {
+    const a = emptyAstro();
+    a.spins = 2;
+    const jackpot = WHEEL.findIndex((p) => p.prize.type === "points" && p.prize.amount === 250);
+    expect(applySpin(a, T0, () => jackpot).won.look?.id).toBe("fx-confetti");
+    expect(applySpin(a, T0, () => jackpot).won.look).toBeUndefined();
+    expect(a.owned).toEqual(["fx-confetti"]);
+    expect(a.points).toBe(500);
+  });
+
+  it("unlocks streak looks when the streak reaches their day, and keeps them", () => {
+    const a = emptyAstro();
+    applyTest(a, "streak", { days: 6 }, T0);
+    const r = applyCheckIn(a, T0, "UTC");
+    expect(r.reward?.unlocked.map((l) => l.id)).toEqual(["fx-stars"]);
+    expect(() => applyEquip(a, "name", "name-fire")).toThrow(/14-day/);
+    applyEquip(a, "effect", "fx-stars");
+    expect(astroView(a, T0).card).toMatchObject({ effect: LOOKS.find((l) => l.id === "fx-stars")!.colors, fx: { effect: "stars" } });
+  });
+
+  it("sends fx and every name colour for animated looks, and plain colours stay as before", () => {
+    const a = emptyAstro();
+    a.owned = ["name-rainbow", "ring-spin", "deco-forge", "frame-gold"];
+    applyEquip(a, "name", "name-rainbow");
+    applyEquip(a, "ring", "ring-spin");
+    applyEquip(a, "decoration", "deco-forge");
+    applyEquip(a, "frame", "frame-gold");
+    const card = astroView(a, T0).card!;
+    expect(card.name).toBe("#ff5a4e");
+    expect(card.nameColors).toHaveLength(5);
+    expect(card.fx).toEqual({ name: "rainbow", ring: "spin", decoration: "flame" });
+    expect(card.frame).toEqual(["#fff3a6", "#ffc531", "#e98b00"]);
+  });
+
+  it("groups every bundle look under a known set, each with a decoration and an effect", () => {
+    const ids = new Set(LOOK_SETS.map((x) => x.id));
+    for (const l of [...LOOKS, ...PASS_LOOKS]) if (l.set) expect(ids.has(l.set)).toBe(true);
+    for (const set of LOOK_SETS) {
+      const looks = [...LOOKS, ...PASS_LOOKS].filter((l) => l.set === set.id);
+      expect(looks.some((l) => l.kind === "decoration")).toBe(true);
+      expect(looks.some((l) => l.kind === "effect")).toBe(true);
+    }
+  });
+
+  it("only shows the Astro halo while the pass is on", () => {
+    const a = emptyAstro();
+    expect(() => applyEquip(a, "decoration", "deco-astro", T0)).toThrow(/Astro pass/);
+    a.passUntil = T0 + DAY;
+    applyEquip(a, "decoration", "deco-astro", T0);
+    expect(astroView(a, T0).card?.fx?.decoration).toBe("halo");
+    expect(astroView(a, T0 + 2 * DAY).card?.decoration).toBeUndefined();
   });
 });

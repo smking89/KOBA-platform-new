@@ -11,12 +11,12 @@ import { WHEEL_STILLS } from "@/lib/wheel-gifs";
 import { SignInCard } from "@/components/SignIn";
 import { Big, Button, Card, Label, Loading, Note, P, Screen } from "@/components/ui";
 import { ApiFail, useApi } from "@/lib/api";
-import { ASTRO_PATH, KIND_LABEL, checkIn, equipLook, n, startBoost, type Astro, type LookKind, type PrizeIcon as PrizeIconName } from "@/lib/astro";
+import { ASTRO_PATH, KIND_LABEL, checkIn, equipLook, lockedNote, n, startBoost, type Astro, type CardLook, type Look, type LookKind, type PrizeIcon as PrizeIconName } from "@/lib/astro";
 import { useAuth } from "@/lib/auth";
 import { C, F } from "@/lib/theme";
 import type { Me } from "@/lib/types";
 
-const KINDS: LookKind[] = ["frame", "ring", "name", "background"];
+const KINDS: LookKind[] = ["decoration", "effect", "frame", "ring", "name", "background"];
 
 export default function AstroScreen() {
   const { session, signOut } = useAuth();
@@ -131,37 +131,68 @@ export default function AstroScreen() {
         {astro.boosts ? <Button label="Use a boost (1 hour)" look="primary" small busy={busy === "boost"} onPress={() => run("boost", () => startBoost(session.token))} /> : null}
       </Card>
 
-      {KINDS.map((kind) => {
-        const looks = astro.looks.filter((l) => l.kind === kind);
+      {(() => {
+        const button = (l: Look) => {
+          const owned = astro.owned.includes(l.id);
+          const on = astro.equipped[l.kind] === l.id;
+          return (
+            <Pressable
+              key={l.id}
+              disabled={!owned || busy !== null}
+              onPress={() => run(`eq-${l.id}`, () => equipLook(session.token, l.kind, on ? null : l.id))}
+              accessibilityRole="button"
+              accessibilityLabel={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, ${lockedNote(l)}`}
+              style={{ alignItems: "center", width: 70, opacity: owned ? 1 : 0.4 }}
+            >
+              <View style={{ borderRadius: 18, borderWidth: 2, borderColor: on ? C.white : "transparent", padding: 2 }}>
+                <LookSwatch look={l} size={58} />
+              </View>
+              <Text style={{ fontFamily: on ? F.display : F.text, color: on ? C.white : C.muted, fontSize: 11.5, textAlign: "center", marginTop: 4 }} numberOfLines={2}>
+                {owned ? l.name : lockedNote(l)}
+              </Text>
+            </Pressable>
+          );
+        };
+        const sets = (astro.sets ?? []).filter((set) => astro.looks.some((l) => l.set === set.id));
         return (
-          <Card key={kind}>
-            <Label>{KIND_LABEL[kind]}</Label>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-              {looks.map((l) => {
-                const owned = astro.owned.includes(l.id);
-                const on = astro.equipped[kind] === l.id;
-                return (
-                  <Pressable
-                    key={l.id}
-                    disabled={!owned || busy !== null}
-                    onPress={() => run(`eq-${l.id}`, () => equipLook(session.token, kind, on ? null : l.id))}
-                    accessibilityRole="button"
-                    accessibilityLabel={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, ${l.pass ? "comes with the Astro pass" : "not won yet"}`}
-                    style={{ alignItems: "center", width: 70, opacity: owned ? 1 : 0.35 }}
-                  >
-                    <View style={{ borderRadius: 18, borderWidth: 2, borderColor: on ? C.white : "transparent", padding: 2 }}>
-                      <LookSwatch look={l} size={58} />
+          <>
+            {sets.length ? (
+              <Card>
+                <Label>Bundles</Label>
+                <P muted>Animated sets: an avatar decoration, a card effect and a card background that go together. Win the pieces on the wheel.</P>
+                {sets.map((set) => {
+                  const pieces = astro.looks.filter((l) => l.set === set.id);
+                  const by = (k: LookKind) => pieces.find((l) => l.kind === k);
+                  const preview: CardLook = {
+                    decoration: by("decoration")?.colors,
+                    effect: by("effect")?.colors,
+                    background: by("background")?.colors,
+                    fx: { decoration: by("decoration")?.fx, effect: by("effect")?.fx, background: by("background")?.fx },
+                  };
+                  return (
+                    <View key={set.id} style={{ gap: 8, marginTop: 8 }}>
+                      <PlayerCard me={me.data} look={preview} />
+                      <Text style={{ fontFamily: F.display, color: C.white, fontSize: 16 }}>{set.name}</Text>
+                      <Text style={{ fontFamily: F.text, color: C.muted, fontSize: 12.5 }}>{set.blurb}</Text>
+                      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>{pieces.map(button)}</View>
                     </View>
-                    <Text style={{ fontFamily: on ? F.display : F.text, color: on ? C.white : C.muted, fontSize: 11.5, textAlign: "center", marginTop: 4 }} numberOfLines={2}>
-                      {owned ? l.name : l.pass ? "Astro pass" : "Locked"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Card>
+                  );
+                })}
+              </Card>
+            ) : null}
+            {KINDS.map((kind) => {
+              const looks = astro.looks.filter((l) => l.kind === kind && !l.set);
+              if (!looks.length) return null;
+              return (
+                <Card key={kind}>
+                  <Label>{KIND_LABEL[kind]}</Label>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>{looks.map(button)}</View>
+                </Card>
+              );
+            })}
+          </>
         );
-      })}
+      })()}
 
       {astro.history.length ? (
         <Card>

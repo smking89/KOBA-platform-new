@@ -2,10 +2,37 @@
 // card looks a player wears. The same state the site and Rivals read, so a look won in one app shows in all of them.
 import { call } from "./api";
 
-export type LookKind = "frame" | "name" | "ring" | "background";
-export type Look = { id: string; kind: LookKind; name: string; colors: string[]; /** Comes with the Astro pass. */ pass?: boolean };
-/** What a player has on, as colours. */
-export type CardLook = { frame?: string[]; name?: string; ring?: string[]; background?: string[]; /** The Astro pass badge. */ astro?: true };
+export type LookKind = "frame" | "name" | "ring" | "background" | "decoration" | "effect";
+export type Look = {
+  id: string;
+  kind: LookKind;
+  name: string;
+  colors: string[];
+  /** Comes with the Astro pass. */
+  pass?: boolean;
+  /** Animated looks: how it moves (drawn by components/astro/AstroFx.tsx). */
+  fx?: string;
+  /** Unlocked by a check-in streak of this many days. */
+  streak?: number;
+  /** Unlocked by the 250-point jackpot. */
+  jackpot?: boolean;
+  /** The themed bundle it belongs to. */
+  set?: string;
+};
+export type LookSet = { id: string; name: string; blurb: string };
+/** What a player has on, as colours, plus fx for animated looks. */
+export type CardLook = {
+  frame?: string[];
+  name?: string;
+  nameColors?: string[];
+  ring?: string[];
+  background?: string[];
+  decoration?: string[];
+  effect?: string[];
+  fx?: Partial<Record<LookKind, string>>;
+  /** The Astro pass badge. */
+  astro?: true;
+};
 export type PrizeIcon = "coin" | "boost" | "look" | "star" | "shield" | "gem";
 export type Pocket = { label: string; chance: number; icon: PrizeIcon };
 export type StreakView = {
@@ -32,6 +59,8 @@ export type Astro = {
   linkedApps?: string[];
   streak: StreakView;
   looks: Look[];
+  /** Themed bundles (missing on older servers). */
+  sets?: LookSet[];
   wheel: Pocket[];
   /** The Astro pass (bought on the KOBA site). Missing on older servers. */
   pass?: { active: boolean; until: number | null; weeklySpinClaimed: boolean };
@@ -56,5 +85,7 @@ export const spinWheel = (token: string) => post<{ index: number; won: Won; astr
 export const equipLook = (token: string, kind: LookKind, id: string | null) => post<{ astro: Astro }>(token, "equip", { kind, id });
 export const startBoost = (token: string) => post<{ astro: Astro }>(token, "boost");
 
-export const KIND_LABEL: Record<LookKind, string> = { frame: "Card frames", name: "Name colours", ring: "Avatar rings", background: "Card backgrounds" };
+export const KIND_LABEL: Record<LookKind, string> = { frame: "Card frames", name: "Name colours", ring: "Avatar rings", background: "Card backgrounds", decoration: "Avatar decorations", effect: "Card effects" };
+/** Why a look isn't yours yet. */
+export const lockedNote = (l: Look) => (l.pass ? "Astro pass" : l.streak ? `${l.streak}-day streak` : l.jackpot ? "Jackpot" : "Locked");
 export const n = (v: number) => v.toLocaleString("en-US");

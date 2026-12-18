@@ -15,9 +15,47 @@ import { UserError } from "./errors";
 
 // ── Card looks ──
 
-export type LookKind = "frame" | "name" | "ring" | "background";
-export type Look = { id: string; kind: LookKind; name: string; colors: string[]; /** Only worn while the Astro pass is on. */ pass?: boolean };
-export const LOOK_KINDS: LookKind[] = ["frame", "name", "ring", "background"];
+/**
+ * decoration = an animated piece that sits over the avatar (flames, orbiting diamonds, a crown), effect = an animation
+ * that plays over the whole card (snow, embers, stars), in the style of Discord Nitro's avatar decorations and profile
+ * effects. All of it is KOBA's own art, drawn in code by each app.
+ */
+export type LookKind = "frame" | "name" | "ring" | "background" | "decoration" | "effect";
+/** How an animated look moves. Apps that don't know an fx still draw the look's colours. */
+export type LookFx =
+  | "flow" | "spin" | "pulse" | "shimmer" | "rainbow" | "fire" | "drift"
+  | "crystals" | "flame" | "ice" | "vines" | "wave" | "airdrop" | "neonk" | "crown" | "halo"
+  | "radiation" | "embers" | "snow" | "fireflies" | "bubbles" | "smoke" | "sparks" | "stars" | "confetti" | "comets";
+export type Look = {
+  id: string;
+  kind: LookKind;
+  name: string;
+  colors: string[];
+  /** Only worn while the Astro pass is on. */
+  pass?: boolean;
+  /** Animated looks: how it moves. */
+  fx?: LookFx;
+  /** Not on the wheel: unlocked for keeps by reaching a check-in streak of this many days. */
+  streak?: number;
+  /** Not on the wheel's look pocket: unlocked for keeps by landing the 250-point jackpot. */
+  jackpot?: boolean;
+  /** The themed bundle it belongs to (see LOOK_SETS): a decoration, an effect and a background that go together. */
+  set?: LookSet;
+};
+export type LookSet = "radtown" | "forge" | "frost" | "jungle" | "tide" | "airdrop" | "neon" | "astro" | "jackpot";
+/** Themed bundles, shown together in the apps. */
+export const LOOK_SETS: { id: LookSet; name: string; blurb: string }[] = [
+  { id: "radtown", name: "Radtown", blurb: "Glowing rad crystals and radiation sparks." },
+  { id: "forge", name: "Forge", blurb: "Molten flames and rising embers." },
+  { id: "frost", name: "Frostwipe", blurb: "Ice shards and snowfall." },
+  { id: "jungle", name: "Overgrowth", blurb: "Jungle vines, flowers and fireflies." },
+  { id: "tide", name: "Tidecall", blurb: "A curling wave and rising bubbles." },
+  { id: "airdrop", name: "Airdrop", blurb: "A supply crate parachuting in, trailing red smoke." },
+  { id: "neon", name: "Neon K", blurb: "An electric KOBA diamond and crackling sparks." },
+  { id: "astro", name: "Astro Nebula", blurb: "Astro pass: a planet halo and shooting stars." },
+  { id: "jackpot", name: "Jackpot", blurb: "Crown at a 30-day streak, confetti from the 250-point jackpot." },
+];
+export const LOOK_KINDS: LookKind[] = ["frame", "name", "ring", "background", "decoration", "effect"];
 
 /** Every card look (the same ids as KOBA Rivals, so owned looks match across apps). */
 export const LOOKS: Look[] = [
@@ -39,16 +77,63 @@ export const LOOKS: Look[] = [
   { id: "bg-aurora", kind: "background", name: "Aurora card", colors: ["#0f6b6b", "#16205e"] },
   { id: "bg-royal", kind: "background", name: "Royal card", colors: ["#4b1f8f", "#141a52"] },
   { id: "bg-midnight", kind: "background", name: "Midnight card", colors: ["#1a1f3a", "#05070f"] },
+  // Animated looks (2026-12-18), Nitro-style: themed bundles (an avatar decoration that spills past the avatar, a card
+  // effect and a card background), animated names, rings and frames. Won on the wheel unless they say streak or jackpot.
+  { id: "frame-flow", kind: "frame", name: "Flowing KOBA frame", colors: ["#f80801", "#ffc531", "#2b8cff", "#f80801"], fx: "flow" },
+  { id: "ring-spin", kind: "ring", name: "KOBA spin ring", colors: ["#f80801", "#ffc531", "#16205e", "#f80801"], fx: "spin" },
+  { id: "ring-neon", kind: "ring", name: "Neon pulse ring", colors: ["#8fe3ff", "#b65cff"], fx: "pulse" },
+  { id: "name-shimmer", kind: "name", name: "Gold shimmer", colors: ["#ffc531", "#fff6d0"], fx: "shimmer" },
+  { id: "name-rainbow", kind: "name", name: "Rainbow name", colors: ["#ff5a4e", "#ffc531", "#6ff0b0", "#8fe3ff", "#d29bff"], fx: "rainbow" },
+  { id: "name-fire", kind: "name", name: "Fire name", colors: ["#fff3a6", "#ffc531", "#ff6a00", "#f80801"], fx: "fire", streak: 14 },
+  { id: "bg-diamonds", kind: "background", name: "Drifting diamonds", colors: ["#16285f", "#0a1230"], fx: "drift" },
+  // Radtown
+  { id: "deco-radtown", kind: "decoration", name: "Rad crystals", colors: ["#eaffb0", "#9dff3a", "#2fae2a", "#0f4a14"], fx: "crystals", set: "radtown" },
+  { id: "fx-radtown", kind: "effect", name: "Radiation", colors: ["#d8ff7a", "#9dff3a", "#3bd13b"], fx: "radiation", set: "radtown" },
+  { id: "bg-radtown", kind: "background", name: "Radtown card", colors: ["#2b4a0e", "#0f1f0a", "#060d05"], set: "radtown" },
+  // Forge
+  { id: "deco-forge", kind: "decoration", name: "Forge flames", colors: ["#fff3a6", "#ffc531", "#ff6a00", "#f80801"], fx: "flame", set: "forge" },
+  { id: "fx-forge", kind: "effect", name: "Embers", colors: ["#ffd36b", "#ff6a00", "#f80801"], fx: "embers", set: "forge" },
+  { id: "bg-forge", kind: "background", name: "Forge card", colors: ["#7a1a12", "#3a0a0a", "#140406"], set: "forge" },
+  // Frostwipe
+  { id: "deco-frost", kind: "decoration", name: "Ice shards", colors: ["#ffffff", "#cff4ff", "#7fd8ff", "#2b8cff"], fx: "ice", set: "frost" },
+  { id: "fx-frost", kind: "effect", name: "Snowfall", colors: ["#ffffff", "#cfefff"], fx: "snow", set: "frost" },
+  { id: "bg-frost", kind: "background", name: "Frostwipe card", colors: ["#1d5a8a", "#0d2650", "#061430"], set: "frost" },
+  // Overgrowth
+  { id: "deco-vines", kind: "decoration", name: "Jungle vines", colors: ["#c8ff8a", "#5fcf4a", "#2a8a3a", "#ff5a8a"], fx: "vines", set: "jungle" },
+  { id: "fx-jungle", kind: "effect", name: "Fireflies", colors: ["#fffbb0", "#e8ff6a", "#9dff3a"], fx: "fireflies", set: "jungle" },
+  { id: "bg-jungle", kind: "background", name: "Overgrowth card", colors: ["#1f5a3a", "#0d2e22", "#05140f"], set: "jungle" },
+  // Tidecall
+  { id: "deco-wave", kind: "decoration", name: "Tidal wave", colors: ["#ffffff", "#9ff0ff", "#2bb8e8", "#0c5aa8"], fx: "wave", set: "tide" },
+  { id: "fx-tide", kind: "effect", name: "Bubbles", colors: ["#ffffff", "#9ff0ff", "#2bb8e8"], fx: "bubbles", set: "tide" },
+  { id: "bg-tide", kind: "background", name: "Tidecall card", colors: ["#0c6a8a", "#0a2f5e", "#051630"], set: "tide" },
+  // Airdrop
+  { id: "deco-airdrop", kind: "decoration", name: "Airdrop crate", colors: ["#ffffff", "#c8a26a", "#6b4a26", "#f80801"], fx: "airdrop", set: "airdrop" },
+  { id: "fx-airdrop", kind: "effect", name: "Red smoke", colors: ["#ff8a7e", "#f80801", "#8a0300"], fx: "smoke", set: "airdrop" },
+  { id: "bg-airdrop", kind: "background", name: "Airdrop card", colors: ["#5a5f6b", "#2a2e38", "#121419"], set: "airdrop" },
+  // Neon K
+  { id: "deco-neonk", kind: "decoration", name: "Neon K diamond", colors: ["#ffffff", "#ff3b5c", "#f80801", "#8fe3ff"], fx: "neonk", set: "neon" },
+  { id: "fx-neon", kind: "effect", name: "Electric sparks", colors: ["#ffffff", "#8fe3ff", "#ff3b5c"], fx: "sparks", set: "neon" },
+  { id: "bg-neon", kind: "background", name: "Neon K card", colors: ["#2a0a2e", "#120a2e", "#05050f"], set: "neon" },
+  // Jackpot (not on the wheel's look pocket)
+  { id: "deco-crown", kind: "decoration", name: "Streak crown", colors: ["#fff3a6", "#ffc531", "#e98b00", "#f80801"], fx: "crown", streak: 30, set: "jackpot" },
+  { id: "fx-confetti", kind: "effect", name: "Jackpot confetti", colors: ["#ffc531", "#f80801", "#8fe3ff", "#6ff0b0", "#b65cff"], fx: "confetti", jackpot: true, set: "jackpot" },
+  { id: "fx-stars", kind: "effect", name: "Starfield", colors: ["#ffffff", "#fff3a6", "#8fe3ff"], fx: "stars", streak: 7 },
 ];
 /** Astro pass looks: worn while the pass is on, never on the wheel, never owned for keeps. */
 export const PASS_LOOKS: Look[] = [
-  { id: "frame-astro", kind: "frame", name: "Astro frame", colors: ["#fff4cc", "#ffc531", "#f80801", "#5b1aa8"], pass: true },
-  { id: "ring-astro", kind: "ring", name: "Astro ring", colors: ["#ffffff", "#8fe3ff", "#b65cff", "#ffc531"], pass: true },
-  { id: "bg-astro", kind: "background", name: "Astro nebula card", colors: ["#3a0f6b", "#0f1f6b", "#050d22"], pass: true },
+  { id: "frame-astro", kind: "frame", name: "Astro frame", colors: ["#fff4cc", "#ffc531", "#f80801", "#5b1aa8"], pass: true, fx: "flow" },
+  { id: "ring-astro", kind: "ring", name: "Astro ring", colors: ["#ffffff", "#8fe3ff", "#b65cff", "#ffc531"], pass: true, fx: "spin" },
+  { id: "bg-astro", kind: "background", name: "Astro nebula card", colors: ["#3a0f6b", "#0f1f6b", "#050d22"], pass: true, set: "astro" },
+  { id: "deco-astro", kind: "decoration", name: "Astro halo", colors: ["#ffffff", "#8fe3ff", "#b65cff", "#ffc531"], pass: true, fx: "halo", set: "astro" },
+  { id: "fx-comets", kind: "effect", name: "Shooting stars", colors: ["#ffffff", "#8fe3ff", "#b65cff"], pass: true, fx: "comets", set: "astro" },
 ];
 export const ALL_LOOKS: Look[] = [...LOOKS, ...PASS_LOOKS];
 const LOOK_BY_ID = new Map(ALL_LOOKS.map((l) => [l.id, l]));
 const EARNABLE = new Set(LOOKS.map((l) => l.id));
+/** The looks the wheel's "Card look" pocket can give (streak and jackpot looks are unlocked another way). */
+export const WHEEL_LOOKS = LOOKS.filter((l) => !l.streak && !l.jackpot);
+/** The jackpot pocket's points: landing it also unlocks the jackpot looks. */
+export const JACKPOT_POINTS = 250;
 
 // ── The wheel ──
 
@@ -275,9 +360,21 @@ export function applyCheckIn(a: AstroState, now: number, tz?: unknown) {
     a.spins += 1;
     a.passWeek = week;
   }
+  const unlocked = unlockStreakLooks(a, now);
   const spins = Number(spin) + Number(passSpin);
   remember(a, `Day ${day} check-in: ${points + bonus} points${pass ? " (pass x2)" : ""}${spins ? ` and ${spins === 1 ? "a free spin" : `${spins} free spins`}` : ""}`, now);
-  return { counted: true, reached: r.reached, usedGrace: r.usedGrace, usedShields: r.usedShields, reward: { points, bonus, spin, passSpin, doubled: pass } };
+  return { counted: true, reached: r.reached, usedGrace: r.usedGrace, usedShields: r.usedShields, reward: { points, bonus, spin, passSpin, doubled: pass, unlocked } };
+}
+
+/** Streak looks are kept for good once the player's longest streak reaches their day. Returns the new ones. */
+export function unlockStreakLooks(a: AstroState, now: number) {
+  const best = Math.max(a.streak?.longest ?? 0, a.streak?.current ?? 0);
+  const fresh = LOOKS.filter((l) => l.streak && best >= l.streak && !a.owned.includes(l.id));
+  for (const l of fresh) {
+    a.owned.push(l.id);
+    remember(a, `Unlocked ${l.name} (${l.streak}-day streak)`, now);
+  }
+  return fresh;
 }
 
 function pickPocket(): number {
@@ -299,7 +396,10 @@ export function applySpin(a: AstroState, now: number, pick: () => number = pickP
   let won: Won;
   if (pocket.prize.type === "points") {
     addPoints(a, pocket.prize.amount);
-    won = { type: "points", amount: pocket.prize.amount, label: `${pocket.prize.amount} KOBA Points` };
+    // The jackpot also unlocks the jackpot looks (confetti you can wear), once.
+    const bonus = pocket.prize.amount >= JACKPOT_POINTS ? LOOKS.find((l) => l.jackpot && !a.owned.includes(l.id)) : undefined;
+    if (bonus) a.owned.push(bonus.id);
+    won = { type: "points", amount: pocket.prize.amount, label: `${pocket.prize.amount} KOBA Points${bonus ? ` and ${bonus.name}` : ""}`, ...(bonus ? { look: bonus } : {}) };
   } else if (pocket.prize.type === "boost") {
     a.boosts += 1;
     won = { type: "boost", label: "A profile boost" };
@@ -307,7 +407,7 @@ export function applySpin(a: AstroState, now: number, pick: () => number = pickP
     a.shields += 1;
     won = { type: "shield", label: "A streak shield" };
   } else {
-    const left = LOOKS.filter((l) => !a.owned.includes(l.id));
+    const left = WHEEL_LOOKS.filter((l) => !a.owned.includes(l.id));
     if (!left.length) {
       addPoints(a, ALL_LOOKS_OWNED_POINTS);
       won = { type: "points", amount: ALL_LOOKS_OWNED_POINTS, label: `${ALL_LOOKS_OWNED_POINTS} KOBA Points (you own every look)` };
@@ -329,7 +429,7 @@ export function applyEquip(a: AstroState, kind: unknown, id: unknown, now = Date
   if (!look || look.kind !== k) throw new UserError("look", "That look doesn't exist.");
   if (look.pass) {
     if (!passActive(a, now)) throw new UserError("look", "This look comes with the Astro pass.");
-  } else if (!a.owned.includes(look.id)) throw new UserError("look", "Win this look on the wheel first.");
+  } else if (!a.owned.includes(look.id)) throw new UserError("look", look.streak ? `Reach a ${look.streak}-day check-in streak to unlock this look.` : look.jackpot ? "Land the 250-point jackpot on the wheel to unlock this look." : "Win this look on the wheel first.");
   a.equipped[k] = look.id;
 }
 
@@ -342,12 +442,30 @@ export function applyBoost(a: AstroState, now: number) {
 /** The looks a player has on, as colours, for their card (anyone can see these). `astro` = the Astro pass badge. */
 export function cardLook(a: Pick<AstroState, "equipped" | "owned"> & Partial<Pick<AstroState, "passUntil">>, now = Date.now()) {
   const pass = passActive({ passUntil: a.passUntil ?? null }, now);
-  const pick = (kind: LookKind) => {
+  const worn = (kind: LookKind) => {
     const look = LOOK_BY_ID.get(a.equipped[kind] ?? "");
-    return look && look.kind === kind && (look.pass ? pass : a.owned.includes(look.id)) ? look.colors : undefined;
+    return look && look.kind === kind && (look.pass ? pass : a.owned.includes(look.id)) ? look : undefined;
   };
-  const look = { frame: pick("frame"), name: pick("name")?.[0], ring: pick("ring"), background: pick("background"), ...(pass ? { astro: true as const } : {}) };
-  return look.frame || look.name || look.ring || look.background || pass ? look : null;
+  const pick = (kind: LookKind) => worn(kind)?.colors;
+  // fx: how each worn look moves (apps without animations ignore it and draw the colours, as before).
+  const fx: Partial<Record<LookKind, LookFx>> = {};
+  for (const k of LOOK_KINDS) {
+    const f = worn(k)?.fx;
+    if (f) fx[k] = f;
+  }
+  const nameLook = worn("name");
+  const look = {
+    frame: pick("frame"),
+    name: nameLook?.colors[0],
+    ...(nameLook?.fx ? { nameColors: nameLook.colors } : {}),
+    ring: pick("ring"),
+    background: pick("background"),
+    decoration: pick("decoration"),
+    effect: pick("effect"),
+    ...(Object.keys(fx).length ? { fx } : {}),
+    ...(pass ? { astro: true as const } : {}),
+  };
+  return look.frame || look.name || look.ring || look.background || look.decoration || look.effect || pass ? look : null;
 }
 
 /** What the apps show. */
@@ -369,6 +487,7 @@ export function astroView(a: AstroState, now: number, tz?: unknown) {
     linkedApps: a.merged,
     streak: streakView(a.streak, now, tz, a.shields),
     looks: ALL_LOOKS,
+    sets: LOOK_SETS,
     pass: { active: pass, until: pass ? a.passUntil : null, weeklySpinClaimed: pass && a.passWeek === passWeekOf(now) },
     wheel: WHEEL.map((p) => ({ label: p.label, chance: p.weight, icon: p.icon })),
   };

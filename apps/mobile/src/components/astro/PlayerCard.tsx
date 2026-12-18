@@ -5,23 +5,29 @@ import { Card, Label } from "@/components/ui";
 import type { CardLook } from "@/lib/astro";
 import { C, F } from "@/lib/theme";
 import type { Me } from "@/lib/types";
+import { Decoration, Effect, NameText } from "./AstroFx";
 import { CardBackground, Frame, Ring } from "./Looks";
 import { AstroBadge, StreakFlame } from "./icons";
 
 export function PlayerCard({ me, look, streak }: { me: Me | null; look?: CardLook | null; streak?: number }) {
   const name = me?.gamertag ?? me?.username ?? "…";
   const l = look ?? undefined;
+  const fx = l?.fx ?? {};
   return (
-    <Frame colors={l?.frame}>
+    <Frame colors={l?.frame} fx={fx.frame}>
       <Card style={{ alignItems: "center", paddingVertical: 20 }}>
-        <CardBackground colors={l?.background} />
-        <Ring colors={l?.ring} size={80}>
-          <Avatar uri={me?.avatar} name={name} size={80} />
-        </Ring>
+        <CardBackground colors={l?.background} fx={fx.background} />
+        {l?.effect ? <Effect fx={fx.effect} /> : null}
+        <View style={{ marginVertical: l?.decoration ? 14 : 0, alignItems: "center", justifyContent: "center" }}>
+          <Ring colors={l?.ring} fx={fx.ring} size={80}>
+            <Avatar uri={me?.avatar} name={name} size={80} />
+          </Ring>
+          {l?.decoration ? <Decoration fx={fx.decoration} size={80} /> : null}
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text style={{ fontFamily: F.big, fontSize: 28, color: l?.name ?? C.white, textTransform: "uppercase", textShadowColor: "rgba(10,16,60,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 }} numberOfLines={1}>
+          <NameText color={l?.name ?? C.white} colors={l?.nameColors} fx={fx.name} style={{ fontFamily: F.big, fontSize: 28, textTransform: "uppercase", textShadowColor: "rgba(10,16,60,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 }} numberOfLines={1}>
             {name}
-          </Text>
+          </NameText>
           {streak ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: "rgba(5,13,34,0.6)" }} accessibilityLabel={`${streak}-day streak`}>
               <StreakFlame size={16} />
