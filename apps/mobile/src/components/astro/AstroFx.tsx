@@ -1,7 +1,7 @@
 // KOBA Astro animated looks in the phone apps: avatar decorations, card effects, animated names, rings, frames and
 // backgrounds, drawn from astro-art.ts with react-native-svg and React Native's Animated (native driver where it can).
 // The same file is used by the KOBA app and the KOBA Rivals app: keep the copies identical.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, Ellipse, LinearGradient as SvgLinear, Path, RadialGradient, Stop } from "react-native-svg";
@@ -14,7 +14,7 @@ AccessibilityInfo.isReduceMotionEnabled?.().then((v) => void (reduceMotion = v))
 
 /** A value that runs 0 → 1 over `dur` seconds, forever, starting `delay` seconds in (a negative delay = already running). */
 function useLoop(dur: number, delay = 0, native = true) {
-  const v = useRef(new Animated.Value(0)).current;
+  const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (reduceMotion) return;
     const ms = Math.max(200, dur * 1000);
