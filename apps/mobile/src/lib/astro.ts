@@ -30,6 +30,9 @@ export type CardLook = {
   decoration?: string[];
   effect?: string[];
   fx?: Partial<Record<LookKind, string>>;
+  /** Creator cosmetics (bought on the KOBA site): pictures over the avatar and behind the card. */
+  decorationImage?: string;
+  backgroundImage?: string;
   /** The Astro pass badge. */
   astro?: true;
 };

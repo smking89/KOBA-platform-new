@@ -1,4 +1,4 @@
-import { ASTRO_PASS_PERKS, ASTRO_PASS_PRICE_CENTS, astroPassSalesReady, astroView, getAstro, identitiesOf, refreshAstroPass } from "@kobabot/core";
+import { ASTRO_PASS_PERKS, ASTRO_PASS_PRICE_CENTS, astroPassSalesReady, astroView, cosmeticsByIds, getAstro, identitiesOf, refreshAstroPass } from "@kobabot/core";
 import { PendingButton } from "@/components/PendingButton";
 import { PublicShell } from "@/components/PublicShell";
 import { AstroBadge, PrizeIcon } from "@/components/astro/icons";
@@ -18,6 +18,7 @@ export default async function AstroPage({ searchParams }: { searchParams: Promis
   // Back from Checkout: ask Stripe straight away, in case the webhook hasn't landed yet.
   const [pass, ids] = await Promise.all([refreshAstroPass(s.userId, { force: q.pass === "welcome" }), identitiesOf(s.userId).catch(() => [])]);
   const astro = astroView(await getAstro(s.userId), Date.now());
+  const creatorLooks = (await cosmeticsByIds(astro.creator.owned).catch(() => [])).map((c) => ({ id: c.id, kind: c.kind, name: c.name }));
   const sales = astroPassSalesReady();
   const name = ids[0]?.name ?? s.username;
 
@@ -42,7 +43,7 @@ export default async function AstroPage({ searchParams }: { searchParams: Promis
       {q.pass === "cancelling" ? <p className="card mb-3 text-sm">Done. Your pass won&apos;t renew, and stays on until the paid month ends.</p> : null}
       {q.pass === "renewing" ? <p className="card mb-3 text-sm">Done. Your pass will keep renewing every month.</p> : null}
 
-      <AstroBoard initial={astro} name={name} avatar={s.avatar} />
+      <AstroBoard initial={astro} name={name} avatar={s.avatar} creatorLooks={creatorLooks} />
 
       <section id="pass" className="card mt-6 scroll-mt-20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -231,3 +231,26 @@ describe("KOBA Astro animated looks (Nitro-style)", () => {
     expect(astroView(a, T0 + 2 * DAY).card?.decoration).toBeUndefined();
   });
 });
+
+describe("creator cosmetics on the Astro card", () => {
+  it("wears only bought creator looks, swaps with KOBA looks of the same kind, and sends picture URLs", async () => {
+    const { applyEquipCreator } = await import("../src/astro");
+    const a = emptyAstro();
+    expect(() => applyEquipCreator(a, "decoration", "c1")).toThrow(/Buy this look/);
+    a.creator = ["c1"];
+    a.owned = ["deco-forge"];
+    applyEquipCreator(a, "decoration", "c1");
+    expect(astroView(a, T0).card?.decorationImage).toMatch(/\/api\/cosmetics\/c1\/image$/);
+    applyEquip(a, "decoration", "deco-forge");
+    expect(a.creatorWorn.decoration).toBeUndefined();
+    applyEquipCreator(a, "decoration", "c1");
+    expect(a.equipped.decoration).toBeUndefined();
+    expect(() => applyEquipCreator(a, "ring", "c1")).toThrow(/Pick a look/);
+  });
+
+  it("keeps bought creator looks through cleaning and drops worn ones that aren't owned", () => {
+    const a = cleanAstro({ creator: ["c1", "c1", 5 as never], creatorWorn: { decoration: "c1", background: "nope" } });
+    expect(a.creator).toEqual(["c1"]);
+    expect(a.creatorWorn).toEqual({ decoration: "c1" });
+  });
+});

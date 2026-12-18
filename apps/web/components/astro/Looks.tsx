@@ -18,6 +18,9 @@ export type CardLook = {
   effect?: string[];
   /** How each worn look moves. */
   fx?: Partial<Record<LookKind, string>>;
+  /** Creator cosmetics: pictures over the avatar (1.5x its size) and behind the card. */
+  decorationImage?: string;
+  backgroundImage?: string;
   astro?: true;
 } | null;
 

@@ -1,5 +1,6 @@
 // The player's card with their Astro looks on: frame, background, avatar ring and name colour.
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { Avatar } from "@/components/Avatar";
 import { Card, Label } from "@/components/ui";
 import type { CardLook } from "@/lib/astro";
@@ -16,13 +17,21 @@ export function PlayerCard({ me, look, streak }: { me: Me | null; look?: CardLoo
   return (
     <Frame colors={l?.frame} fx={fx.frame}>
       <Card style={{ alignItems: "center", paddingVertical: 20 }}>
-        <CardBackground colors={l?.background} fx={fx.background} />
+        {l?.backgroundImage ? (
+          <Image source={{ uri: l.backgroundImage }} style={[StyleSheet.absoluteFill, { borderRadius: 20 }]} contentFit="cover" pointerEvents="none" />
+        ) : (
+          <CardBackground colors={l?.background} fx={fx.background} />
+        )}
         {l?.effect ? <Effect fx={fx.effect} /> : null}
-        <View style={{ marginVertical: l?.decoration ? 14 : 0, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ marginVertical: l?.decoration || l?.decorationImage ? 14 : 0, alignItems: "center", justifyContent: "center" }}>
           <Ring colors={l?.ring} fx={fx.ring} size={80}>
             <Avatar uri={me?.avatar} name={name} size={80} />
           </Ring>
-          {l?.decoration ? <Decoration fx={fx.decoration} size={80} /> : null}
+          {l?.decorationImage ? (
+            <Image source={{ uri: l.decorationImage }} style={{ position: "absolute", width: 120, height: 120, left: "50%", top: "50%", marginLeft: -60, marginTop: -60 }} contentFit="contain" pointerEvents="none" />
+          ) : l?.decoration ? (
+            <Decoration fx={fx.decoration} size={80} />
+          ) : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <NameText color={l?.name ?? C.white} colors={l?.nameColors} fx={fx.name} style={{ fontFamily: F.big, fontSize: 28, textTransform: "uppercase", textShadowColor: "rgba(10,16,60,0.9)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 }} numberOfLines={1}>

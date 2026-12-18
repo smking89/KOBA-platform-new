@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { type AstroState, UserError, applyBoost, applyCheckIn, applyEquip, applySpin, astroView, changeAstro, setAstroPassRenewal, startAstroPass } from "@kobabot/core";
+import { type AstroState, UserError, applyBoost, applyCheckIn, applyEquip, applyEquipCreator, applySpin, astroView, changeAstro, setAstroPassRenewal, startAstroPass } from "@kobabot/core";
 import { requireSession } from "@/lib/session";
 
 export type AstroView = ReturnType<typeof astroView>;
@@ -30,6 +30,9 @@ export async function spinAction(tz: string) {
 }
 export async function equipAction(kind: string, id: string | null, tz: string) {
   return run((a, now) => (applyEquip(a, kind, id, now), {}), tz);
+}
+export async function equipCreatorAction(kind: string, id: string | null, tz: string) {
+  return run((a) => (applyEquipCreator(a, kind, id), {}), tz);
 }
 export async function boostAction(tz: string) {
   return run((a, now) => (applyBoost(a, now), {}), tz);
