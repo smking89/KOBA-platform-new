@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
@@ -43,8 +44,18 @@ function randomString(bytes: number) {
   return s;
 }
 
-/** Where the browser comes back to: koba://auth in a real build, exp://<your computer>/--/auth in Expo Go. */
-export const redirectUri = () => Linking.createURL("auth");
+/**
+ * Where the browser comes back to: koba://auth in a real build, exp://<your computer>/--/auth in Expo Go.
+ * Built by hand: Linking.createURL("auth") gave koba://auth inside Expo Go too, which Expo Go doesn't own, so
+ * Android sent players to the Play Store looking for the KOBA app instead of back into Expo Go.
+ */
+export function redirectUri() {
+  const host = Constants.expoConfig?.hostUri;
+  if ((Constants.expoGoConfig || Constants.executionEnvironment === ExecutionEnvironment.StoreClient) && host) {
+    return `exp://${host.replace(/\/+$/, "")}/--/auth`;
+  }
+  return "koba://auth";
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
