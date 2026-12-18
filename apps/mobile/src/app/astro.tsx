@@ -94,7 +94,7 @@ export default function AstroScreen() {
         <Big size={26}>{astro.spins ? `${astro.spins} free spin${astro.spins === 1 ? "" : "s"}` : "No spins right now"}</Big>
         <View style={{ marginTop: 10 }}>
           <Pressable onPress={() => router.push("/spin")} accessibilityRole="button" accessibilityLabel="Open the free-spin wheel">
-            <Image source={WHEEL_STILLS[0]} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="contain" />
+            <Image source={WHEEL_STILLS[0]} style={{ width: size, height: size }} contentFit="contain" />
           </Pressable>
         </View>
       </View>

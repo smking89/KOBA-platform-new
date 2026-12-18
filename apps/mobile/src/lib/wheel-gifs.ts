@@ -1,6 +1,6 @@
-// The spin wheel art, the same files as the KOBA Rivals app (one GIF per landing pocket, plus the still frame of each).
-// Made by koba-site-and-bot kobabot/scripts/generate-rivals-wheel-gifs.mjs; copy them again from
-// mobile/rivals/assets/wheel when the wheel's pockets change. The pockets match core/src/astro.ts WHEEL, in order.
+// The KOBA spin wheel (one GIF per landing pocket, plus the still of each), built by scripts/make-wheel.py from koba's
+// wheel kit and reward icons (kept privately, not in this repo). Run it again when the wheel's pockets change.
+// The pockets match core/src/astro.ts WHEEL, in order.
 export const WHEEL_GIFS = [
   require("../../assets/wheel/spin-0.gif"),
   require("../../assets/wheel/spin-1.gif"),
