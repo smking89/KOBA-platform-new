@@ -8,7 +8,7 @@ import { LiveRefresh } from "@/components/dm/LiveRefresh";
 import { openChatAction } from "@/lib/dm-actions";
 import { requireSession } from "@/lib/session";
 
-export const metadata = { title: "Messages" };
+export const metadata = { title: "DM" };
 
 const when = (d: Date) => {
   const mins = Math.round((Date.now() - d.getTime()) / 60_000);
@@ -27,7 +27,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
     <PublicShell active="/me/messages">
       <LiveRefresh every={15_000} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold uppercase">Messages</h1>
+        <h1 className="font-display text-2xl font-bold uppercase">DM</h1>
         <div className="flex gap-2">
           {isDevStaff(s.userId) ? (
             <Link href="/me/messages/reports" className="btn-ghost min-h-11 px-4">

@@ -7,7 +7,7 @@ const TABS: Record<string, { label: string; icon: TabIconName }> = {
   index: { label: "Home", icon: "home" },
   rankings: { label: "Ranks", icon: "rank" },
   maps: { label: "Maps", icon: "map" },
-  messages: { label: "Chats", icon: "chat" },
+  messages: { label: "DM", icon: "chat" },
   me: { label: "Me", icon: "me" },
 };
 

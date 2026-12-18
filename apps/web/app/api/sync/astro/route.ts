@@ -1,18 +1,9 @@
-import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import { syncAllowed } from "@/lib/sync";
 import { type AstroState, UserError, applyBoost, applyCheckIn, applyEquip, applySpin, astroCards, astroView, changeAstro, getAstro, mergeAstro } from "@kobabot/core";
 
-/**
- * Server-to-server Astro for KOBA's own apps that keep their own accounts (KOBA Rivals on koba.games).
- * The app's server sends KOBA_SYNC_SECRET (the same value in both servers' .env) and the KOBA account id it learned
- * when the player linked their KOBA account with Login with KOBA. Not part of the public API.
- */
-function allowed(req: NextRequest) {
-  const secret = process.env.KOBA_SYNC_SECRET ?? "";
-  const sent = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1] ?? "";
-  if (secret.length < 24 || sent.length !== secret.length) return false;
-  return timingSafeEqual(Buffer.from(sent), Buffer.from(secret));
-}
+/** Server-to-server Astro for KOBA Rivals (see lib/sync.ts), by the KOBA account id it learned when the player linked. */
+const allowed = syncAllowed;
 
 const fail = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status, headers: { "cache-control": "no-store" } });
 

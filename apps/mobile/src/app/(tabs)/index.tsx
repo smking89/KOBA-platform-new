@@ -24,8 +24,8 @@ export default function Home() {
       {!session ? (
         <>
           <Big size={30}>Rust Console. Your way.</Big>
-          <P muted>Your KOBA Score, server maps and chats with other players, in your pocket.</P>
-          <SignInCard why="See your rank, open your chats and use KOBA maps." />
+          <P muted>Your KOBA Score, server maps and DMs with other players, in your pocket.</P>
+          <SignInCard why="See your rank, open your DMs and use KOBA maps." />
         </>
       ) : (
         <>
@@ -49,7 +49,7 @@ export default function Home() {
             <Tile title="Dashboard" line="Your KOBAbot dashboard" onPress={() => void WebBrowser.openBrowserAsync("https://beta.koba.games/dashboard")} />
           ) : null}
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <Tile title="Chats" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
+            <Tile title="DM" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
             <Tile title="Ranks" line="Top players" onPress={() => router.navigate("/rankings")} />
           </View>
           <View style={{ flexDirection: "row", gap: 12 }}>

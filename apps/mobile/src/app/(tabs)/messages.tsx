@@ -17,7 +17,7 @@ export function ago(iso: string) {
   return `${Math.round(m / 1440)}d`;
 }
 
-/** KOBA direct messages: the same inbox as koba.games and the Rivals app. */
+/** DM: KOBA direct messages, the same inbox as the KOBA site and the Rivals app (one central KOBA account). */
 export default function Messages() {
   const { session } = useAuth();
   const list = useApi<{ chats: ChatRow[] }>(session ? "/v1/me/messages" : null, { every: 15_000 });
@@ -25,7 +25,7 @@ export default function Messages() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!session) return <Screen title="Chats"><SignInCard why="Sign in to chat with other KOBA players." /></Screen>;
+  if (!session) return <Screen title="DM"><SignInCard why="Sign in to DM other KOBA players. Your DMs are the same on the KOBA site and in Rivals." /></Screen>;
 
   async function start() {
     if (!session || !to.trim()) return;
@@ -42,9 +42,9 @@ export default function Messages() {
   }
 
   return (
-    <Screen title="Chats">
+    <Screen title="DM">
       <Card>
-        <Label>New chat</Label>
+        <Label>New DM</Label>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Field style={{ flex: 1 }} value={to} onChangeText={setTo} placeholder="@name from their KOBA page" autoCapitalize="none" autoCorrect={false} onSubmitEditing={start} />
           <Button label="Start" small busy={busy} onPress={start} />
@@ -55,7 +55,7 @@ export default function Messages() {
         <Big size={24}>Inbox</Big>
         {list.loading && !list.data ? <Loading /> : null}
         {list.error ? <P>{list.error}</P> : null}
-        {list.data?.chats.length === 0 ? <P muted>No chats yet. Start one with a player&apos;s @name.</P> : null}
+        {list.data?.chats.length === 0 ? <P muted>No DMs yet. Start one with a player&apos;s @name. DMs from the KOBA site and Rivals show here too.</P> : null}
         {list.data?.chats.map((c) => (
           <Pressable key={c.id} onPress={() => router.push(`/chat/${c.id}`)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)", opacity: pressed ? 0.7 : 1 })}>
             <Avatar uri={c.with.avatar} name={c.with.name} />

@@ -9,7 +9,7 @@ export const metadata = { title: "My dashboard" };
 
 const TILES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: "/me/profile", label: "My account", hint: "Sign-in, linked Xbox / PlayStation, public page", icon: "users" },
-  { href: "/me/messages", label: "Messages", hint: "Your KOBA chats", icon: "dm" },
+  { href: "/me/messages", label: "DM", hint: "Your KOBA DMs, same as in the apps", icon: "dm" },
   { href: "/me/clan", label: "Clan", hint: "Your clan, invites and ranks", icon: "shield" },
   { href: "/me/coins", label: "KOBA coins", hint: "Balance, packs and boosts", icon: "coin" },
   { href: "/market", label: "Market", hint: "Kits, bases and services", icon: "market" },

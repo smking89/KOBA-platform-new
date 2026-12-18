@@ -7,7 +7,7 @@ export const SITE_LINKS: { href: string; label: string; icon: IconName }[] = [
   { href: "/kits", label: "Kit builder", icon: "kit" },
   { href: "/maps", label: "Maps", icon: "map" },
   { href: "/tools", label: "Tools", icon: "toolbox" },
-  { href: "/me/messages", label: "Messages", icon: "dm" },
+  { href: "/me/messages", label: "DM", icon: "dm" },
   { href: "/wiki", label: "Wiki", icon: "book" },
 ];
 
