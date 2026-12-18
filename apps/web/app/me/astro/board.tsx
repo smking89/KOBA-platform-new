@@ -2,7 +2,7 @@
 // KOBA Astro on the site: the card with your looks, the daily check-in, the wheel and the looks to wear.
 // Every button calls the same central store as the KOBA app and Rivals, so all three stay in step.
 import { useEffect, useRef, useState, useTransition } from "react";
-import { LookSwatch, type Look, type LookKind } from "@/components/astro/Looks";
+import { LookSwatch, type CardLook, type Look, type LookKind, type LookSet } from "@/components/astro/Looks";
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { PrizeIcon, StreakFlame, type PrizeIconName } from "@/components/astro/icons";
 import { Wheel, landingTurn } from "@/components/astro/Wheel";
@@ -10,12 +10,16 @@ import { type AstroResult, type AstroView, boostAction, checkInAction, equipActi
 
 const SPIN_MS = 4200;
 const KINDS: { kind: LookKind; label: string }[] = [
+  { kind: "decoration", label: "Avatar decorations" },
+  { kind: "effect", label: "Card effects" },
   { kind: "frame", label: "Card frames" },
   { kind: "ring", label: "Avatar rings" },
   { kind: "name", label: "Name colours" },
   { kind: "background", label: "Card backgrounds" },
 ];
 const n = (v: number) => v.toLocaleString("en-US");
+/** Why a look isn't yours yet. */
+const lockedNote = (l: Look) => (l.pass ? "Astro pass" : l.streak ? `${l.streak}-day streak` : l.jackpot ? "Jackpot" : "Locked");
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
 
 type Won = NonNullable<Extract<AstroResult, { ok: true }>["spin"]>["won"];
@@ -162,34 +166,75 @@ export function AstroBoard({ initial, name, avatar }: { initial: AstroView; name
         </p>
       ) : null}
 
-      {KINDS.map(({ kind, label }) => (
-        <section key={kind} className="card space-y-3">
-          <h2 className="stat-label">{label}</h2>
-          <div className="flex flex-wrap gap-3">
-            {(astro.looks as Look[])
-              .filter((l) => l.kind === kind)
-              .map((l) => {
-                const owned = astro.owned.includes(l.id);
-                const on = astro.equipped[kind] === l.id;
-                return (
-                  <button
-                    key={l.id}
-                    disabled={!owned || busy !== null}
-                    onClick={() => run(`eq-${l.id}`, () => equipAction(kind, on ? null : l.id, tz()))}
-                    aria-pressed={on}
-                    aria-label={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, ${l.pass ? "comes with the Astro pass" : "not won yet"}`}
-                    className={`flex w-[78px] flex-col items-center gap-1 text-center ${owned ? "" : "opacity-40"}`}
-                  >
-                    <span className={`rounded-[18px] border-2 p-0.5 ${on ? "border-white" : "border-transparent"}`}>
-                      <LookSwatch look={l} size={60} />
-                    </span>
-                    <span className={`text-[11.5px] leading-tight ${on ? "font-display font-bold text-white" : "text-muted"}`}>{owned ? l.name : l.pass ? "Astro pass" : "Locked"}</span>
-                  </button>
-                );
-              })}
-          </div>
-        </section>
-      ))}
+      {(() => {
+        const looks = astro.looks as Look[];
+        const sets = ((astro as { sets?: LookSet[] }).sets ?? []).filter((set) => looks.some((l) => l.set === set.id));
+        const wear = (l: Look) => {
+          const on = astro.equipped[l.kind] === l.id;
+          return run(`eq-${l.id}`, () => equipAction(l.kind, on ? null : l.id, tz()));
+        };
+        const button = (l: Look) => {
+          const owned = astro.owned.includes(l.id);
+          const on = astro.equipped[l.kind] === l.id;
+          return (
+            <button
+              key={l.id}
+              disabled={!owned || busy !== null}
+              onClick={() => wear(l)}
+              aria-pressed={on}
+              aria-label={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, ${lockedNote(l)}`}
+              className={`flex w-[78px] flex-col items-center gap-1 text-center ${owned ? "" : "opacity-45"}`}
+            >
+              <span className={`rounded-[18px] border-2 p-0.5 ${on ? "border-white" : "border-transparent"}`}>
+                <LookSwatch look={l} size={60} />
+              </span>
+              <span className={`text-[11.5px] leading-tight ${on ? "font-display font-bold text-white" : "text-muted"}`}>{owned ? l.name : lockedNote(l)}</span>
+            </button>
+          );
+        };
+        return (
+          <>
+            {sets.length ? (
+              <section className="card space-y-4">
+                <div>
+                  <h2 className="stat-label">Bundles</h2>
+                  <p className="text-xs text-muted">Animated sets: an avatar decoration, a card effect and a card background that go together. Win the pieces on the wheel.</p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {sets.map((set) => {
+                    const pieces = looks.filter((l) => l.set === set.id);
+                    const by = (k: LookKind) => pieces.find((l) => l.kind === k);
+                    const preview: CardLook = {
+                      decoration: by("decoration")?.colors,
+                      effect: by("effect")?.colors,
+                      background: by("background")?.colors,
+                      fx: { decoration: by("decoration")?.fx, effect: by("effect")?.fx, background: by("background")?.fx },
+                    };
+                    return (
+                      <div key={set.id} className="space-y-2 rounded-[18px] border border-white/10 bg-[#0b1638]/60 p-3">
+                        <PlayerCard name={name} avatar={avatar} look={preview} />
+                        <p className="font-display font-bold text-white">{set.name}</p>
+                        <p className="text-xs text-muted">{set.blurb}</p>
+                        <div className="flex flex-wrap gap-2">{pieces.map(button)}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+            {KINDS.map(({ kind, label }) => {
+              const list = looks.filter((l) => l.kind === kind && !l.set);
+              if (!list.length) return null;
+              return (
+                <section key={kind} className="card space-y-3">
+                  <h2 className="stat-label">{label}</h2>
+                  <div className="flex flex-wrap gap-3">{list.map(button)}</div>
+                </section>
+              );
+            })}
+          </>
+        );
+      })()}
 
       {astro.history.length ? (
         <section className="card space-y-1">
