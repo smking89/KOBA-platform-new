@@ -23,11 +23,13 @@ const done = new Set<string>();
 type Pending = { verifier: string; state: string; back: string; at: number };
 
 export type Session = { token: string; expiresAt: number };
+export type SignInProvider = "discord" | "xbox";
 
 type AuthState = {
   ready: boolean;
   session: Session | null;
-  signIn: () => Promise<string | null>;
+  /** `provider` jumps straight to Discord or Xbox; without it the KOBA site shows its sign-in choices (email too). */
+  signIn: (provider?: SignInProvider) => Promise<string | null>;
   /** Finishes a sign-in from the link back (code + state). Returns an error message, or null. */
   complete: (params: Record<string, unknown>) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -108,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Returns an error message, or null when signed in (or when the sign-in finishes through the link instead). */
-  const signIn = useCallback(async () => {
+  const signIn = useCallback(async (provider?: SignInProvider) => {
     const verifier = randomString(48);
     const challenge = b64url(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, { encoding: Crypto.CryptoEncoding.BASE64 }));
     const state = randomString(12);
@@ -116,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Kept in secure storage, not memory: the link back can arrive after Expo Go reloads the app.
     await SecureStore.setItemAsync(PENDING, JSON.stringify({ verifier, state, back, at: Date.now() } satisfies Pending));
     const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: back, response_type: "code", scope: SCOPES, state, code_challenge: challenge, code_challenge_method: "S256" });
+    if (provider) q.set("provider", provider);
     const res = await WebBrowser.openAuthSessionAsync(`${API_BASE}/oauth/authorize?${q.toString()}`, back);
     if (res.type === "success") return complete(Linking.parse(res.url).queryParams ?? {});
     // Closed or cancelled. If the link already finished the sign-in, that's fine too.
