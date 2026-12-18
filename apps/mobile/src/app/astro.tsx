@@ -1,11 +1,13 @@
 // KOBA Astro: check in every day, spin the free wheel, and wear the card looks you win.
 // Everything lives on the central KOBA account, so it matches the site and the Rivals app.
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { LookSwatch } from "@/components/astro/Looks";
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { PrizeIcon, StreakFlame } from "@/components/astro/icons";
-import { Wheel, landingTurn } from "@/components/astro/Wheel";
+import { Image } from "expo-image";
+import { router, useFocusEffect } from "expo-router";
+import { WHEEL_GIFS, WHEEL_GIF_MS, WHEEL_STILLS } from "@/lib/wheel-gifs";
 import { SignInCard } from "@/components/SignIn";
 import { Big, Button, Card, Label, Loading, Note, P, Screen } from "@/components/ui";
 import { ApiFail, useApi } from "@/lib/api";
@@ -14,7 +16,6 @@ import { useAuth } from "@/lib/auth";
 import { C, F } from "@/lib/theme";
 import type { Me } from "@/lib/types";
 
-const SPIN_MS = 4200;
 const KINDS: LookKind[] = ["frame", "ring", "name", "background"];
 
 export default function AstroScreen() {
@@ -29,8 +30,13 @@ export default function AstroScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const size = Math.min(width - 70, 340);
-  const turn = useRef(new Animated.Value(0)).current;
-  const at = useRef(0);
+  const [gifIndex, setGifIndex] = useState(0);
+  const [round, setRound] = useState(0);
+  const tester = useApi<{ tester: boolean }>(session ? "/v1/me/astro/test" : null);
+
+  // Back from Test tools (or another screen): read the account again.
+  const reloadAstro = loaded.reload;
+  useFocusEffect(useCallback(() => void reloadAstro(), [reloadAstro]));
 
   // The newest copy wins: polled state (changes made in Rivals or on the site) unless we are mid-spin.
   useEffect(() => {
@@ -67,13 +73,14 @@ export default function AstroScreen() {
     setErr(null);
     spinWheel(session.token)
       .then((r) => {
-        const to = landingTurn(at.current, r.index, r.astro.wheel.length);
-        Animated.timing(turn, { toValue: to, duration: SPIN_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-          at.current = to;
+        // The Rivals wheel art: the GIF for the winning pocket turns and slows onto it, then its still frame stays.
+        setGifIndex(Math.max(0, Math.min(WHEEL_GIFS.length - 1, r.index)));
+        setRound((x) => x + 1);
+        setTimeout(() => {
           setAstro(r.astro);
           setSpinning(false);
           setWon(r.won);
-        });
+        }, WHEEL_GIF_MS + 120);
       })
       .catch((e) => {
         setSpinning(false);
@@ -86,7 +93,6 @@ export default function AstroScreen() {
   if (!astro) return <Screen title="Astro" back>{loaded.error ? <P>{loaded.error}</P> : <Loading />}</Screen>;
 
   const streak = astro.streak;
-  const rotate = turn.interpolate({ inputRange: [0, 360], outputRange: ["0deg", "360deg"] });
   const prizeArt: PrizeIconName = !won || won.type === "points" ? ((won?.amount ?? 0) >= 250 ? "gem" : (won?.amount ?? 0) >= 100 ? "star" : "coin") : (won.type as PrizeIconName);
   const boostLeft = astro.boostUntil ? Math.max(0, Math.ceil((astro.boostUntil - Date.now()) / 60_000)) : 0;
 
@@ -113,11 +119,16 @@ export default function AstroScreen() {
       <View style={{ alignItems: "center", gap: 14, paddingVertical: 10 }}>
         <Big size={26}>{astro.spins ? `${astro.spins} free spin${astro.spins === 1 ? "" : "s"}` : "No spins right now"}</Big>
         <View style={{ marginTop: 10 }}>
-          <Wheel size={size} pockets={astro.wheel} turn={rotate} />
+          {spinning && round ? (
+            <Image key={`spin-${round}`} source={WHEEL_GIFS[gifIndex]} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="contain" autoplay />
+          ) : (
+            <Image source={WHEEL_STILLS[gifIndex]} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="contain" />
+          )}
         </View>
       </View>
       <Button label={spinning ? "Spinning…" : "Spin"} look="gold" busy={spinning} disabled={!astro.spins} onPress={doSpin} />
       {err ? <P>{err}</P> : null}
+      {tester.data?.tester ? <Button label="Test tools" look="ghost" small onPress={() => router.push("/test-tools")} /> : null}
 
       <Card>
         <Label>What you can win</Label>
@@ -186,6 +197,12 @@ export default function AstroScreen() {
           {astro.history.slice(0, 6).map((h) => (
             <Text key={`${h.at}-${h.label}`} style={{ fontFamily: F.text, color: C.soft, fontSize: 14 }}>{h.label}</Text>
           ))}
+        </Card>
+      ) : null}
+      {!astro.linkedApps?.includes("rivals") ? (
+        <Card>
+          <Label>Astro in KOBA Rivals?</Label>
+          <P muted>Bring it here: in KOBA Rivals open Settings, then KOBA account, then Link, and sign in with this same KOBA account. Your streak, spins and looks move over once and stay in sync after that.</P>
         </Card>
       ) : null}
       <Note>KOBA Astro is on your KOBA account: the same streak, spins and looks on the site and in Rivals.{astro.pass?.active ? " Your Astro pass is on: double check-in points and an extra free spin each week." : " Astro pass looks come with the Astro pass."}</Note>

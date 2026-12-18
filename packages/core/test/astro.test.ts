@@ -132,3 +132,31 @@ describe("Astro pass (boost pack)", () => {
     }
   });
 });
+
+describe("Astro test tools", () => {
+  it("only lets staff and listed testers in", async () => {
+    const { isAstroTester } = await import("../src/astro");
+    const env = { STAFF_USER_IDS: "111", KOBA_TESTERS: "k123, Koba" };
+    expect(isAstroTester({ id: "111" }, env)).toBe(true);
+    expect(isAstroTester({ id: "k123" }, env)).toBe(true);
+    expect(isAstroTester({ id: "999", username: "koba" }, env)).toBe(true);
+    expect(isAstroTester({ id: "999", username: "other" }, env)).toBe(false);
+  });
+
+  it("adds spins, jumps the streak and lets today be claimed again", async () => {
+    const { applyTest } = await import("../src/astro");
+    const a = emptyAstro();
+    applyTest(a, "spins", { amount: 5 }, T0);
+    expect(a.spins).toBe(5);
+    applyTest(a, "streak", { days: 6, tz: "UTC" }, T0);
+    expect(applyCheckIn(a, T0, "UTC").counted).toBe(true);
+    expect(a.streak?.current).toBe(7);
+    applyTest(a, "recheckin", {}, T0);
+    expect(applyCheckIn(a, T0 + 1000, "UTC").counted).toBe(true);
+    applyTest(a, "unlock-looks", {}, T0);
+    expect(a.owned).toHaveLength(LOOKS.length);
+    applyTest(a, "reset-rewards", {}, T0);
+    expect(a.points).toBe(0);
+    expect(a.streak).not.toBeNull();
+  });
+});
