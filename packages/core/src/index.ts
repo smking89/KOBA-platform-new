@@ -95,5 +95,6 @@ export * from "./automations";
 export * from "./accounts";
 export * from "./astro";
 export * from "./astro-pass";
+export * from "./astro-shop";
 export * from "./server-controls";
 export * from "./ingame-moderation";

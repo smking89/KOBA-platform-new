@@ -19,6 +19,7 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
 const MENU: MenuLink[] = [
   { href: "/", label: "KOBA home", icon: "home" },
   { href: "/me", label: "My dashboard", icon: "users" },
+  { href: "/shop", label: "Cosmetics shop", icon: "style" },
   { href: "/dashboard", label: "Server dashboard", icon: "servers" },
   { href: "/wiki", label: "Wiki", icon: "book" },
 ];

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { astroPassSubscriptionEvent, deliverOrder, markAstroPassCheckout, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, markVipPaid, verifyStripeSignature } from "@kobabot/core";
+import { astroPassSubscriptionEvent, deliverOrder, markAstroPassCheckout, markAstroPurchasePaid, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, markVipPaid, verifyStripeSignature } from "@kobabot/core";
 
-/** Stripe webhook: a paid checkout starts delivery, credits a KOBA coin pack, pays for a VIP role, or turns on the Astro pass. Signature checked against the raw body. */
+/** Stripe webhook: a paid checkout starts delivery, credits a KOBA coin pack, pays for a VIP role, turns on the Astro pass, or gives looks bought in the KOBA cosmetics shop. Signature checked against the raw body. */
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   if (!verifyStripeSignature(raw, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET ?? "")) {
@@ -18,6 +18,9 @@ export async function POST(req: NextRequest) {
     if (s.mode === "subscription" && s.metadata?.astroPassAccountId) {
       // The Astro pass: on once Stripe has the subscription (read back from Stripe, never trusted from the event).
       if (s.payment_status === "paid" || s.payment_status === "no_payment_required") await markAstroPassCheckout({ sessionId: s.id, subscriptionId: s.subscription ?? null, accountId: s.metadata.astroPassAccountId });
+    } else if (s.payment_status === "paid" && s.metadata?.astroPurchaseId) {
+      // A KOBA cosmetics shop order: the looks go onto the central KOBA account once, whatever Stripe retries.
+      await markAstroPurchasePaid({ purchaseId: s.metadata.astroPurchaseId, sessionId: s.id, paymentIntent: s.payment_intent ?? null, amountTotal: s.amount_total });
     } else if (s.payment_status === "paid" && s.metadata?.coinPurchaseId) {
       // A KOBA coin pack: credited once, whatever Stripe retries.
       await markCoinPurchasePaid({ purchaseId: s.metadata.coinPurchaseId, sessionId: s.id, paymentIntent: s.payment_intent ?? null, amountTotal: s.amount_total });

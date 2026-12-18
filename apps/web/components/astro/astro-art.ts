@@ -23,7 +23,7 @@ export type Layer = { shapes: Shape[]; motion?: Motion; dur?: number; delay?: nu
 
 const C = 60;
 const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
-const pt = (r: number, deg: number, cx = C, cy = C): [number, number] => [cx + r * Math.cos(rad(deg)), cy + r * Math.sin(rad(deg))];
+const pt = (r: number, deg: number, cx = C, cy = C): [number, number] => [Math.round((cx + r * Math.cos(rad(deg))) * 100) / 100, Math.round((cy + r * Math.sin(rad(deg))) * 100) / 100];
 const f = (n: number) => Math.round(n * 10) / 10;
 const P = (...pts: [number, number][]) => `M${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(" L")} Z`;
 
@@ -287,11 +287,12 @@ export function particles(fx: string): Particle[] {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const between = ([a, b]: [number, number]) => a + (b - a) * rnd();
+  const r2 = (n: number) => Math.round(n * 100) / 100;
   const out: Particle[] = [];
   for (const s of specs) {
     for (let i = 0; i < s.count; i++) {
       const dur = between(s.dur);
-      out.push({ x: rnd() * 100, y: rnd() * 100, size: between(s.size), dur, delay: -rnd() * dur, color: s.colors[i % s.colors.length]!, sway: (rnd() - 0.5) * 30, spin: (rnd() - 0.5) * 720, shape: s.shape, move: s.move });
+      out.push({ x: r2(rnd() * 100), y: r2(rnd() * 100), size: r2(between(s.size)), dur: r2(dur), delay: r2(-rnd() * dur), color: s.colors[i % s.colors.length]!, sway: r2((rnd() - 0.5) * 30), spin: r2((rnd() - 0.5) * 720), shape: s.shape, move: s.move });
     }
   }
   return out;

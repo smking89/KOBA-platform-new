@@ -3172,6 +3172,25 @@ model AstroPass {
   updatedAt            DateTime  @updatedAt
 }
 
+/// A KOBA cosmetics shop order (astro-shop.ts): looks bought with real money through Stripe, kept for good.
+model AstroPurchase {
+  id                String    @id @default(cuid())
+  accountId         String
+  /// A bundle ("set:forge") or one look ("look:name-rainbow").
+  itemId            String
+  lookIds           String[]
+  amountCents       Int
+  currency          String    @default("usd")
+  /// pending (checkout started), paid
+  status            String    @default("pending")
+  checkoutSessionId String?   @unique
+  paymentIntent     String?
+  createdAt         DateTime  @default(now())
+  paidAt            DateTime?
+
+  @@index([accountId, status])
+}
+
 /// Server controls: rates, time, world switches, per-item modifiers and item bans KOBA sets over the console.
 model ServerControls {
   id                String    @id @default(cuid())

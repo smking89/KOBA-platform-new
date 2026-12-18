@@ -233,6 +233,25 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
         `koba-astro-pass-${input.attempt}`,
       ),
 
+    /** A KOBA cosmetics shop order (a bundle or one look): a one-off payment to KOBA's own account. */
+    astroShopCheckout: (input: { purchaseId: string; accountId: string; name: string; description: string; amountCents: number; currency: string; email?: string | null; successUrl: string; cancelUrl: string }) =>
+      call<{ id: string; url: string }>(
+        "POST",
+        "/v1/checkout/sessions",
+        {
+          mode: "payment",
+          client_reference_id: input.accountId,
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+          ...(input.email ? { customer_email: input.email } : {}),
+          metadata: { astroPurchaseId: input.purchaseId },
+          line_items: [{ quantity: 1, price_data: { currency: input.currency, unit_amount: input.amountCents, product_data: { name: input.name, description: input.description } } }],
+          payment_intent_data: { metadata: { astroPurchaseId: input.purchaseId } },
+        },
+        false,
+        `koba-astro-shop-${input.purchaseId}`,
+      ),
+
     /** A subscription as Stripe has it now (status, paid-up time). */
     subscription: (id: string) => call<StripeSubscription>("GET", `/v1/subscriptions/${encodeURIComponent(id)}`),
 
