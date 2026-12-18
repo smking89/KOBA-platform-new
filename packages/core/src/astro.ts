@@ -248,9 +248,18 @@ export type AstroState = {
   passUntil: number | null;
   /** The week (Monday's date, UTC) the pass's weekly free spin was last given. */
   passWeek: string | null;
+  /** Creator cosmetics bought in the KOBA shop (ids of CreatorCosmetic rows), kept for good. */
+  creator: string[];
+  /** The creator cosmetic worn as the avatar decoration or card background (instead of a KOBA look of that kind). */
+  creatorWorn: Partial<Record<CreatorKind, string>>;
 };
+/** Kinds of creator cosmetics: a picture over the avatar, or a picture behind the card. */
+export type CreatorKind = "decoration" | "background";
+export const CREATOR_KINDS: CreatorKind[] = ["decoration", "background"];
+/** Where the apps load a creator cosmetic's picture from (public, only while it's live). */
+export const creatorImageUrl = (id: string, env: Record<string, string | undefined> = process.env) => `${(env.WEB_URL || "https://beta.koba.games").replace(/\/+$/, "")}/api/cosmetics/${encodeURIComponent(id)}/image`;
 
-export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null, merged: [], passUntil: null, passWeek: null });
+export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null, merged: [], passUntil: null, passWeek: null, creator: [], creatorWorn: {} });
 
 /** true while the Astro pass is paid up. */
 export const passActive = (a: Pick<AstroState, "passUntil">, now: number) => (a.passUntil ?? 0) > now;
@@ -270,6 +279,7 @@ export function cleanAstro(raw: Partial<AstroState>): AstroState {
   // Pass looks stay equipped when the pass runs out (they just stop showing), so they come back when it's renewed.
   for (const [kind, id] of Object.entries(raw.equipped ?? {})) if (id && (owned.includes(id) || LOOK_BY_ID.get(id)?.pass) && LOOK_BY_ID.get(id)?.kind === kind) equipped[kind as LookKind] = id;
   const points = int(raw.points);
+  const creator = Array.isArray(raw.creator) ? [...new Set(raw.creator.filter((id): id is string => typeof id === "string" && id.length <= 64))].slice(0, 500) : [];
   return {
     points,
     lifetime: Math.max(points, int(raw.lifetime)),
@@ -284,6 +294,8 @@ export function cleanAstro(raw: Partial<AstroState>): AstroState {
     merged: Array.isArray(raw.merged) ? raw.merged.filter((x) => typeof x === "string").slice(0, 10) : [],
     passUntil: raw.passUntil ? Number(raw.passUntil) || null : null,
     passWeek: typeof raw.passWeek === "string" ? raw.passWeek.slice(0, 10) : null,
+    creator,
+    creatorWorn: Object.fromEntries(CREATOR_KINDS.map((k) => [k, raw.creatorWorn?.[k]]).filter(([, id]) => typeof id === "string" && creator.includes(id))),
   };
 }
 
@@ -431,6 +443,18 @@ export function applyEquip(a: AstroState, kind: unknown, id: unknown, now = Date
     if (!passActive(a, now)) throw new UserError("look", "This look comes with the Astro pass.");
   } else if (!a.owned.includes(look.id)) throw new UserError("look", look.streak ? `Reach a ${look.streak}-day check-in streak to unlock this look.` : look.jackpot ? "Land the 250-point jackpot on the wheel to unlock this look." : "Win this look on the wheel first.");
   a.equipped[k] = look.id;
+  if (k === "decoration" || k === "background") delete a.creatorWorn?.[k];
+}
+
+/** Wears a creator cosmetic you bought (or takes it off with id null). It replaces the KOBA look of the same kind. */
+export function applyEquipCreator(a: AstroState, kind: unknown, id: unknown) {
+  const k = String(kind) as CreatorKind;
+  if (!CREATOR_KINDS.includes(k)) throw new UserError("kind", "Pick a look.");
+  if (id === null || id === "" || id === undefined) return void delete a.creatorWorn[k];
+  const cid = String(id);
+  if (!a.creator.includes(cid)) throw new UserError("look", "Buy this look in the KOBA shop first.");
+  a.creatorWorn[k] = cid;
+  delete a.equipped[k];
 }
 
 export function applyBoost(a: AstroState, now: number) {
@@ -440,7 +464,7 @@ export function applyBoost(a: AstroState, now: number) {
 }
 
 /** The looks a player has on, as colours, for their card (anyone can see these). `astro` = the Astro pass badge. */
-export function cardLook(a: Pick<AstroState, "equipped" | "owned"> & Partial<Pick<AstroState, "passUntil">>, now = Date.now()) {
+export function cardLook(a: Pick<AstroState, "equipped" | "owned"> & Partial<Pick<AstroState, "passUntil" | "creatorWorn">>, now = Date.now()) {
   const pass = passActive({ passUntil: a.passUntil ?? null }, now);
   const worn = (kind: LookKind) => {
     const look = LOOK_BY_ID.get(a.equipped[kind] ?? "");
@@ -463,9 +487,12 @@ export function cardLook(a: Pick<AstroState, "equipped" | "owned"> & Partial<Pic
     decoration: pick("decoration"),
     effect: pick("effect"),
     ...(Object.keys(fx).length ? { fx } : {}),
+    // Creator cosmetics: pictures (animated WebP) drawn over the avatar or behind the card.
+    ...(a.creatorWorn?.decoration ? { decorationImage: creatorImageUrl(a.creatorWorn.decoration) } : {}),
+    ...(a.creatorWorn?.background ? { backgroundImage: creatorImageUrl(a.creatorWorn.background) } : {}),
     ...(pass ? { astro: true as const } : {}),
   };
-  return look.frame || look.name || look.ring || look.background || look.decoration || look.effect || pass ? look : null;
+  return look.frame || look.name || look.ring || look.background || look.decoration || look.effect || look.decorationImage || look.backgroundImage || pass ? look : null;
 }
 
 /** What the apps show. */
@@ -488,6 +515,8 @@ export function astroView(a: AstroState, now: number, tz?: unknown) {
     streak: streakView(a.streak, now, tz, a.shields),
     looks: ALL_LOOKS,
     sets: LOOK_SETS,
+    /** Creator cosmetics bought in the KOBA shop, and the ones worn. */
+    creator: { owned: a.creator, worn: a.creatorWorn },
     pass: { active: pass, until: pass ? a.passUntil : null, weeklySpinClaimed: pass && a.passWeek === passWeekOf(now) },
     wheel: WHEEL.map((p) => ({ label: p.label, chance: p.weight, icon: p.icon })),
   };
@@ -545,7 +574,7 @@ export function applyTest(a: AstroState, tool: string, body: Record<string, unkn
     case "shields": { const k = amount(body.amount, 3, 100); a.shields += k; return { note: `Added ${k} streak shields.` }; }
     case "unlock-looks": a.owned = LOOKS.map((l) => l.id); return { note: "Every card look unlocked." };
     case "reset-rewards": {
-      const keep = { streak: a.streak, merged: a.merged };
+      const keep = { streak: a.streak, merged: a.merged, creator: a.creator, creatorWorn: a.creatorWorn };
       Object.assign(a, emptyAstro(), keep);
       return { note: "Rewards reset to nothing." };
     }

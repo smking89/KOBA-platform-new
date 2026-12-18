@@ -6,7 +6,7 @@ import { LookSwatch, type CardLook, type Look, type LookKind, type LookSet } fro
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { PrizeIcon, StreakFlame, type PrizeIconName } from "@/components/astro/icons";
 import { Wheel, landingTurn } from "@/components/astro/Wheel";
-import { type AstroResult, type AstroView, boostAction, checkInAction, equipAction, spinAction } from "./actions";
+import { type AstroResult, type AstroView, boostAction, checkInAction, equipAction, equipCreatorAction, spinAction } from "./actions";
 
 const SPIN_MS = 4200;
 const KINDS: { kind: LookKind; label: string }[] = [
@@ -24,7 +24,7 @@ const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
 
 type Won = NonNullable<Extract<AstroResult, { ok: true }>["spin"]>["won"];
 
-export function AstroBoard({ initial, name, avatar }: { initial: AstroView; name: string; avatar: string | null }) {
+export function AstroBoard({ initial, name, avatar, creatorLooks = [] }: { initial: AstroView; name: string; avatar: string | null; creatorLooks?: { id: string; kind: string; name: string }[] }) {
   const [astro, setAstro] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -194,6 +194,32 @@ export function AstroBoard({ initial, name, avatar }: { initial: AstroView; name
         };
         return (
           <>
+            {creatorLooks.length ? (
+              <section className="card space-y-3">
+                <h2 className="stat-label">Creator looks</h2>
+                <div className="flex flex-wrap gap-3">
+                  {creatorLooks.map((c) => {
+                    const on = (astro.creator?.worn as Record<string, string | undefined> | undefined)?.[c.kind] === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        disabled={busy !== null}
+                        onClick={() => run(`ec-${c.id}`, () => equipCreatorAction(c.kind, on ? null : c.id, tz()))}
+                        aria-pressed={on}
+                        aria-label={`${on ? "Take off" : "Wear"} ${c.name}`}
+                        className="flex w-[78px] flex-col items-center gap-1 text-center"
+                      >
+                        <span className={`grid size-[64px] place-items-center overflow-hidden rounded-[18px] border-2 bg-[#0b1638] ${on ? "border-white" : "border-transparent"}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={`/api/cosmetics/${c.id}/image`} alt="" className={c.kind === "decoration" ? "size-[56px] object-contain" : "size-full object-cover"} />
+                        </span>
+                        <span className={`text-[11.5px] leading-tight ${on ? "font-display font-bold text-white" : "text-muted"}`}>{c.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
             {sets.length ? (
               <section className="card space-y-4">
                 <div>

@@ -16,6 +16,7 @@
 import { ALL_LOOKS, LOOKS, LOOK_SETS, type Look, type LookSet, changeAstro, getAstro } from "./astro";
 import { prisma } from "./db";
 import { UserError } from "./errors";
+import { giveCreatorCosmetic, payOutCreatorSale } from "./creator-cosmetics";
 import { createStripe, stripeConfigured } from "./stripe";
 
 const cents = (v: string | undefined, fallback: number) => {
@@ -105,6 +106,12 @@ export async function markAstroPurchasePaid(input: { purchaseId: string; session
   if (input.amountTotal != null && input.amountTotal < row.amountCents) return null;
   const won = await prisma.astroPurchase.updateMany({ where: { id: row.id, status: "pending" }, data: { status: "paid", paidAt: new Date(now), paymentIntent: input.paymentIntent } });
   if (won.count !== 1) return row; // already given
+  if (row.itemId.startsWith("creator:")) {
+    // A creator cosmetic: the buyer gets it now, the creator is paid by a transfer (retried by the bot if it fails).
+    await giveCreatorCosmetic(row.accountId, row.itemId.slice("creator:".length), now);
+    await payOutCreatorSale(row.id).catch((e) => console.warn(`creator payout ${row.id}:`, e?.message ?? e));
+    return { ...row, status: "paid" };
+  }
   const known = new Set(ALL_LOOKS.map((l) => l.id));
   const looks = row.lookIds.filter((id) => known.has(id));
   await changeAstro(row.accountId, (a) => {

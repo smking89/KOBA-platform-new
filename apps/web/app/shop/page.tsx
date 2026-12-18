@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { type AstroShopItem, astroShopSalesReady, getAstro, astroShopCatalogue, astroShopPrices } from "@kobabot/core";
+import { type AstroShopItem, CREATOR_SPECS, astroShopCatalogue, astroShopPrices, astroShopSalesReady, getAstro, liveCosmetics, prisma } from "@kobabot/core";
 import { PendingButton } from "@/components/PendingButton";
 import { PublicShell } from "@/components/PublicShell";
 import type { Look } from "@/components/astro/Looks";
 import { getSession } from "@/lib/session";
-import { buyAction } from "./actions";
-import { ShopPreview, ShopSwatch } from "./ShopCard";
+import { buyAction, buyCreatorAction } from "./actions";
+import { CreatorPreview, ShopPreview, ShopSwatch } from "./ShopCard";
 
 export const metadata = { title: "Cosmetics shop", description: "Animated KOBA Astro looks for your player card: avatar decorations, card effects and themed bundles." };
 
@@ -16,7 +16,11 @@ const KIND: Record<string, string> = { decoration: "Avatar decoration", effect: 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<{ bought?: string; cancelled?: string; error?: string }> }) {
   const q = await searchParams;
   const s = await getSession();
-  const owned = s ? ((await getAstro(s.userId).catch(() => null))?.owned ?? []) : [];
+  const astro = s ? await getAstro(s.userId).catch(() => null) : null;
+  const owned = astro?.owned ?? [];
+  const creatorOwned = new Set(astro?.creator ?? []);
+  const creations = await liveCosmetics(60).catch(() => []);
+  const makers = new Map((await prisma.marketSeller.findMany({ where: { id: { in: [...new Set(creations.map((c) => c.creatorId))] } }, select: { id: true, name: true, handle: true } }).catch(() => [])).map((m) => [m.id, m]));
   const shop = astroShopCatalogue(owned);
   const sales = astroShopSalesReady();
   const price = astroShopPrices();
@@ -120,13 +124,56 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         ))}
       </div>
 
-      <section className="card space-y-2">
-        <h2 className="font-display text-lg font-bold uppercase">Creator cosmetics</h2>
-        <p className="text-sm text-soft">Looks made by KOBA creators are coming to this shop. Creators sell under the KOBA creator rules and get paid through Stripe.</p>
+      <section id="creators" className="scroll-mt-20">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold uppercase">Creator cosmetics</h2>
+            <p className="text-sm text-muted">Made by KOBA creators and checked by KOBA staff. Every sale pays the creator.</p>
+          </div>
+          <Link href="/shop/create" className="btn-ghost min-h-11 px-4">
+            Sell your own
+          </Link>
+        </div>
+        {creations.length ? (
+          <div className="mb-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {creations.map((c) => {
+              const mine = c.creatorId === s?.userId;
+              const have = mine || creatorOwned.has(c.id);
+              const maker = makers.get(c.creatorId);
+              return (
+                <article key={c.id} className="flex flex-col gap-3 rounded-[22px] border border-white/10 bg-[#0b1638]/70 p-3">
+                  <CreatorPreview kind={c.kind} image={`/api/cosmetics/${c.id}/image`} name={name} avatar={avatar} />
+                  <div className="px-1">
+                    <h3 className="font-display text-lg font-bold text-white">{c.name}</h3>
+                    <p className="text-xs text-muted">
+                      {CREATOR_SPECS[c.kind as keyof typeof CREATOR_SPECS]?.label ?? "Look"} by {maker ? `@${maker.handle}` : "a KOBA creator"}
+                      {c.description ? ` · ${c.description}` : ""}
+                    </p>
+                  </div>
+                  <div className="mt-auto px-1 pb-1">
+                    {have ? (
+                      <span className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4 font-display font-bold text-soft">{mine ? "Yours" : "Owned"}</span>
+                    ) : !sales.ok ? (
+                      <span className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-4 font-display font-bold text-soft">{usd(c.priceCents)}</span>
+                    ) : (
+                      <form action={buyCreatorAction.bind(null, c.id)}>
+                        <PendingButton pending="Opening checkout…" className="btn-go min-h-11 px-4">
+                          {s ? `Buy for ${usd(c.priceCents)}` : `Sign in to buy · ${usd(c.priceCents)}`}
+                        </PendingButton>
+                      </form>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="card mb-10 text-sm text-soft">No creator looks yet. Be the first: upload an avatar decoration or a card background, and it goes on sale once staff approve it.</p>
+        )}
       </section>
 
       <p className="mt-6 text-xs text-muted">
-        Paid in real money through Stripe. KOBA coins can&apos;t be used for cosmetics. Looks you buy are yours for good. Astro pass looks, streak rewards and the jackpot confetti aren&apos;t sold: they&apos;re earned.
+        Paid in real money through Stripe. KOBA coins can&apos;t be used for cosmetics. Creators get their share by Stripe transfer (KOBA keeps 2.5% from verified creators, 3.5% from others). Looks you buy are yours for good. Astro pass looks, streak rewards and the jackpot confetti aren&apos;t sold: they&apos;re earned.
       </p>
     </PublicShell>
   );

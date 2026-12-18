@@ -23,3 +23,9 @@ export function ShopPreview({ looks, name, avatar }: { looks: Look[]; name: stri
 export function ShopSwatch({ look }: { look: Look }) {
   return <LookSwatch look={look} size={76} />;
 }
+
+/** A creator cosmetic on a card: a decoration over the avatar or a background behind the card. */
+export function CreatorPreview({ kind, image, name, avatar }: { kind: string; image: string; name: string; avatar: string | null }) {
+  const look: CardLook = kind === "decoration" ? { decorationImage: image } : { backgroundImage: image };
+  return <PlayerCard name={name} avatar={avatar} look={look} />;
+}

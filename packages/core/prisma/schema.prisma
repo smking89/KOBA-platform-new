@@ -3185,10 +3185,42 @@ model AstroPurchase {
   status            String    @default("pending")
   checkoutSessionId String?   @unique
   paymentIntent     String?
+  /// Creator cosmetics: KOBA's fee, who made it, and the Stripe transfer that paid them.
+  feeCents          Int       @default(0)
+  creatorId         String?
+  transferId        String?
   createdAt         DateTime  @default(now())
   paidAt            DateTime?
 
   @@index([accountId, status])
+  @@index([creatorId, status])
+}
+
+/// A cosmetic made by a KOBA creator (creator-cosmetics.ts): a picture, staff-reviewed before it's sold.
+model CreatorCosmetic {
+  id          String    @id @default(cuid())
+  /// The creator's KOBA account (their MarketSeller row holds the Stripe account that gets paid).
+  creatorId   String
+  /// decoration (square, over the avatar) | background (3:1, behind the card)
+  kind        String
+  name        String
+  description String    @default("")
+  /// Redrawn by uploads.ts as WebP (animated pictures stay animated), metadata stripped.
+  image       Bytes
+  imageSha    String
+  animated    Boolean   @default(false)
+  priceCents  Int
+  /// review | live | rejected | removed
+  status      String    @default("review")
+  reviewNote  String    @default("")
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  sales       Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([creatorId])
 }
 
 /// Server controls: rates, time, world switches, per-item modifiers and item bans KOBA sets over the console.
