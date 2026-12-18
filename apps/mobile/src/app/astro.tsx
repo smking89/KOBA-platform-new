@@ -1,20 +1,21 @@
 // KOBA Astro: check in every day, spin the free wheel, and wear the card looks you win.
 // Everything lives on the central KOBA account, so it matches the site and the Rivals app.
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { LookSwatch } from "@/components/astro/Looks";
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { PrizeIcon, StreakFlame } from "@/components/astro/icons";
-import { Wheel, landingTurn } from "@/components/astro/Wheel";
+import { Image } from "expo-image";
+import { router, useFocusEffect } from "expo-router";
+import { WHEEL_STILLS } from "@/lib/wheel-gifs";
 import { SignInCard } from "@/components/SignIn";
 import { Big, Button, Card, Label, Loading, Note, P, Screen } from "@/components/ui";
 import { ApiFail, useApi } from "@/lib/api";
-import { ASTRO_PATH, KIND_LABEL, checkIn, equipLook, n, spinWheel, startBoost, type Astro, type LookKind, type PrizeIcon as PrizeIconName, type Won } from "@/lib/astro";
+import { ASTRO_PATH, KIND_LABEL, checkIn, equipLook, n, startBoost, type Astro, type LookKind, type PrizeIcon as PrizeIconName } from "@/lib/astro";
 import { useAuth } from "@/lib/auth";
 import { C, F } from "@/lib/theme";
 import type { Me } from "@/lib/types";
 
-const SPIN_MS = 4200;
 const KINDS: LookKind[] = ["frame", "ring", "name", "background"];
 
 export default function AstroScreen() {
@@ -24,18 +25,19 @@ export default function AstroScreen() {
   const [astro, setAstro] = useState<Astro | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [spinning, setSpinning] = useState(false);
-  const [won, setWon] = useState<Won | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const size = Math.min(width - 70, 340);
-  const turn = useRef(new Animated.Value(0)).current;
-  const at = useRef(0);
+  const tester = useApi<{ tester: boolean }>(session ? "/v1/me/astro/test" : null);
+
+  // Back from Test tools (or another screen): read the account again.
+  const reloadAstro = loaded.reload;
+  useFocusEffect(useCallback(() => void reloadAstro(), [reloadAstro]));
 
   // The newest copy wins: polled state (changes made in Rivals or on the site) unless we are mid-spin.
   useEffect(() => {
-    if (loaded.data && !spinning) setAstro(loaded.data);
-  }, [loaded.data, spinning]);
+    if (loaded.data) setAstro(loaded.data);
+  }, [loaded.data]);
 
   async function run<T extends { astro: Astro }>(key: string, go: () => Promise<T>, after?: (r: T) => void) {
     if (!session) return;
@@ -61,33 +63,11 @@ export default function AstroScreen() {
       setToast(`Day ${r.astro.streak.current}: +${pts} points${r.reward.doubled ? " (Astro pass x2)" : ""}${spins ? ` and ${spins === 1 ? "a free spin" : `${spins} free spins`}!` : ""}`);
     });
 
-  const doSpin = () => {
-    if (spinning || !session) return;
-    setSpinning(true);
-    setErr(null);
-    spinWheel(session.token)
-      .then((r) => {
-        const to = landingTurn(at.current, r.index, r.astro.wheel.length);
-        Animated.timing(turn, { toValue: to, duration: SPIN_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-          at.current = to;
-          setAstro(r.astro);
-          setSpinning(false);
-          setWon(r.won);
-        });
-      })
-      .catch((e) => {
-        setSpinning(false);
-        if (e instanceof ApiFail && e.status === 401) return void signOut();
-        setErr(e instanceof Error ? e.message : "Something went wrong.");
-      });
-  };
 
   if (!session) return <Screen title="Astro" back><SignInCard why="Sign in to check in, spin the wheel and wear card looks." /></Screen>;
   if (!astro) return <Screen title="Astro" back>{loaded.error ? <P>{loaded.error}</P> : <Loading />}</Screen>;
 
   const streak = astro.streak;
-  const rotate = turn.interpolate({ inputRange: [0, 360], outputRange: ["0deg", "360deg"] });
-  const prizeArt: PrizeIconName = !won || won.type === "points" ? ((won?.amount ?? 0) >= 250 ? "gem" : (won?.amount ?? 0) >= 100 ? "star" : "coin") : (won.type as PrizeIconName);
   const boostLeft = astro.boostUntil ? Math.max(0, Math.ceil((astro.boostUntil - Date.now()) / 60_000)) : 0;
 
   return (
@@ -113,11 +93,14 @@ export default function AstroScreen() {
       <View style={{ alignItems: "center", gap: 14, paddingVertical: 10 }}>
         <Big size={26}>{astro.spins ? `${astro.spins} free spin${astro.spins === 1 ? "" : "s"}` : "No spins right now"}</Big>
         <View style={{ marginTop: 10 }}>
-          <Wheel size={size} pockets={astro.wheel} turn={rotate} />
+          <Pressable onPress={() => router.push("/spin")} accessibilityRole="button" accessibilityLabel="Open the free-spin wheel">
+            <Image source={WHEEL_STILLS[0]} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="contain" />
+          </Pressable>
         </View>
       </View>
-      <Button label={spinning ? "Spinning…" : "Spin"} look="gold" busy={spinning} disabled={!astro.spins} onPress={doSpin} />
+      <Button label={astro.spins ? "Spin the wheel" : "Open the wheel"} look="gold" onPress={() => router.push("/spin")} />
       {err ? <P>{err}</P> : null}
+      {tester.data?.tester ? <Button label="Test tools" look="ghost" small onPress={() => router.push("/test-tools")} /> : null}
 
       <Card>
         <Label>What you can win</Label>
@@ -188,6 +171,12 @@ export default function AstroScreen() {
           ))}
         </Card>
       ) : null}
+      {!astro.linkedApps?.includes("rivals") ? (
+        <Card>
+          <Label>Astro in KOBA Rivals?</Label>
+          <P muted>Bring it here: in KOBA Rivals open Settings, then KOBA account, then Link, and sign in with this same KOBA account. Your streak, spins and looks move over once and stay in sync after that.</P>
+        </Card>
+      ) : null}
       <Note>KOBA Astro is on your KOBA account: the same streak, spins and looks on the site and in Rivals.{astro.pass?.active ? " Your Astro pass is on: double check-in points and an extra free spin each week." : " Astro pass looks come with the Astro pass."}</Note>
 
       <Modal visible={!!toast} transparent animationType="fade" onRequestClose={() => setToast(null)}>
@@ -200,29 +189,6 @@ export default function AstroScreen() {
         </Pressable>
       </Modal>
 
-      <Modal visible={!!won} transparent animationType="fade" onRequestClose={() => setWon(null)}>
-        <View style={{ flex: 1, backgroundColor: "rgba(5,13,34,0.92)", alignItems: "center", justifyContent: "center", padding: 24, gap: 10 }}>
-          {won?.look ? <LookSwatch look={won.look} size={140} /> : <PrizeIcon name={prizeArt} size={150} />}
-          <Big size={46} color={C.gold}>You won!</Big>
-          <Text style={{ fontFamily: F.display, fontSize: 24, color: C.white, textAlign: "center" }}>{won?.label}</Text>
-          <Text style={{ fontFamily: F.text, fontSize: 15, color: C.soft, textAlign: "center", maxWidth: 320 }}>
-            {won?.type === "boost" ? "Use it here: your card shows first to other players for an hour."
-              : won?.type === "shield" ? "It saves your streak if you miss a day (after your grace day)."
-              : won?.type === "look" ? "Wear it now. Everyone sees it on your card, in every KOBA app."
-              : "Points add up as you check in."}
-          </Text>
-          <View style={{ alignSelf: "stretch", gap: 10, marginTop: 14 }}>
-            {won?.look ? (
-              <Button label="Wear it" look="gold" onPress={() => {
-                const l = won.look!;
-                setWon(null);
-                void run(`eq-${l.id}`, () => equipLook(session.token, l.kind, l.id));
-              }} />
-            ) : null}
-            <Button label={won?.look ? "Later" : "Nice"} look={won?.look ? "ghost" : "gold"} onPress={() => setWon(null)} />
-          </View>
-        </View>
-      </Modal>
     </Screen>
   );
 }

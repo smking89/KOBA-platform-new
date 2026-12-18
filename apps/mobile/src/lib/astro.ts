@@ -28,6 +28,8 @@ export type Astro = {
   equipped: Partial<Record<LookKind, string>>;
   card: CardLook | null;
   history: { at: number; label: string }[];
+  /** Apps whose progress moved into this account, e.g. "rivals". */
+  linkedApps?: string[];
   streak: StreakView;
   looks: Look[];
   wheel: Pocket[];

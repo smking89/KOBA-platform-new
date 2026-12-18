@@ -365,6 +365,8 @@ export function astroView(a: AstroState, now: number, tz?: unknown) {
     equipped: Object.fromEntries(Object.entries(a.equipped).filter(([, id]) => pass || !LOOK_BY_ID.get(id ?? "")?.pass)),
     card: cardLook(a, now),
     history: a.history,
+    /** Apps whose own progress already moved in here (for example "rivals"). */
+    linkedApps: a.merged,
     streak: streakView(a.streak, now, tz, a.shields),
     looks: ALL_LOOKS,
     pass: { active: pass, until: pass ? a.passUntil : null, weeklySpinClaimed: pass && a.passWeek === passWeekOf(now) },
@@ -402,4 +404,52 @@ export async function changeAstro<T>(accountId: string, change: (a: AstroState) 
     if (saved.count === 1) return { state, result };
   }
   throw new UserError("busy", "Your Astro was busy updating. Try again.");
+}
+
+// ── Test tools (the same as KOBA Rivals' testing.ts), only for testers: KOBA staff and KOBA_TESTERS ──
+
+/** Testers: KOBA staff (STAFF_USER_IDS) and the KOBA account ids or names in KOBA_TESTERS (comma-separated). */
+export function isAstroTester(user: { id: string; username?: string | null }, env: Record<string, string | undefined> = process.env) {
+  const list = (s?: string) => (s ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const ids = [...list(env.STAFF_USER_IDS), ...list(env.KOBA_TESTERS)];
+  return ids.includes(user.id.toLowerCase()) || (!!user.username && list(env.KOBA_TESTERS).includes(user.username.toLowerCase()));
+}
+
+const amount = (v: unknown, fallback: number, max: number) => Math.max(1, Math.min(max, Math.round(Number(v) || fallback)));
+
+/** One test tool. Callers check isAstroTester first. Returns a note for the app. */
+export function applyTest(a: AstroState, tool: string, body: Record<string, unknown>, now: number): { note: string } {
+  switch (tool) {
+    case "points": { const k = amount(body.amount, 1000, 100_000); addPoints(a, k); return { note: `Added ${k} KOBA Points.` }; }
+    case "spins": { const k = amount(body.amount, 5, 100); a.spins += k; return { note: `Added ${k} spins.` }; }
+    case "boosts": { const k = amount(body.amount, 3, 100); a.boosts += k; return { note: `Added ${k} boosts.` }; }
+    case "shields": { const k = amount(body.amount, 3, 100); a.shields += k; return { note: `Added ${k} streak shields.` }; }
+    case "unlock-looks": a.owned = LOOKS.map((l) => l.id); return { note: "Every card look unlocked." };
+    case "reset-rewards": {
+      const keep = { streak: a.streak, merged: a.merged };
+      Object.assign(a, emptyAstro(), keep);
+      return { note: "Rewards reset to nothing." };
+    }
+    case "streak": {
+      // Pretend the last check-in was yesterday on day `days`: the next check-in counts as day days + 1.
+      const days = Math.max(0, Math.min(365, Math.round(Number(body.days) || 0)));
+      if (!days) { a.streak = null; return { note: "Streak cleared. Your next check-in is day 1." }; }
+      const tz = a.streak?.tz ?? cleanTz(body.tz) ?? "UTC";
+      const milestones: Streak["milestones"] = {};
+      for (const m of MILESTONES) if (days >= m) milestones[m] = now;
+      a.streak = { current: days, longest: Math.max(days, a.streak?.longest ?? 0), lastDay: localDay(now - 86_400_000, tz), tz, lastAt: now - 86_400_000, milestones };
+      return { note: `Streak set to ${days}. Check in now for day ${days + 1}.` };
+    }
+    case "recheckin": {
+      const st = a.streak;
+      if (!st) return { note: "No streak yet: just check in." };
+      const tz = st.tz ?? "UTC";
+      st.current = Math.max(0, st.current - (st.lastDay === localDay(now, tz) ? 1 : 0));
+      st.lastDay = localDay(now - 86_400_000, tz);
+      st.lastAt = now - 86_400_000;
+      return { note: "Today's check-in can be claimed again." };
+    }
+    default:
+      throw new UserError("tool", "Unknown test tool.");
+  }
 }
