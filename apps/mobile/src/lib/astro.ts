@@ -3,9 +3,9 @@
 import { call } from "./api";
 
 export type LookKind = "frame" | "name" | "ring" | "background";
-export type Look = { id: string; kind: LookKind; name: string; colors: string[] };
+export type Look = { id: string; kind: LookKind; name: string; colors: string[]; /** Comes with the Astro pass. */ pass?: boolean };
 /** What a player has on, as colours. */
-export type CardLook = { frame?: string[]; name?: string; ring?: string[]; background?: string[] };
+export type CardLook = { frame?: string[]; name?: string; ring?: string[]; background?: string[]; /** The Astro pass badge. */ astro?: true };
 export type PrizeIcon = "coin" | "boost" | "look" | "star" | "shield" | "gem";
 export type Pocket = { label: string; chance: number; icon: PrizeIcon };
 export type StreakView = {
@@ -31,9 +31,11 @@ export type Astro = {
   streak: StreakView;
   looks: Look[];
   wheel: Pocket[];
+  /** The Astro pass (bought on the KOBA site). Missing on older servers. */
+  pass?: { active: boolean; until: number | null; weeklySpinClaimed: boolean };
 };
 export type Won = { type: "points" | "boost" | "shield" | "look"; amount?: number; look?: Look; label: string };
-export type CheckIn = { counted: boolean; reached: number | null; reward: { points: number; bonus: number; spin: boolean } | null; astro: Astro };
+export type CheckIn = { counted: boolean; reached: number | null; reward: { points: number; bonus: number; spin: boolean; passSpin?: boolean; doubled?: boolean } | null; astro: Astro };
 
 /** The phone's time zone, so a day is counted on the player's own clock. */
 export const TZ = (() => {

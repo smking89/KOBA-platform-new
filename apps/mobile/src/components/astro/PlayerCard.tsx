@@ -6,7 +6,7 @@ import type { CardLook } from "@/lib/astro";
 import { C, F } from "@/lib/theme";
 import type { Me } from "@/lib/types";
 import { CardBackground, Frame, Ring } from "./Looks";
-import { StreakFlame } from "./icons";
+import { AstroBadge, StreakFlame } from "./icons";
 
 export function PlayerCard({ me, look, streak }: { me: Me | null; look?: CardLook | null; streak?: number }) {
   const name = me?.gamertag ?? me?.username ?? "…";
@@ -29,6 +29,7 @@ export function PlayerCard({ me, look, streak }: { me: Me | null; look?: CardLoo
             </View>
           ) : null}
         </View>
+        {l?.astro ? <AstroBadge /> : null}
         {me?.rank ? (
           <View style={{ flexDirection: "row", alignSelf: "stretch", marginTop: 4 }}>
             <Cell label="KOBA Score" value={String(me.rank.score)} gold />
