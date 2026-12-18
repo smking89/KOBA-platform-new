@@ -57,7 +57,8 @@ export default function AstroScreen() {
     run("checkin", () => checkIn(session!.token), (r) => {
       if (!r.counted || !r.reward) return setToast("Already checked in today. Come back tomorrow.");
       const pts = r.reward.points + r.reward.bonus;
-      setToast(`Day ${r.astro.streak.current}: +${pts} points${r.reward.spin ? " and a free spin!" : ""}`);
+      const spins = Number(r.reward.spin) + Number(Boolean(r.reward.passSpin));
+      setToast(`Day ${r.astro.streak.current}: +${pts} points${r.reward.doubled ? " (Astro pass x2)" : ""}${spins ? ` and ${spins === 1 ? "a free spin" : `${spins} free spins`}!` : ""}`);
     });
 
   const doSpin = () => {
@@ -162,14 +163,14 @@ export default function AstroScreen() {
                     disabled={!owned || busy !== null}
                     onPress={() => run(`eq-${l.id}`, () => equipLook(session.token, kind, on ? null : l.id))}
                     accessibilityRole="button"
-                    accessibilityLabel={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, not won yet`}
+                    accessibilityLabel={owned ? `${on ? "Take off" : "Wear"} ${l.name}` : `${l.name}, ${l.pass ? "comes with the Astro pass" : "not won yet"}`}
                     style={{ alignItems: "center", width: 70, opacity: owned ? 1 : 0.35 }}
                   >
                     <View style={{ borderRadius: 18, borderWidth: 2, borderColor: on ? C.white : "transparent", padding: 2 }}>
                       <LookSwatch look={l} size={58} />
                     </View>
                     <Text style={{ fontFamily: on ? F.display : F.text, color: on ? C.white : C.muted, fontSize: 11.5, textAlign: "center", marginTop: 4 }} numberOfLines={2}>
-                      {owned ? l.name : "Locked"}
+                      {owned ? l.name : l.pass ? "Astro pass" : "Locked"}
                     </Text>
                   </Pressable>
                 );
@@ -187,7 +188,7 @@ export default function AstroScreen() {
           ))}
         </Card>
       ) : null}
-      <Note>KOBA Astro is on your KOBA account: the same streak, spins and looks on the site and in Rivals.</Note>
+      <Note>KOBA Astro is on your KOBA account: the same streak, spins and looks on the site and in Rivals.{astro.pass?.active ? " Your Astro pass is on: double check-in points and an extra free spin each week." : " Astro pass looks come with the Astro pass."}</Note>
 
       <Modal visible={!!toast} transparent animationType="fade" onRequestClose={() => setToast(null)}>
         <Pressable onPress={() => setToast(null)} style={{ flex: 1, backgroundColor: "rgba(5,13,34,0.7)", alignItems: "center", justifyContent: "center", padding: 28 }}>

@@ -1,5 +1,8 @@
 // Astro prize icons and the streak flame, drawn from code (no art pack).
+import { Text } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
+import { F } from "@/lib/theme";
 import type { PrizeIcon as PrizeIconName } from "@/lib/astro";
 
 /** A point on a circle, 0° at the top and clockwise. */
@@ -67,5 +70,22 @@ export function StreakFlame({ size = 18 }: { size?: number }) {
       <Path d="M12 2c1 3.6 5.6 5.9 5.6 11.2A5.6 5.6 0 0 1 12 19a5.6 5.6 0 0 1-5.6-5.8c0-2.4 1.2-4 2.4-5.2.2 1.7 1 2.7 2 3.1C10.6 8 11 4.6 12 2Z" fill="#f80801" />
       <Path d="M12 10.2c.6 1.8 2.6 2.8 2.6 5.1A2.6 2.6 0 0 1 12 18a2.6 2.6 0 0 1-2.6-2.7c0-1.6 1.6-2.6 2.6-5.1Z" fill="#ffc531" />
     </Svg>
+  );
+}
+
+/** The Astro pass badge on a player's card: a gold star and "ASTRO" in a red-to-violet chip with a gold edge. */
+export function AstroBadge() {
+  return (
+    <LinearGradient
+      colors={["#f80801", "#5b1aa8"]}
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,197,49,0.6)" }}
+      accessible
+      accessibilityLabel="Astro pass"
+    >
+      <PrizeIcon name="star" size={13} />
+      <Text style={{ fontFamily: F.display, color: "#fff", fontSize: 12, letterSpacing: 0.8 }}>ASTRO</Text>
+    </LinearGradient>
   );
 }
