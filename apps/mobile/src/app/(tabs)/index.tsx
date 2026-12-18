@@ -1,6 +1,5 @@
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View, Linking } from "react-native";
 import { PlayerCard } from "@/components/astro/PlayerCard";
 import { SignInCard } from "@/components/SignIn";
 import { Big, Card, Note, P, Screen } from "@/components/ui";
@@ -46,7 +45,7 @@ export default function Home() {
             <Tile title="Servers" line="Live server cards" onPress={() => router.navigate("/servers")} />
           </View>
           {me.data?.account_type === "business" ? (
-            <Tile title="Dashboard" line="Your KOBAbot dashboard" onPress={() => void WebBrowser.openBrowserAsync("https://beta.koba.games/dashboard")} />
+            <Tile title="Dashboard" line="Your KOBAbot dashboard" onPress={() => void Linking.openURL("https://beta.koba.games/dashboard")} />
           ) : null}
           <View style={{ flexDirection: "row", gap: 12 }}>
             <Tile title="DM" line={unread.data?.unread ? `${unread.data.unread} unread` : "All read"} onPress={() => router.navigate("/messages")} hot={!!unread.data?.unread} />
