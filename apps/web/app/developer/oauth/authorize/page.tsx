@@ -1,11 +1,12 @@
 import Image from "next/image";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { KOBA_APP_ID, UserError, checkAuthorize, ensureAccount, issueCode } from "@kobabot/core";
 import { OAUTH_SCOPES } from "@kobabot/core/developer-catalog";
 import { BRAND_ICON } from "@/components/brand";
 import { Icon } from "@/components/Icon";
-import { devLogin } from "@/lib/dev-url";
+import { appLink, devLogin } from "@/lib/dev-url";
 import { getSession } from "@/lib/session";
 import { answerAuthorize } from "./actions";
 
@@ -47,27 +48,16 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
   }
   const { app, scopes } = check;
 
-  // KOBA's own phone app needs no "Allow" step: signing in with Discord is the answer. Straight back to the app.
-  // Not a server redirect: phone browsers can refuse to open an app (koba://, exp://) from a redirect nobody
-  // tapped, which left players on a blank page. The page tries by itself and also shows a button to tap.
+  // KOBA's own phone app needs no "Allow" step and no "Back to the app" page: straight back into the app, which
+  // opens on its Home screen signed in. Android's Chrome only opens an app from a redirect when it names the app
+  // (intent://...;package=...;end), and only when the player tapped something on the way (Discord's Authorize, see
+  // /api/auth/login), so the address is sent in that form.
   if (app.id === KOBA_APP_ID) {
     const code = await issueCode({ appId: app.id, user: { id: session.userId, username: session.username, avatar: session.avatar }, scopes, redirectUri: check.redirectUri, challenge: check.challenge });
     const back = new URL(check.redirectUri);
     back.searchParams.set("code", code);
     if (check.state) back.searchParams.set("state", check.state);
-    const href = back.toString();
-    return (
-      <SignInScreen>
-        <div className="card space-y-4 text-center">
-          <p className="font-display text-2xl font-bold">You&apos;re signed in</p>
-          <p className="text-sm text-soft">
-            Signed in as <b className="text-white">{session.username}</b>. Tap below to go back to the KOBA app.
-          </p>
-          <a href={href} className="btn-primary block w-full">Back to the KOBA app</a>
-        </div>
-        <script dangerouslySetInnerHTML={{ __html: `location.replace(${JSON.stringify(href).replace(/</g, "\\u003c")})` }} />
-      </SignInScreen>
-    );
+    redirect(appLink(back.toString(), (await headers()).get("user-agent") ?? ""));
   }
 
   return (
