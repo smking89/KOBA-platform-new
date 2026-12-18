@@ -12,7 +12,7 @@ const NAV: { href: string; label: string; short: string; icon: IconName; tab: Ta
   { href: "/kits", label: "Kit builder", short: "Kits", icon: "kit", tab: "kit" },
   { href: "/maps", label: "Maps", short: "Maps", icon: "map", tab: "map" },
   { href: "/tools", label: "Tools", short: "Tools", icon: "toolbox", tab: "tools" },
-  { href: "/me/messages", label: "Messages", short: "DMs", icon: "dm", tab: "dm" },
+  { href: "/me/messages", label: "DM", short: "DM", icon: "dm", tab: "dm" },
 ];
 
 /** Links in the hamburger menu at the top right. */
