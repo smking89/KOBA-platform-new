@@ -11,6 +11,7 @@ const TILES: { href: string; label: string; hint: string; icon: IconName }[] = [
   { href: "/me/profile", label: "My account", hint: "Sign-in, linked Xbox / PlayStation, public page", icon: "users" },
   { href: "/me/messages", label: "DM", hint: "Your KOBA DMs, same as in the apps", icon: "dm" },
   { href: "/me/clan", label: "Clan", hint: "Your clan, invites and ranks", icon: "shield" },
+  { href: "/me/astro", label: "Astro", hint: "Check in, spin the wheel, wear looks", icon: "star" },
   { href: "/me/coins", label: "KOBA coins", hint: "Balance, packs and boosts", icon: "coin" },
   { href: "/market", label: "Market", hint: "Kits, bases and services", icon: "market" },
   { href: "/kits", label: "Kit builder", hint: "Build and share kits", icon: "kit" },

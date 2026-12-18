@@ -3152,6 +3152,20 @@ model AstroProfile {
   updatedAt DateTime @updatedAt
 }
 
+/// The KOBA Astro pass ($5.95/month): one Stripe subscription per KOBA account. Paid up-to time is copied into AstroProfile.
+model AstroPass {
+  accountId            String    @id
+  /// pending (checkout started), active, trialing, past_due, canceled, unpaid, incomplete, incomplete_expired
+  status               String    @default("pending")
+  stripeCustomerId     String?
+  stripeSubscriptionId String?   @unique
+  checkoutSessionId    String?   @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
 /// Server controls: rates, time, world switches, per-item modifiers and item bans KOBA sets over the console.
 model ServerControls {
   id                String    @id @default(cuid())
