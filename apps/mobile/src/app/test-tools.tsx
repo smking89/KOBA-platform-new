@@ -55,7 +55,7 @@ export default function TestTools() {
           <Half><Button label="+3 shields" look="ghost" small onPress={() => run("shields", { amount: 3 })} /></Half>
         </Row>
         <Button label="Unlock every look" look="go" small onPress={() => run("unlock-looks")} />
-        <Button label="Open the wheel" look="ghost" small onPress={() => router.push("/astro")} />
+        <Button label="Open the wheel" look="ghost" small onPress={() => router.push("/spin")} />
         <Text
           onPress={() => Alert.alert("Reset rewards?", "Points, spins, boosts, shields and looks go back to nothing.", [{ text: "Cancel", style: "cancel" }, { text: "Reset", style: "destructive", onPress: () => void run("reset-rewards") }])}
           style={{ fontFamily: F.display, color: "#ff8f86", textAlign: "center", paddingVertical: 4 }}

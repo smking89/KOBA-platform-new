@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { ServerCard } from "@/components/astro/ServerCard";
 import { SignInCard } from "@/components/SignIn";
 import { Loading, Note, P, Screen } from "@/components/ui";
@@ -10,6 +11,9 @@ import type { ServerCardInfo } from "@/lib/types";
 export default function Servers() {
   const { session } = useAuth();
   const list = useApi<{ servers: ServerCardInfo[] }>(session ? "/v1/servers" : null, { every: 60_000 });
+  // Fresh every time the screen opens, so a removed server is gone straight away.
+  const reloadList = list.reload;
+  useFocusEffect(useCallback(() => void reloadList(), [reloadList]));
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);

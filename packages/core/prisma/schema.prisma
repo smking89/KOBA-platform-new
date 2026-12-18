@@ -37,6 +37,9 @@ model Guild {
   mapMarkOpacity Float    @default(0.35)
   mapMarkSize    Float    @default(0.18)
   mapMarkPos     String   @default("bottom-right")
+  /// When KOBAbot was removed from this Discord server (null while it's in). Its game servers then leave the KOBA
+  /// app's server list until the bot is added back.
+  botLeftAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

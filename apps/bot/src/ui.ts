@@ -42,7 +42,8 @@ export async function ensureGuild(guild: { id: string; name: string; iconURL(): 
   await prisma.guild.upsert({
     where: { id: guild.id },
     create: { id: guild.id, name: guild.name, iconUrl: guild.iconURL() },
-    update: { name: guild.name, iconUrl: guild.iconURL() },
+    // The bot is in this server (again), so its game servers show in the KOBA app.
+    update: { name: guild.name, iconUrl: guild.iconURL(), botLeftAt: null },
   });
 }
 

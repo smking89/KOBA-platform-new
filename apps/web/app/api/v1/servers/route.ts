@@ -11,7 +11,8 @@ export const GET = v1("/v1/servers", "servers:read", async ({ req, caller }) => 
   if (caller.sandbox) return json({ servers: [] });
   const limit = intParam(req.nextUrl.searchParams, "limit", 50, 1, 100);
   const rows = await prisma.gameServer.findMany({
-    where: { enabled: true, listed: true },
+    // Only servers whose Discord server still has KOBAbot in it.
+    where: { enabled: true, listed: true, guild: { botLeftAt: null } },
     select: {
       id: true, name: true, ranked: true, mapSha: true, mapWorldSize: true, worldSize: true, seed: true, lastSyncAt: true,
       guild: { select: { id: true, name: true, iconUrl: true } },
@@ -36,5 +37,5 @@ export const GET = v1("/v1/servers", "servers:read", async ({ req, caller }) => 
     }))
     .sort((a, b) => b.online - a.online || a.name.localeCompare(b.name))
     .slice(0, limit);
-  return json({ servers }, { cache: "public, max-age=60" });
+  return json({ servers });
 });

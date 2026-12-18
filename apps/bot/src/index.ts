@@ -83,6 +83,10 @@ client.once(Events.ClientReady, async (c) => {
   await registerCommands(c);
   await syncIcons(c);
   for (const g of c.guilds.cache.values()) await ensureGuild(g);
+  // Servers the bot was removed from while it was offline: their game servers leave the KOBA app's list.
+  await prisma.guild
+    .updateMany({ where: { id: { notIn: [...c.guilds.cache.keys()] }, botLeftAt: null }, data: { botLeftAt: new Date() } })
+    .catch((err) => console.error("mark left guilds:", err));
   startDeliveryLoop();
   startPlaytimeLoop();
   startEconomyLoops(client);
@@ -121,6 +125,13 @@ client.on(Events.VoiceStateUpdate, (before, after) => {
 client.on(Events.GuildCreate, (g) => {
   void ensureGuild(g);
   if (g.id !== process.env.DEV_GUILD_ID?.trim()) void clearGuildCommands(g.client.application.id, g.id, g.name);
+});
+
+// KOBAbot was removed from a Discord server (kicked, or the server was deleted): hide its game servers from the
+// KOBA app's server list. Its settings stay, so adding the bot back brings everything back.
+client.on(Events.GuildDelete, (g) => {
+  if (!g.available) return; // a Discord outage, not a removal
+  void prisma.guild.updateMany({ where: { id: g.id }, data: { botLeftAt: new Date() } }).catch((err) => console.error("guild left:", err));
 });
 
 const rest = new REST().setToken(token);
