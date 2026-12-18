@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { useAuth } from "@/lib/auth";
 
 /**
@@ -16,7 +16,12 @@ export default function AuthReturn() {
 
   useEffect(() => {
     if (done) return;
-    WebBrowser.dismissAuthSession();
+    // Only iPhones can close the sign-in sheet from the app; on Android it throws (Chrome closes by itself).
+    if (Platform.OS === "ios") {
+      try {
+        WebBrowser.dismissAuthSession();
+      } catch {}
+    }
     complete(params).finally(() => setDone(true));
     // Runs once per link.
     // eslint-disable-next-line react-hooks/exhaustive-deps
