@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 import { LINKS, TOOLS } from "./nav-links";
-import { TabIcon, type TabIconName } from "./TabIcon";
+import { TabBarSpacer, TabIcon, type TabIconName } from "./TabIcon";
 
 const TABS = [...LINKS.filter((l) => l.tab), { href: "/more", label: "More", icon: "more" as IconName }];
 const MORE = LINKS.filter((l) => !l.tab).map((l) => l.href);
@@ -64,13 +64,14 @@ export function GuildNav({ guildId, guildName }: { guildId: string; guildName: s
 
 /**
  * Phones: the Rivals-style tab bar. Each tab is its shiny icon shape, lifted above the bar. It is the last block of the
- * page column and sticks to the bottom of the screen.
+ * page column, pinned to the bottom edge of the screen so it never moves while you scroll.
  */
 export function GuildTabBar({ guildId }: { guildId: string }) {
   const { base, active } = useActive(guildId);
   return (
     <>
-      <nav aria-label="Server" className="sticky bottom-0 z-30 mt-6 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
+      <TabBarSpacer />
+      <nav aria-label="Server" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 overflow-visible border-t border-line bg-tabbar px-1 pt-1 pb-[calc(6px+env(safe-area-inset-bottom))] md:hidden">
         {TABS.map((l) => {
           const on = active(l.href);
           return (

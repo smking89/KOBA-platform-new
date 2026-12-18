@@ -105,3 +105,11 @@ export function TabIcon({ name, active, size = 56, edge }: { name: TabIconName; 
     </svg>
   );
 }
+
+/**
+ * Phones: empty room at the end of the page as tall as the pinned bottom tab bar plus its lifted icons, so the last
+ * thing on the page (the footer) can always be scrolled clear of the bar.
+ */
+export function TabBarSpacer() {
+  return <div aria-hidden className="h-[calc(84px+env(safe-area-inset-bottom))] shrink-0 md:hidden" />;
+}
