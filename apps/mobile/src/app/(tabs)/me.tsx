@@ -1,4 +1,3 @@
-import * as WebBrowser from "expo-web-browser";
 import { Linking, Pressable, Switch, Text, View } from "react-native";
 import { Avatar } from "@/components/Avatar";
 import { SignInCard } from "@/components/SignIn";
@@ -65,7 +64,7 @@ export default function MeScreen() {
         ) : null}
         {me.error ? <P>{me.error}</P> : null}
       </Card>
-      <Button label="My KOBA page and Xbox link" look="go" onPress={() => WebBrowser.openBrowserAsync(`${SITE}/me/profile`)} />
+      <Button label="My KOBA page and Xbox link" look="go" onPress={() => void Linking.openURL(`${SITE}/me/profile`)} />
       <SettingsCard />
       <Button label="Sign out" look="ghost" onPress={signOut} />
       <Note>{FOOTER}</Note>
