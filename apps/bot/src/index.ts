@@ -16,6 +16,7 @@ import { handleIdentityButton } from "./panels/identity";
 import { startBuilders } from "./builders";
 import { startEvents } from "./events";
 import { startAutomations } from "./automations";
+import { startServerControls } from "./server-controls";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleShiftButton, handleShiftModal } from "./panels/shift";
 import { startStaffLoop } from "./staff-loop";
@@ -98,6 +99,7 @@ client.once(Events.ClientReady, async (c) => {
   startBuilders();
   startEvents();
   startAutomations();
+  startServerControls();
   startLiveEvents();
   startServerSensor();
   startStaffLoop(c);
