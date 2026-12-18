@@ -35,7 +35,8 @@ async function step(guildId: string, serverId: string, action: string, fn: (user
 /** Rates, time and world: one input per setting. Empty (or "Leave as is") = KOBA doesn't touch it. */
 export async function saveSettingsAction(guildId: string, serverId: string, fd: FormData) {
   const settings: Record<string, string> = {};
-  for (const s of CONTROL_SETTINGS) {
+  const groups = ["rates", "time", "world"] as const;
+  for (const s of CONTROL_SETTINGS.filter((x) => (groups as readonly string[]).includes(x.group))) {
     const v = String(fd.get(s.id) ?? "").trim();
     if (v !== "") settings[s.id] = v;
   }
@@ -45,7 +46,7 @@ export async function saveSettingsAction(guildId: string, serverId: string, fd: 
     serverId,
     apply ? "settings.apply" : "settings",
     async (userId) => {
-      await saveServerControls(serverId, { settings });
+      await saveServerControls(serverId, { settings, settingsGroups: groups });
       if (apply) await applyServerControls(serverId, userId);
     },
     apply ? "applied" : "settings",

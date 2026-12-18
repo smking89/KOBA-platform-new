@@ -14,6 +14,9 @@ import {
 } from "discord.js";
 import {
   UserError,
+  addRaidAlert,
+  myRaidAlerts,
+  removeRaidAlerts,
   bankView,
   challengeRival,
   moveBank,
@@ -162,10 +165,30 @@ export async function menuAction(i: StringSelectMenuInteraction, dest: string) {
         return void (await i.reply({ ...(await bankPanel(guildId, i.user.id)), ...PRIVATE }));
       case "playtime":
         return void (await i.reply({ ...(await playtimeView(guildId, i.user.id)), ...PRIVATE }));
+      case "raid":
+        return void (await i.reply({ ...(await raidView(guildId, i.user.id)), ...PRIVATE }));
     }
   } catch (err) {
     await replyError(i, err);
   }
+}
+
+async function raidView(guildId: string, userId: string) {
+  const [mine, on] = await Promise.all([myRaidAlerts(guildId, userId), prisma.moderationSettings.count({ where: { raidAlerts: true, server: { guildId } } })]);
+  const lines = [
+    on ? "" : "**Raid alerts are off on this server.** Staff turn them on in the dashboard under Moderation.\n",
+    "1. At your base, wire a sensor (like an HBHF sensor or a tripwire) to an **RF broadcaster**.",
+    "2. Set the broadcaster to a frequency only you use, then add that frequency here.",
+    "3. When the sensor powers the broadcaster, KOBA DMs you where it went off.",
+    "",
+    mine.length ? `Your frequencies: ${mine.map((m) => `**${m.frequency}**`).join(", ")}` : "You have no raid alerts yet.",
+  ];
+  const buttons = [button(cid("mn", "rfadd"), "Add a frequency", "check", ButtonStyle.Danger)];
+  if (mine.length) buttons.push(button(cid("mn", "rfclear"), "Remove all", "cross"));
+  return {
+    embeds: [embed().setTitle(`${iconText("warning")}Raid alerts`).setDescription(lines.filter((l, n) => l || n > 0).join("\n"))],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(...buttons)],
+  };
 }
 
 async function referView(guildId: string, userId: string) {
@@ -206,6 +229,17 @@ export async function handleMenuButton(i: ButtonInteraction, parts: string[]) {
     if (parts[1] === "bkin") return void (await i.showModal(bankModal("bkdep", "Put in the bank")));
     if (parts[1] === "bkout") return void (await i.showModal(bankModal("bkwd", "Take out of the bank")));
     if (parts[1] === "refuse") return void (await i.showModal(codeModal("refm", "Use a friend's code", "Their referral code")));
+    if (parts[1] === "rfadd")
+      return void (await i.showModal(
+        new ModalBuilder()
+          .setCustomId(cid("mn", "rfm"))
+          .setTitle("Add a raid alert")
+          .addComponents(row(new TextInputBuilder().setCustomId("freq").setLabel("RF frequency (1 to 9999)").setStyle(TextInputStyle.Short).setMinLength(1).setMaxLength(4))),
+      ));
+    if (parts[1] === "rfclear") {
+      await removeRaidAlerts(guildId, i.user.id);
+      return void (await i.update(await raidView(guildId, i.user.id)));
+    }
     if (parts[1] === "unlink") {
       const { count } = await prisma.playerLink.deleteMany({ where: { guildId, discordId: i.user.id } });
       return void (await i.update({ embeds: [embed().setTitle("Unlinked").setDescription(count ? "Your gamertag is no longer linked here. Use /link to link again." : "You don't have a gamertag linked here.")], components: [] }));
@@ -299,6 +333,13 @@ export async function handleMenuModal(i: ModalSubmitInteraction, parts: string[]
       }
       await audit(guildId, i.user.id, "voucher.redeem", code.toUpperCase());
       return void (await i.reply({ embeds: [embed().setTitle("Code redeemed").setDescription(got.length ? `You got ${got.join(" and ")}.` : "Done.")], ...PRIVATE, allowedMentions: { parse: [] } }));
+    }
+    if (parts[1] === "rfm") {
+      const f = Number(i.fields.getTextInputValue("freq").trim());
+      await addRaidAlert(guildId, i.user.id, f);
+      await audit(guildId, i.user.id, "raidalert.add", String(f));
+      const view = await raidView(guildId, i.user.id);
+      return void (i.isFromMessage() ? await i.update(view) : await i.reply({ ...view, ...PRIVATE }));
     }
     if (parts[1] === "refm") {
       const member = await i.guild!.members.fetch(i.user.id);

@@ -17,6 +17,7 @@ import { startBuilders } from "./builders";
 import { startEvents } from "./events";
 import { startAutomations } from "./automations";
 import { startServerControls } from "./server-controls";
+import { startModeration } from "./moderation";
 import { handleSetupButton, handleSetupSelect } from "./panels/setup";
 import { handleShiftButton, handleShiftModal } from "./panels/shift";
 import { startStaffLoop } from "./staff-loop";
@@ -100,6 +101,7 @@ client.once(Events.ClientReady, async (c) => {
   startEvents();
   startAutomations();
   startServerControls();
+  startModeration(c);
   startLiveEvents();
   startServerSensor();
   startStaffLoop(c);

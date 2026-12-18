@@ -17,6 +17,7 @@ import {
   unbanCommand,
   type BanOption,
   type BanPreset,
+  type ControlGroup,
   type ModifierType,
 } from "./server-control-commands";
 import { WIPE_STALE_MS } from "./wipes";
@@ -162,10 +163,19 @@ export async function getServerControls(serverId: string) {
 /** Saves one part of the page; parts left out are kept. Unknown item names are refused. */
 export async function saveServerControls(
   serverId: string,
-  input: { settings?: unknown; modifiers?: unknown; bans?: unknown; banPresets?: unknown; reapplyAfterWipe?: boolean; reapplyEveryHours?: unknown },
+  input: { settings?: unknown; settingsGroups?: readonly ControlGroup[]; modifiers?: unknown; bans?: unknown; banPresets?: unknown; reapplyAfterWipe?: boolean; reapplyEveryHours?: unknown },
 ) {
   const data: Prisma.ServerControlsUncheckedUpdateInput = {};
-  if (input.settings !== undefined) data.settings = controlSettings(input.settings) as Prisma.InputJsonValue;
+  if (input.settings !== undefined) {
+    let next = controlSettings(input.settings);
+    // A page that shows only some groups keeps the values of the others.
+    if (input.settingsGroups) {
+      const mine = new Set(CONTROL_SETTINGS.filter((s) => input.settingsGroups!.includes(s.group)).map((s) => s.id));
+      const old = controlSettings((await prisma.serverControls.findUnique({ where: { serverId }, select: { settings: true } }))?.settings);
+      next = { ...Object.fromEntries(Object.entries(old).filter(([k]) => !mine.has(k))), ...Object.fromEntries(Object.entries(next).filter(([k]) => mine.has(k))) };
+    }
+    data.settings = next as Prisma.InputJsonValue;
+  }
   if (input.modifiers !== undefined) {
     const mods = controlModifiers(input.modifiers);
     const bad = mods.find((m) => !getItem(m.item));
@@ -191,7 +201,8 @@ export async function saveServerControls(
   });
 }
 
-async function queueRun(serverId: string, label: string, commands: string[], requestedBy?: string | null) {
+/** Queues console commands for the bot to send, shown under Recent with their answers. */
+export async function queueControlCommands(serverId: string, label: string, commands: string[], requestedBy?: string | null) {
   if (!commands.length) throw new UserError("nothing", "Nothing to send yet. Set a value first.");
   const busy = await prisma.serverControlRun.count({ where: { serverId, status: { in: ["queued", "sending"] } } });
   if (busy >= 5) throw new UserError("busy", "KOBA is still sending your last changes. Try again in a moment.");
@@ -202,7 +213,7 @@ async function queueRun(serverId: string, label: string, commands: string[], req
 export async function applyServerControls(serverId: string, requestedBy?: string | null, label = "Apply", now = new Date()) {
   const c = await prisma.serverControls.findUnique({ where: { serverId } });
   if (!c) throw new UserError("nothing", "Nothing to send yet. Set a value first.");
-  const run = await queueRun(serverId, label, applyCommands(c), requestedBy);
+  const run = await queueControlCommands(serverId, label, applyCommands(c), requestedBy);
   const applied: Applied = { modifiers: controlModifiers(c.modifiers), bans: controlBans(c.bans), banPresets: controlPresets(c.banPresets) };
   await prisma.serverControls.update({ where: { id: c.id }, data: { applied: applied as unknown as Prisma.InputJsonValue, lastAppliedAt: now } });
   return run;
@@ -212,7 +223,7 @@ export async function applyServerControls(serverId: string, requestedBy?: string
 export async function resetServerControls(serverId: string, requestedBy?: string | null) {
   const c = await prisma.serverControls.findUnique({ where: { serverId } });
   if (!c) throw new UserError("nothing", "KOBA hasn't changed anything on this server.");
-  const run = await queueRun(serverId, "Reset to game defaults", resetCommands(c), requestedBy);
+  const run = await queueControlCommands(serverId, "Reset to game defaults", resetCommands(c), requestedBy);
   await prisma.serverControls.update({ where: { id: c.id }, data: { settings: {}, modifiers: [], bans: [], banPresets: [], applied: {}, lastAppliedAt: new Date() } });
   return run;
 }
@@ -220,7 +231,7 @@ export async function resetServerControls(serverId: string, requestedBy?: string
 export async function runQuickAction(serverId: string, actionId: string, requestedBy?: string | null) {
   const a = QUICK_ACTIONS.find((x) => x.id === actionId);
   if (!a) throw new UserError("bad_action", "That action isn't available.");
-  return queueRun(serverId, a.label, a.commands, requestedBy);
+  return queueControlCommands(serverId, a.label, a.commands, requestedBy);
 }
 
 export async function recentControlRuns(serverId: string, take = 10) {
