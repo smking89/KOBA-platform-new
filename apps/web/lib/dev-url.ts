@@ -11,8 +11,12 @@ export function apiBase() {
 }
 
 /** Sign-in goes through the main site (Discord's redirect URL is registered there). */
-export function devLogin(next: string) {
-  return `${process.env.WEB_URL ?? ""}/login?${new URLSearchParams({ next: `/developer${next}` })}`;
+export function devLogin(next: string, provider?: string | null) {
+  const q = new URLSearchParams({ next: `/developer${next}` });
+  // The KOBA app's "Continue with Discord / Xbox" buttons go straight to that provider instead of the /login picker.
+  if (provider === "discord") return `${process.env.WEB_URL ?? ""}/api/auth/login?provider=discord&${q}`;
+  if (provider === "xbox" && process.env.XBOX_CLIENT_ID && process.env.XBOX_CLIENT_SECRET) return `${process.env.WEB_URL ?? ""}/api/xbox/login?${q}`;
+  return `${process.env.WEB_URL ?? ""}/login?${q}`;
 }
 
 /** Android app ids for the KOBA app's return addresses: Expo Go (testing) and the store app. */
