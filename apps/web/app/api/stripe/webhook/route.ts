@@ -1,16 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { deliverOrder, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, markVipPaid, verifyStripeSignature } from "@kobabot/core";
+import { astroPassSubscriptionEvent, deliverOrder, markAstroPassCheckout, markCheckoutPaid, markCoinPurchasePaid, markOrderPaid, markVipPaid, verifyStripeSignature } from "@kobabot/core";
 
-/** Stripe webhook: a paid checkout starts delivery, credits a KOBA coin pack, or pays for a VIP role. Signature checked against the raw body. */
+/** Stripe webhook: a paid checkout starts delivery, credits a KOBA coin pack, pays for a VIP role, or turns on the Astro pass. Signature checked against the raw body. */
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   if (!verifyStripeSignature(raw, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET ?? "")) {
     return NextResponse.json({ error: "Bad signature" }, { status: 400 });
   }
-  const event = JSON.parse(raw) as { type: string; data: { object: { id: string; payment_status?: string; payment_intent?: string | null; amount_total?: number | null; metadata?: Record<string, string> } } };
+  const event = JSON.parse(raw) as { type: string; data: { object: { id: string; mode?: string; subscription?: string | null; payment_status?: string; payment_intent?: string | null; amount_total?: number | null; metadata?: Record<string, string> } } };
+  if (event.type.startsWith("customer.subscription.") && event.data.object.metadata?.astroPassAccountId) {
+    // The Astro pass renewed, was cancelled or ran out (only when these events are switched on; the page also re-checks).
+    await astroPassSubscriptionEvent(event.data.object.id);
+    return NextResponse.json({ received: true });
+  }
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const s = event.data.object;
-    if (s.payment_status === "paid" && s.metadata?.coinPurchaseId) {
+    if (s.mode === "subscription" && s.metadata?.astroPassAccountId) {
+      // The Astro pass: on once Stripe has the subscription (read back from Stripe, never trusted from the event).
+      if (s.payment_status === "paid" || s.payment_status === "no_payment_required") await markAstroPassCheckout({ sessionId: s.id, subscriptionId: s.subscription ?? null, accountId: s.metadata.astroPassAccountId });
+    } else if (s.payment_status === "paid" && s.metadata?.coinPurchaseId) {
       // A KOBA coin pack: credited once, whatever Stripe retries.
       await markCoinPurchasePaid({ purchaseId: s.metadata.coinPurchaseId, sessionId: s.id, paymentIntent: s.payment_intent ?? null, amountTotal: s.amount_total });
     } else if (s.payment_status === "paid" && s.metadata?.vipPurchaseId) {

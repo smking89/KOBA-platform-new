@@ -94,4 +94,5 @@ export * from "./onboarding";
 export * from "./automations";
 export * from "./accounts";
 export * from "./astro";
+export * from "./astro-pass";
 export * from "./server-controls";

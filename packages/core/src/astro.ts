@@ -4,7 +4,9 @@
  * looks as the KOBA Rivals app, kept in one place so the KOBA app, the site and Rivals all show the same progress.
  *
  * Everything here is earned by checking in, never bought: spins can't be bought and KOBA Points have no cash value.
- * KOBA coins are never used here (they only pay for KOBA ads and boosts). Creator-made Astro cosmetics, which are
+ * KOBA coins are never used here (they only pay for KOBA ads and boosts). The optional Astro pass ($5.95/month, paid
+ * with real money through Stripe, see astro-pass.ts) adds a boost pack on top: double check-in points, one extra free
+ * spin each week, three pass-only looks and an Astro badge. Every other look stays free to win. Creator-made Astro cosmetics, which are
  * sold for real money through Stripe, are a separate catalogue and are not part of the wheel.
  */
 import { randomInt } from "node:crypto";
@@ -14,7 +16,7 @@ import { UserError } from "./errors";
 // ── Card looks ──
 
 export type LookKind = "frame" | "name" | "ring" | "background";
-export type Look = { id: string; kind: LookKind; name: string; colors: string[] };
+export type Look = { id: string; kind: LookKind; name: string; colors: string[]; /** Only worn while the Astro pass is on. */ pass?: boolean };
 export const LOOK_KINDS: LookKind[] = ["frame", "name", "ring", "background"];
 
 /** Every card look (the same ids as KOBA Rivals, so owned looks match across apps). */
@@ -38,7 +40,15 @@ export const LOOKS: Look[] = [
   { id: "bg-royal", kind: "background", name: "Royal card", colors: ["#4b1f8f", "#141a52"] },
   { id: "bg-midnight", kind: "background", name: "Midnight card", colors: ["#1a1f3a", "#05070f"] },
 ];
-const LOOK_BY_ID = new Map(LOOKS.map((l) => [l.id, l]));
+/** Astro pass looks: worn while the pass is on, never on the wheel, never owned for keeps. */
+export const PASS_LOOKS: Look[] = [
+  { id: "frame-astro", kind: "frame", name: "Astro frame", colors: ["#fff4cc", "#ffc531", "#f80801", "#5b1aa8"], pass: true },
+  { id: "ring-astro", kind: "ring", name: "Astro ring", colors: ["#ffffff", "#8fe3ff", "#b65cff", "#ffc531"], pass: true },
+  { id: "bg-astro", kind: "background", name: "Astro nebula card", colors: ["#3a0f6b", "#0f1f6b", "#050d22"], pass: true },
+];
+export const ALL_LOOKS: Look[] = [...LOOKS, ...PASS_LOOKS];
+const LOOK_BY_ID = new Map(ALL_LOOKS.map((l) => [l.id, l]));
+const EARNABLE = new Set(LOOKS.map((l) => l.id));
 
 // ── The wheel ──
 
@@ -149,16 +159,31 @@ export type AstroState = {
   streak: Streak | null;
   /** Other stores already moved in (for example "rivals"), so a move never counts twice. */
   merged: string[];
+  /** Astro pass paid up to this time (ms), copied from the Stripe subscription by astro-pass.ts. null = no pass. */
+  passUntil: number | null;
+  /** The week (Monday's date, UTC) the pass's weekly free spin was last given. */
+  passWeek: string | null;
 };
 
-export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null, merged: [] });
+export const emptyAstro = (): AstroState => ({ points: 0, lifetime: 0, spins: 0, boosts: 0, shields: 0, boostUntil: null, owned: [], equipped: {}, history: [], streak: null, merged: [], passUntil: null, passWeek: null });
+
+/** true while the Astro pass is paid up. */
+export const passActive = (a: Pick<AstroState, "passUntil">, now: number) => (a.passUntil ?? 0) > now;
+
+/** Monday of this week (UTC), as YYYY-MM-DD: one pass spin per week. */
+export function passWeekOf(now: number) {
+  const d = new Date(now);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10);
+}
 
 /** Tidies stored state: unknown looks dropped, equipped only what's owned and of the right kind. */
 export function cleanAstro(raw: Partial<AstroState>): AstroState {
   const int = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
-  const owned = Array.isArray(raw.owned) ? [...new Set(raw.owned.filter((id) => LOOK_BY_ID.has(id)))] : [];
+  const owned = Array.isArray(raw.owned) ? [...new Set(raw.owned.filter((id) => EARNABLE.has(id)))] : [];
   const equipped: AstroState["equipped"] = {};
-  for (const [kind, id] of Object.entries(raw.equipped ?? {})) if (id && owned.includes(id) && LOOK_BY_ID.get(id)?.kind === kind) equipped[kind as LookKind] = id;
+  // Pass looks stay equipped when the pass runs out (they just stop showing), so they come back when it's renewed.
+  for (const [kind, id] of Object.entries(raw.equipped ?? {})) if (id && (owned.includes(id) || LOOK_BY_ID.get(id)?.pass) && LOOK_BY_ID.get(id)?.kind === kind) equipped[kind as LookKind] = id;
   const points = int(raw.points);
   return {
     points,
@@ -172,6 +197,8 @@ export function cleanAstro(raw: Partial<AstroState>): AstroState {
     history: Array.isArray(raw.history) ? raw.history.slice(0, 10) : [],
     streak: raw.streak && typeof raw.streak === "object" ? raw.streak : null,
     merged: Array.isArray(raw.merged) ? raw.merged.filter((x) => typeof x === "string").slice(0, 10) : [],
+    passUntil: raw.passUntil ? Number(raw.passUntil) || null : null,
+    passWeek: typeof raw.passWeek === "string" ? raw.passWeek.slice(0, 10) : null,
   };
 }
 
@@ -191,7 +218,7 @@ export function mergeAstro(a: AstroState, source: string, other: Partial<AstroSt
   a.shields += o.shields;
   a.boostUntil = Math.max(a.boostUntil ?? 0, o.boostUntil ?? 0) || null;
   a.owned = [...new Set([...a.owned, ...o.owned])];
-  for (const k of LOOK_KINDS) if (!a.equipped[k] && o.equipped[k]) a.equipped[k] = o.equipped[k];
+  for (const k of LOOK_KINDS) if (!a.equipped[k] && o.equipped[k] && !LOOK_BY_ID.get(o.equipped[k]!)?.pass) a.equipped[k] = o.equipped[k];
   if (o.streak && (!a.streak || (o.streak.lastAt ?? 0) > (a.streak.lastAt ?? 0) || o.streak.current > a.streak.current)) {
     a.streak = { ...o.streak, longest: Math.max(o.streak.longest, a.streak?.longest ?? 0), milestones: { ...(a.streak?.milestones ?? {}), ...o.streak.milestones } };
   }
@@ -209,7 +236,7 @@ export async function astroCards(accountIds: string[]) {
   const out: Record<string, { card: ReturnType<typeof cardLook>; boosted: boolean; streak: number }> = {};
   for (const r of rows) {
     const a = fromRow(r);
-    out[r.accountId] = { card: cardLook(a), boosted: (a.boostUntil ?? 0) > now, streak: streakView(a.streak, now, undefined, a.shields).current };
+    out[r.accountId] = { card: cardLook(a, now), boosted: (a.boostUntil ?? 0) > now, streak: streakView(a.streak, now, undefined, a.shields).current };
   }
   return out;
 }
@@ -234,13 +261,23 @@ export function applyCheckIn(a: AstroState, now: number, tz?: unknown) {
   a.streak = r.streak;
   a.shields -= r.usedShields;
   const day = r.streak.current;
-  const points = checkInPoints(day);
-  const bonus = r.reached ? MILESTONE_POINTS[r.reached] ?? 0 : 0;
+  // Astro pass: double points, and the first check-in of each week gives one extra free spin.
+  const pass = passActive(a, now);
+  const x = pass ? 2 : 1;
+  const points = checkInPoints(day) * x;
+  const bonus = (r.reached ? MILESTONE_POINTS[r.reached] ?? 0 : 0) * x;
   const spin = earnsSpin(day);
+  const week = passWeekOf(now);
+  const passSpin = pass && a.passWeek !== week;
   addPoints(a, points + bonus);
   if (spin) a.spins += 1;
-  remember(a, `Day ${day} check-in: ${points + bonus} points${spin ? " and a free spin" : ""}`, now);
-  return { counted: true, reached: r.reached, usedGrace: r.usedGrace, usedShields: r.usedShields, reward: { points, bonus, spin } };
+  if (passSpin) {
+    a.spins += 1;
+    a.passWeek = week;
+  }
+  const spins = Number(spin) + Number(passSpin);
+  remember(a, `Day ${day} check-in: ${points + bonus} points${pass ? " (pass x2)" : ""}${spins ? ` and ${spins === 1 ? "a free spin" : `${spins} free spins`}` : ""}`, now);
+  return { counted: true, reached: r.reached, usedGrace: r.usedGrace, usedShields: r.usedShields, reward: { points, bonus, spin, passSpin, doubled: pass } };
 }
 
 function pickPocket(): number {
@@ -284,13 +321,15 @@ export function applySpin(a: AstroState, now: number, pick: () => number = pickP
   return { index, won };
 }
 
-export function applyEquip(a: AstroState, kind: unknown, id: unknown) {
+export function applyEquip(a: AstroState, kind: unknown, id: unknown, now = Date.now()) {
   const k = String(kind) as LookKind;
   if (!LOOK_KINDS.includes(k)) throw new UserError("kind", "Pick a look.");
   if (id === null || id === "" || id === undefined) return void delete a.equipped[k];
   const look = LOOK_BY_ID.get(String(id));
   if (!look || look.kind !== k) throw new UserError("look", "That look doesn't exist.");
-  if (!a.owned.includes(look.id)) throw new UserError("look", "Win this look on the wheel first.");
+  if (look.pass) {
+    if (!passActive(a, now)) throw new UserError("look", "This look comes with the Astro pass.");
+  } else if (!a.owned.includes(look.id)) throw new UserError("look", "Win this look on the wheel first.");
   a.equipped[k] = look.id;
 }
 
@@ -300,18 +339,20 @@ export function applyBoost(a: AstroState, now: number) {
   a.boostUntil = Math.max(now, a.boostUntil ?? 0) + BOOST_MS;
 }
 
-/** The looks a player has on, as colours, for their card (anyone can see these). */
-export function cardLook(a: Pick<AstroState, "equipped" | "owned">) {
+/** The looks a player has on, as colours, for their card (anyone can see these). `astro` = the Astro pass badge. */
+export function cardLook(a: Pick<AstroState, "equipped" | "owned"> & Partial<Pick<AstroState, "passUntil">>, now = Date.now()) {
+  const pass = passActive({ passUntil: a.passUntil ?? null }, now);
   const pick = (kind: LookKind) => {
     const look = LOOK_BY_ID.get(a.equipped[kind] ?? "");
-    return look && look.kind === kind && a.owned.includes(look.id) ? look.colors : undefined;
+    return look && look.kind === kind && (look.pass ? pass : a.owned.includes(look.id)) ? look.colors : undefined;
   };
-  const look = { frame: pick("frame"), name: pick("name")?.[0], ring: pick("ring"), background: pick("background") };
-  return look.frame || look.name || look.ring || look.background ? look : null;
+  const look = { frame: pick("frame"), name: pick("name")?.[0], ring: pick("ring"), background: pick("background"), ...(pass ? { astro: true as const } : {}) };
+  return look.frame || look.name || look.ring || look.background || pass ? look : null;
 }
 
 /** What the apps show. */
 export function astroView(a: AstroState, now: number, tz?: unknown) {
+  const pass = passActive(a, now);
   return {
     points: a.points,
     lifetime: a.lifetime,
@@ -319,12 +360,14 @@ export function astroView(a: AstroState, now: number, tz?: unknown) {
     boosts: a.boosts,
     shields: a.shields,
     boostUntil: a.boostUntil && a.boostUntil > now ? a.boostUntil : null,
-    owned: a.owned,
-    equipped: a.equipped,
-    card: cardLook(a),
+    // With the pass on, its looks count as owned, so every app can wear them without knowing about the pass.
+    owned: pass ? [...a.owned, ...PASS_LOOKS.map((l) => l.id)] : a.owned,
+    equipped: Object.fromEntries(Object.entries(a.equipped).filter(([, id]) => pass || !LOOK_BY_ID.get(id ?? "")?.pass)),
+    card: cardLook(a, now),
     history: a.history,
     streak: streakView(a.streak, now, tz, a.shields),
-    looks: LOOKS,
+    looks: ALL_LOOKS,
+    pass: { active: pass, until: pass ? a.passUntil : null, weeklySpinClaimed: pass && a.passWeek === passWeekOf(now) },
     wheel: WHEEL.map((p) => ({ label: p.label, chance: p.weight, icon: p.icon })),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOOKS, WHEEL, applyBoost, applyCheckIn, applyEquip, applySpin, astroView, checkInPoints, cleanAstro, earnsSpin, emptyAstro } from "../src/astro";
+import { LOOKS, PASS_LOOKS, WHEEL, applyBoost, applyCheckIn, applyEquip, applySpin, astroView, checkInPoints, cleanAstro, earnsSpin, emptyAstro } from "../src/astro";
 
 const DAY = 86_400_000;
 const T0 = Date.parse("2026-12-01T15:00:00Z");
@@ -86,5 +86,49 @@ describe("moving Rivals progress in", () => {
     expect(mergeAstro(a, "rivals", rivals, T0)).toBe(false);
     expect(a.points).toBe(150);
     expect(cleanAstro(a).merged).toEqual(["rivals"]);
+  });
+});
+
+describe("Astro pass (boost pack)", () => {
+  const MON = Date.parse("2026-12-14T15:00:00Z"); // a Monday
+
+  it("doubles check-in points and gives one extra spin each week", () => {
+    const free = emptyAstro();
+    const paid = { ...emptyAstro(), passUntil: MON + 30 * DAY };
+    const f = applyCheckIn(free, MON, "UTC");
+    const p = applyCheckIn(paid, MON, "UTC");
+    expect(p.reward?.points).toBe((f.reward?.points ?? 0) * 2);
+    expect(paid.spins).toBe(1);
+    expect(p.reward?.passSpin).toBe(true);
+    applyCheckIn(paid, MON + DAY, "UTC");
+    expect(paid.spins).toBe(1); // same week: no second pass spin
+    applyCheckIn(paid, MON + 7 * DAY, "UTC");
+    expect(paid.spins).toBeGreaterThanOrEqual(2); // next week
+  });
+
+  it("gives nothing extra once the pass has run out", () => {
+    const a = { ...emptyAstro(), passUntil: MON - 1 };
+    applyCheckIn(a, MON, "UTC");
+    expect(a.spins).toBe(0);
+    expect(a.points).toBe(checkInPoints(1));
+  });
+
+  it("lets pass holders wear the pass looks, which never come from the wheel", () => {
+    const a = { ...emptyAstro(), passUntil: MON + DAY };
+    expect(() => applyEquip({ ...emptyAstro() }, "frame", "frame-astro", MON)).toThrow();
+    applyEquip(a, "frame", "frame-astro", MON);
+    expect(astroView(a, MON, "UTC").card?.frame).toEqual(PASS_LOOKS[0]!.colors);
+    expect(astroView(a, MON, "UTC").card?.astro).toBe(true);
+    expect(astroView(a, MON, "UTC").owned).toContain("frame-astro");
+    // Pass over: the look stays equipped but stops showing, and the badge goes.
+    const later = astroView(cleanAstro(a), MON + 2 * DAY, "UTC");
+    expect(later.card).toBeNull();
+    expect(later.owned).not.toContain("frame-astro");
+    expect(LOOKS.some((l) => l.pass)).toBe(false);
+    for (let i = 0; i < 40; i++) {
+      const b = { ...emptyAstro(), spins: 1 };
+      applySpin(b, MON, () => 3);
+      expect(b.owned.every((id) => !id.includes("astro"))).toBe(true);
+    }
   });
 });

@@ -48,6 +48,17 @@ export function formEncode(obj: Record<string, unknown>, prefix = ""): string[] 
   return out;
 }
 
+/** The parts of a Stripe subscription KOBA reads. current_period_end moved onto the items in newer API versions. */
+export type StripeSubscription = {
+  id: string;
+  status: string;
+  customer: string | { id: string } | null;
+  cancel_at_period_end?: boolean;
+  current_period_end?: number | null;
+  items?: { data?: { current_period_end?: number | null }[] };
+  metadata?: Record<string, string>;
+};
+
 export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?: string } = {}) {
   const key = opts.key ?? process.env.STRIPE_SECRET_KEY ?? "";
   const f = opts.fetchImpl ?? fetch;
@@ -192,6 +203,41 @@ export function createStripe(opts: { key?: string; fetchImpl?: Fetch; v2Version?
         false,
         `koba-coins-${input.purchaseId}`,
       ),
+
+    /** The KOBA Astro pass: a monthly subscription paid to KOBA's own account (no Stripe product needed: inline price). */
+    astroPassCheckout: (input: { accountId: string; amountCents: number; currency: string; customer?: string | null; email?: string | null; successUrl: string; cancelUrl: string; attempt: string }) =>
+      call<{ id: string; url: string }>(
+        "POST",
+        "/v1/checkout/sessions",
+        {
+          mode: "subscription",
+          client_reference_id: input.accountId,
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+          ...(input.customer ? { customer: input.customer } : input.email ? { customer_email: input.email } : {}),
+          metadata: { astroPassAccountId: input.accountId },
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: input.currency,
+                unit_amount: input.amountCents,
+                recurring: { interval: "month" },
+                product_data: { name: "KOBA Astro pass", description: "Double check-in points, an extra free spin every week, 3 pass-only looks and the Astro badge. Cancel any time." },
+              },
+            },
+          ],
+          subscription_data: { metadata: { astroPassAccountId: input.accountId } },
+        },
+        false,
+        `koba-astro-pass-${input.attempt}`,
+      ),
+
+    /** A subscription as Stripe has it now (status, paid-up time). */
+    subscription: (id: string) => call<StripeSubscription>("GET", `/v1/subscriptions/${encodeURIComponent(id)}`),
+
+    /** Stop (or keep) renewing at the end of the paid month. */
+    setCancelAtPeriodEnd: (id: string, cancel: boolean) => call<StripeSubscription>("POST", `/v1/subscriptions/${encodeURIComponent(id)}`, { cancel_at_period_end: cancel }),
 
     /** The charge behind a payment, to fund seller transfers from. */
     async chargeOf(paymentIntent: string): Promise<string | null> {
