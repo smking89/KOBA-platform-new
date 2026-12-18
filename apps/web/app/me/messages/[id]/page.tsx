@@ -10,7 +10,7 @@ import { ScrollToEnd } from "@/components/dm/ScrollToEnd";
 import { blockFromChatAction, reportDmAction, unsendDmAction } from "@/lib/dm-actions";
 import { requireSession } from "@/lib/session";
 
-export const metadata = { title: "Chat" };
+export const metadata = { title: "DM" };
 
 const time = (d: Date) => d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
