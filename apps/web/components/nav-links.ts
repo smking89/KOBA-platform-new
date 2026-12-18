@@ -15,6 +15,7 @@ export const LINKS: { href: string; label: string; icon: IconName; tab?: boolean
   { href: "/zones", label: "ZORP and ORP", icon: "shield", hint: "Raid protection for every base or each player" },
   { href: "/travel", label: "Teleports and binds", icon: "map", hint: "Home, teleport points and emote binds in game" },
   { href: "/builders", label: "World builders", icon: "construction", hint: "Node pyramids, signs, bridges and spawn groups" },
+  { href: "/controls", label: "Server controls", icon: "settings", hint: "Gather and smelt rates, time of day, item bans and quick actions" },
   { href: "/automations", label: "Automation", icon: "clock", hint: "Wipe-day scripts, random drops, restart warnings, Skip Night" },
   { href: "/events", label: "KOBA events", icon: "flag", hint: "King of the Ring, Gun Game, Wipe Day Race, Mystery Box and more" },
   { href: "/messages", label: "Messages", icon: "chat", hint: "In-game and Discord messages for every feature" },

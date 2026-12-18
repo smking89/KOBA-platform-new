@@ -134,6 +134,8 @@ model GameServer {
   automations Automation[]
   skipNight  SkipNight?
   rides      RideVehicle[]
+  controls    ServerControls?
+  controlRuns ServerControlRun[]
 
   @@index([guildId])
 }
@@ -3148,4 +3150,49 @@ model AstroProfile {
   state     Json
   version   Int      @default(0)
   updatedAt DateTime @updatedAt
+}
+
+/// Server controls: rates, time, world switches, per-item modifiers and item bans KOBA sets over the console.
+model ServerControls {
+  id                String    @id @default(cuid())
+  serverId          String    @unique
+  /// { "server.d11gatherscale": 2, ... }: only the ones the owner set. Missing = leave the server alone.
+  settings          Json      @default("{}")
+  /// [{ item, type, value }]
+  modifiers         Json      @default("[]")
+  /// [{ item, options: ["NoCrafting", ...] }]
+  bans              Json      @default("[]")
+  /// Tech tree locks: Tier1 | Tier2 | Tier3
+  banPresets        String[]  @default([])
+  /// What KOBA last sent, so removed modifiers and bans can be undone: { modifiers, bans, banPresets }.
+  applied           Json      @default("{}")
+  /// Send everything again a few minutes after each wipe.
+  reapplyAfterWipe  Boolean   @default(true)
+  /// Send everything again every N hours (0 = off). The host may put some settings back after a restart.
+  reapplyEveryHours Int       @default(0)
+  lastAppliedAt     DateTime?
+  updatedAt         DateTime  @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// One batch of console commands from Server controls (Apply, a quick action, Reset), sent by the bot.
+model ServerControlRun {
+  id          String    @id @default(cuid())
+  serverId    String
+  label       String
+  commands    String[]
+  /// queued | sending | done | failed
+  status      String    @default("queued")
+  /// [{ command, reply, ok }]: replies with IP addresses masked.
+  results     Json      @default("[]")
+  requestedBy String?
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, createdAt])
+  @@index([status])
 }
