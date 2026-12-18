@@ -51,9 +51,12 @@ for i, (label, icon) in enumerate(POCKETS):
     ic = Image.open(f"{R}{icon}.png").convert("RGBA")
     ic.thumbnail((150, 150), Image.LANCZOS)
     tile.alpha_composite(ic, ((260 - ic.width) // 2, (150 - ic.height) // 2))
-    d = ImageDraw.Draw(tile)
     f = font if len(label) <= 3 else small
-    d.text((130, 196), label, font=f, anchor="mm", fill="white", stroke_width=6, stroke_fill="#1b2a6e")
+    txt = Image.new("RGBA", (260, 70), (0, 0, 0, 0))
+    ImageDraw.Draw(txt).text((130, 35), label, font=f, anchor="mm", fill="white", stroke_width=6, stroke_fill="#1b2a6e")
+    if 90 < i * 45 < 270:
+        txt = txt.rotate(180)  # bottom half: keep the words the right way up
+    tile.alpha_composite(txt, (0, 161))
     tile = tile.rotate(-i * 45, resample=Image.BICUBIC, expand=True)
     r = 262  # from the centre to the middle of the tile
     x = c + r * math.sin(ang) - tile.width / 2
