@@ -79,7 +79,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
           ))}
         </ul>
       ) : (
-        <p className="card text-sm text-soft">No messages yet. Open a player&apos;s KOBA page and press Message to start a chat.</p>
+        <p className="card text-sm text-soft">No DMs yet. Open a player&apos;s KOBA page and press Message to start a DM.</p>
       )}
     </PublicShell>
   );
