@@ -64,6 +64,7 @@ export const MESSAGE_FEATURES = [
   { id: "bounties", label: "Bounties", icon: "target" },
   { id: "travel", label: "Teleports and binds", icon: "map" },
   { id: "automation", label: "Automation", icon: "clock" },
+  { id: "moderation", label: "Moderation", icon: "shield" },
 ] as const;
 export type FeatureId = (typeof MESSAGE_FEATURES)[number]["id"];
 
@@ -212,9 +213,9 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
     embed("Can't pay", "**{PlayerName}** can't pay for **{Place}**", "#6B7280"), { ingameOn: true }),
 
   // Raids
-  ev("raid.alert", "raids", "Raid alert", "A linked player's base is being raided.", [PLAYER, P("Grid", "G14")],
+  ev("raid.alert", "raids", "Raid alert", "A player's RF raid alert went off. The player always gets a Discord DM; in game and the channel are off by default because they show where the base is.", [PLAYER, P("Grid", "G14"), P("Frequency", "4521"), SERVER],
     "{PlayerName}, your base at {Grid} is under attack!",
-    embed("Raid alert", "**{PlayerName}**, your base at **{Grid}** is under attack", RED), { live: false }),
+    embed("Raid alert", "**{PlayerName}**, your base at **{Grid}** on **{ServerName}** is under attack", RED)),
 
   // Events
   ev("event.start", "events", "Event starts", "Cargo, heli, Chinook, airdrops, oil rig crates, Bradley and your own KOBA events.", [SERVER, P("EventName", "Cargo Ship"), P("Grid", "K9")],
@@ -266,6 +267,21 @@ export const MESSAGE_EVENTS: MessageEvent[] = [
   ev("automation.skipCooldown", "automation", "Skip Night: too soon", "Someone voted while Skip Night is on cooldown.", [PLAYER, P("TimeLeft", "12m")],
     "{PlayerName}, the night was skipped recently. Try again in {TimeLeft}.",
     embed("Skip Night", "On cooldown for {TimeLeft}", "#6B7280"), { ingameOn: true }),
+  ev("moderation.prison", "moderation", "Sent to prison", "Staff sent a player to prison.", [PLAYER, SERVER, P("Time", "15 min"), P("Reason", "Spawn killing")],
+    "<#F80801>{PlayerName}</#F80801> was sent to prison ({Time}). Reason: {Reason}",
+    embed("Prison", "**{PlayerName}** was sent to prison on **{ServerName}** ({Time})\nReason: {Reason}", RED), { ingameOn: true, discordOn: true }),
+  ev("moderation.release", "moderation", "Released from prison", "A player's prison time ended or staff released them.", [PLAYER, SERVER],
+    "{PlayerName} is out of prison. Behave!",
+    embed("Released", "**{PlayerName}** is out of prison on **{ServerName}**", GREEN), { ingameOn: true, discordOn: true }),
+  ev("moderation.escape", "moderation", "Prison escape stopped", "A prisoner left the prison and KOBA brought them back.", [PLAYER, SERVER],
+    "Nice try, {PlayerName}. Back to prison.",
+    embed("Escape stopped", "**{PlayerName}** tried to leave prison on **{ServerName}**", GOLD)),
+  ev("moderation.afkWarn", "moderation", "AFK warning", "A player hasn't moved for a while and is about to be kicked.", [PLAYER, P("Minutes", "2")],
+    "{PlayerName}, move or you'll be kicked for being AFK in {Minutes} min.",
+    embed("AFK warning", "**{PlayerName}** will be kicked for being AFK in {Minutes} min", GOLD), { ingameOn: true }),
+  ev("moderation.afkKick", "moderation", "AFK kick", "A player was kicked for not moving.", [PLAYER, SERVER, P("Minutes", "20")],
+    "{PlayerName} was kicked for being AFK.",
+    embed("AFK kick", "**{PlayerName}** was kicked from **{ServerName}** after {Minutes} min AFK", "#6B7280"), { ingameOn: true, discordOn: true }),
   ev("automation.drop", "automation", "Random drop", "An automation gave a kit to random online players.", [PLAYER, SERVER, P("Kit", "Starter")],
     "Random drop: <#F5B700>{PlayerName}</#F5B700> got the <#22C55E>{Kit}</#22C55E> kit!",
     embed("Random drop", "**{PlayerName}** got the **{Kit}** kit on **{ServerName}**", GREEN), { ingameOn: true, discordOn: true }),

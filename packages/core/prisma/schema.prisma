@@ -71,6 +71,7 @@ model Guild {
   staffMembers     StaffMember[]
   staffRules       StaffRule[]
   staffAssignments StaffAssignment[]
+  raidAlertSubs    RaidAlertSub[]
   strikes          Strike[]
 }
 
@@ -136,6 +137,8 @@ model GameServer {
   rides      RideVehicle[]
   controls    ServerControls?
   controlRuns ServerControlRun[]
+  moderation  ModerationSettings?
+  sentences   PrisonSentence[]
 
   @@index([guildId])
 }
@@ -3209,4 +3212,84 @@ model ServerControlRun {
 
   @@index([serverId, createdAt])
   @@index([status])
+}
+
+/// In-game moderation for one server: prison, AFK kicks and RF raid alerts.
+model ModerationSettings {
+  id              String    @id @default(cuid())
+  serverId        String    @unique
+  // Prison
+  prisonX         Float?
+  prisonY         Float?
+  prisonZ         Float?
+  /// Metres a prisoner may walk from the prison spot before KOBA brings them back.
+  prisonRadius    Int       @default(15)
+  /// On release: "respawn" (killed, so they pick a bed or the beach) or "spot" (sent to the release spot).
+  releaseMode     String    @default("respawn")
+  releaseX        Float?
+  releaseY        Float?
+  releaseZ        Float?
+  /// Turn Quick Chat off while in prison.
+  prisonMuteChat  Boolean   @default(true)
+  /// A gamertag whose position becomes the prison ("prison") or release ("release") spot: the bot asks the console.
+  setSpotFrom     String?
+  setSpotKind     String?
+  setSpotError    String?
+  // AFK kicks
+  afkEnabled      Boolean   @default(false)
+  afkMinutes      Int       @default(20)
+  /// Only kick while at least this many players are online (0 = always).
+  afkMinPlayers   Int       @default(0)
+  afkWarn         Boolean   @default(true)
+  afkExempt       String[]  @default([])
+  // RF raid alerts
+  raidAlerts      Boolean   @default(false)
+  raidCooldownMin Int       @default(5)
+  /// The last rf.listboardcaster answer (IPs masked), shown on the dashboard while the reader is being checked.
+  rfLastReply     String?
+  rfLastAt        DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+}
+
+/// A player in prison. until = null means until staff release them.
+model PrisonSentence {
+  id          String    @id @default(cuid())
+  serverId    String
+  /// lower-case gamertag
+  key         String
+  gamertag    String
+  reason      String    @default("")
+  until       DateTime?
+  byId        String?
+  createdAt   DateTime  @default(now())
+  /// Set when KOBA first put them in the prison (they may be offline when sentenced).
+  jailedAt    DateTime?
+  lastPullAt  DateTime?
+  escapes     Int       @default(0)
+  /// Set when staff or the timer released them; the bot then finishes it (unmute, respawn or move).
+  releasedAt  DateTime?
+  releasedBy  String?
+  releaseDone Boolean   @default(false)
+
+  server GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, releasedAt])
+}
+
+/// A player's RF raid alert: a powered broadcaster on this frequency means their base sensor went off.
+model RaidAlertSub {
+  id          String    @id @default(cuid())
+  guildId     String
+  discordId   String
+  gamertag    String
+  frequency   Int
+  createdAt   DateTime  @default(now())
+  lastAlertAt DateTime?
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, discordId, frequency])
+  @@index([guildId, frequency])
 }

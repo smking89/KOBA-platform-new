@@ -40,6 +40,7 @@ export const PLAYER_DESTINATIONS: Destination[] = [
   { id: "roles", label: "Free roles", icon: "player", description: "Pick pings, platform and more.", group: "b" },
   { id: "refer", label: "Referrals", icon: "link", description: "Your invite code, or use a friend's.", group: "b" },
   { id: "invites", label: "Invites", icon: "link", description: "Who you invited and the top inviters.", group: "b" },
+  { id: "raid", label: "Raid alerts", icon: "warning", description: "Get a DM when your base's RF sensor goes off.", group: "b" },
   { id: "orp", label: "Base protection", icon: "server", description: "Protect your base while offline.", group: "b" },
   { id: "strikes", label: "My strikes", icon: "warning", description: "See strikes and appeal them.", group: "b" },
   { id: "wipe", label: "Wipes", icon: "clock", description: "When each server last wiped.", group: "b" },

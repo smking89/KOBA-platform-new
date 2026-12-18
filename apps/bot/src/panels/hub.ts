@@ -117,6 +117,7 @@ async function goTo(i: StringSelectMenuInteraction, dest: string) {
     case "unlink":
     case "refer":
     case "invites":
+    case "raid":
       return menuAction(i, dest);
     case "tteam":
       return teamMenu(i);

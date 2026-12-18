@@ -17,7 +17,7 @@
 
 export type Checked = "docs" | "unverified";
 
-export type ControlGroup = "rates" | "time" | "world";
+export type ControlGroup = "rates" | "time" | "world" | "teams";
 
 export interface ControlSetting {
   /** The console variable. */
@@ -62,6 +62,11 @@ export const CONTROL_SETTINGS: readonly ControlSetting[] = [
   { id: "decay.upkeep", group: "world", label: "Upkeep", hint: "Off: bases decay without needing upkeep.", kind: "toggle", min: 0, max: 1, def: 1, checked: "docs", afterRestart: true },
   { id: "decay.scale", group: "world", label: "Decay speed", hint: "0 stops decay.", kind: "scale", min: 0, max: 10, def: 1, step: 0.1, unit: "x", checked: "docs", afterRestart: true },
   { id: "server.max_sleeping_bags", group: "world", label: "Sleeping bags per player", kind: "number", min: 1, max: 100, def: 15, checked: "docs" },
+  // Teams (Commands > Gameplay > Teams). Shown on the Moderation page.
+  { id: "relationshipmanager.maxteamsize", group: "teams", label: "Most players in a team", kind: "number", min: 1, max: 32, def: 8, checked: "docs", afterRestart: true },
+  { id: "relationshipmanager.limitbuildingauths", group: "teams", label: "Tool cupboard auths capped at team size", kind: "toggle", min: 0, max: 1, def: 0, checked: "docs", afterRestart: true },
+  { id: "relationshipmanager.limitturretauths", group: "teams", label: "Turret auths capped at team size", kind: "toggle", min: 0, max: 1, def: 0, checked: "docs", afterRestart: true },
+  { id: "relationshipmanager.limitteamlocks", group: "teams", label: "Code lock auths capped at team size", hint: "Also lets owners stop teammates using solo locks.", kind: "toggle", min: 0, max: 1, def: 0, checked: "docs", afterRestart: true },
   { id: "hackablelockedcrate.requiredhackseconds", group: "world", label: "Locked crate hack time", hint: "Real seconds.", kind: "number", min: 10, max: 3600, def: 900, unit: "s", checked: "docs", afterRestart: true },
 ];
 

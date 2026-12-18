@@ -26,6 +26,8 @@ import {
   moderationCommand,
   prisma,
   refundPurchase,
+  releasePrisoner,
+  sendToPrison,
   lengthCheck,
   sayCommand,
   searchItems,
@@ -57,6 +59,7 @@ export function buildStaffPanel() {
             line("say", "Say", "message everyone in-game"),
             line("clock", "Clock in / out", "start and end your shift (staff added in the dashboard)"),
             line("warning", "Strike", "warning, strike, then ban (3-strike rule)"),
+            line("ban", "Prison / Release", "lock a player in the prison for a while (prison spot set in the dashboard)"),
           ].join("\n"),
         ),
     ],
@@ -79,6 +82,10 @@ export function buildStaffPanel() {
         button(cid("sh", "me"), "My shift", "staff"),
         button(cid("sh", "strike"), "Strike", "warning", ButtonStyle.Danger),
       ),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        button(cid("st", "prison"), "Prison", "ban", ButtonStyle.Danger),
+        button(cid("st", "release"), "Release", "check"),
+      ),
     ],
   };
 }
@@ -91,7 +98,9 @@ async function requireStaff(i: RepliableInteraction & MessageComponentInteractio
 type Pending =
   | { kind: "give"; target: string; gamertag: string; shortname: string; quantity: number; actor: string; guildId: string }
   | { kind: "mod"; action: ModerationAction; gamertag: string; reason: string; actor: string; guildId: string }
-  | { kind: "say"; message: string; actor: string; guildId: string };
+  | { kind: "say"; message: string; actor: string; guildId: string }
+  | { kind: "prison"; gamertag: string; minutes: number; reason: string; actor: string; guildId: string }
+  | { kind: "release"; gamertag: string; actor: string; guildId: string };
 const pending = new Map<string, Pending & { expires: number }>();
 
 function remember(p: Pending): string {
@@ -143,6 +152,15 @@ export async function handleStaffButton(i: ButtonInteraction, parts: string[]) {
       if (action === "kick" || action === "ban") inputs.push(input("reason", "Reason (players see this)", { required: false, max: 120 }));
       return void (await i.showModal(modal(cid("st", "modm", action), MODERATION_ACTIONS[action].label, inputs)));
     }
+    if (action === "prison")
+      return void (await i.showModal(
+        modal(cid("st", "jail"), "Send to prison", [
+          input("gamertag", "Gamertag", { max: 32, placeholder: "Exactly as shown in-game" }),
+          input("minutes", "Minutes (0 = until released)", { max: 5, value: "15" }),
+          input("reason", "Reason (players see this)", { required: false, max: 120 }),
+        ]),
+      ));
+    if (action === "release") return void (await i.showModal(modal(cid("st", "free"), "Release from prison", [input("gamertag", "Gamertag", { max: 32 })])));
     if (action === "say") return void (await i.showModal(modal(cid("st", "says"), "Say in-game", [input("message", "Message for everyone on the server", { max: 200, long: true })])));
     if (action === "search") return void (await i.showModal(modal(cid("st", "srch", parts[2]!), "Find an item", [input("q", "Item name", { max: 50, placeholder: "e.g. assault rifle" })])));
     if (action === "more") {
@@ -362,6 +380,20 @@ export async function handleStaffModal(i: ModalSubmitInteraction, parts: string[
       await chooseServer(i, { kind: "mod", action, gamertag, reason, actor: i.user.id, guildId: i.guildId! });
       return;
     }
+    if (step === "jail") {
+      const gamertag = i.fields.getTextInputValue("gamertag").trim();
+      const minutes = Number(i.fields.getTextInputValue("minutes").trim() || 0);
+      if (!Number.isInteger(minutes) || minutes < 0 || minutes > 10080) throw new UserError("bad_minutes", "Minutes must be a whole number from 0 to 10080 (a week).");
+      const reason = i.fields.getTextInputValue("reason").trim();
+      await i.deferReply(PRIVATE);
+      await chooseServer(i, { kind: "prison", gamertag, minutes, reason, actor: i.user.id, guildId: i.guildId! });
+      return;
+    }
+    if (step === "free") {
+      await i.deferReply(PRIVATE);
+      await chooseServer(i, { kind: "release", gamertag: i.fields.getTextInputValue("gamertag").trim(), actor: i.user.id, guildId: i.guildId! });
+      return;
+    }
     if (step === "says") {
       const message = i.fields.getTextInputValue("message").trim();
       await i.deferReply(PRIVATE);
@@ -405,6 +437,17 @@ async function chooseServer(i: ModalSubmitInteraction | StringSelectMenuInteract
 async function execute(i: ModalSubmitInteraction | StringSelectMenuInteraction, job: Pending, serverId: string) {
   const server = await prisma.gameServer.findFirst({ where: { id: serverId, guildId: job.guildId } });
   if (!server) throw new UserError("no_server", "That server no longer exists.");
+  if (job.kind === "prison" || job.kind === "release") {
+    if (job.kind === "prison") await sendToPrison({ serverId: server.id, gamertag: job.gamertag, minutes: job.minutes, reason: job.reason, byId: job.actor });
+    else await releasePrisoner(server.id, job.gamertag, job.actor);
+    await audit(job.guildId, job.actor, `staff.${job.kind}`, job.gamertag, { server: server.name, ...(job.kind === "prison" ? { minutes: job.minutes, reason: job.reason } : {}) });
+    const summary =
+      job.kind === "prison"
+        ? `**${job.gamertag}** goes to prison on ${server.name} ${job.minutes ? `for ${job.minutes} min` : "until released"}. If they're offline, it starts when they join.`
+        : `**${job.gamertag}** is released on ${server.name}.`;
+    await i.editReply({ embeds: [embed().setTitle(`${iconText("check")}Done`).setDescription(summary)], components: [] });
+    return;
+  }
   let command: string;
   let summary: string;
   if (job.kind === "give") {
