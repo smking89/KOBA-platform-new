@@ -24,7 +24,9 @@ export async function GET(req: NextRequest) {
     response_type: "code",
     scope: "identify guilds",
     state,
-    prompt: "none",
+    // Skip Discord's Authorize screen for people who allowed KOBA before, except when an app (the KOBA phone app)
+    // is signing in: the Authorize tap is what lets the phone's browser jump straight back into the app afterwards.
+    ...(next?.startsWith("/developer/oauth/authorize") ? {} : { prompt: "none" }),
   });
   return NextResponse.redirect(`https://discord.com/oauth2/authorize?${params}`);
 }

@@ -14,3 +14,18 @@ export function apiBase() {
 export function devLogin(next: string) {
   return `${process.env.WEB_URL ?? ""}/login?${new URLSearchParams({ next: `/developer${next}` })}`;
 }
+
+/** Android app ids for the KOBA app's return addresses: Expo Go (testing) and the store app. */
+const APP_PACKAGES: Record<string, string> = { exp: "host.exp.exponent", exps: "host.exp.exponent", koba: "games.koba.app" };
+
+/**
+ * The way back into the KOBA app after sign-in. Chrome on Android won't open koba:// or exp:// from a redirect, but
+ * it does open intent://...;scheme=...;package=...;end, which names the app. Other phones get the plain address.
+ */
+export function appLink(address: string, userAgent: string) {
+  if (!/Android/i.test(userAgent)) return address;
+  const m = /^([a-z]+):\/\/(.*)$/.exec(address);
+  const pkg = m ? APP_PACKAGES[m[1]!] : undefined;
+  if (!m || !pkg) return address;
+  return `intent://${m[2]}#Intent;scheme=${m[1]};package=${pkg};end`;
+}
